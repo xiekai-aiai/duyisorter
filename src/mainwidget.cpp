@@ -14,6 +14,110 @@
 #include "topbarstatuswidget.h"
 #include "common/darkmessagebox.h"   // 头文件实现：改动后需重跑 qmake 并重编本文件（保留此行以刷新依赖）
 
+#include <QCoreApplication>
+#include <QDir>
+#include <QEventLoop>
+#include <QFontDatabase>
+#include <QStorageInfo>
+
+/*!
+ * \brief 中英文界面文案：简体/繁体中文用中文，其他语言用英文
+ */
+static QString uiText(int lang, const char* zh, const char* en)
+{
+    return ((lang == LANG_CHS) || (lang == LANG_CHT)) ? QString::fromUtf8(zh)
+                                                     : QString::fromUtf8(en);
+}
+
+/*!
+ * \brief 是否插入了U盘
+ * 板卡系统盘为 eMMC（mmcblk0），U盘会枚举成 /dev/sd*，以此判断插拔
+ */
+static bool usbStickInserted()
+{
+    QDir sysBlock("/sys/block");
+    return !sysBlock.entryList(QStringList() << "sd*",
+                               QDir::Dirs | QDir::NoDotAndDotDot).isEmpty();
+}
+
+/*!
+ * \brief 操作级别主页右侧入口卡外观
+ * \param primary 主入口（客户模式）用略亮的底色
+ * \param enabled 未使能时用暗底 + 极淡描边，整体压暗
+ */
+static QString homeEntryStyle(bool primary, bool enabled)
+{
+    if (!enabled)
+    {
+        return QStringLiteral(
+            "QPushButton { border:1px solid rgba(79,209,232,34); border-radius:10px;"
+            "  background: qlineargradient(x1:0,y1:0,x2:1,y2:1,"
+            "    stop:0 rgba(14,28,38,215), stop:1 rgba(7,16,24,225)); }"
+            "QPushButton:disabled, QPushButton:hover, QPushButton:pressed {"
+            "  border:1px solid rgba(79,209,232,34); }");
+    }
+
+    if (primary)
+    {
+        return QStringLiteral(
+            "QPushButton { border:1px solid rgba(79,209,232,170); border-radius:10px;"
+            "  background: qlineargradient(x1:0,y1:0,x2:1,y2:1,"
+            "    stop:0 rgba(28,70,98,240), stop:1 rgba(10,30,46,240)); }"
+            "QPushButton:hover { border:1px solid #7FF0FF;"
+            "  background: qlineargradient(x1:0,y1:0,x2:1,y2:1,"
+            "    stop:0 rgba(36,86,118,245), stop:1 rgba(13,36,54,245)); }"
+            "QPushButton:pressed { border:1px solid #7FF0FF; }");
+    }
+
+    return QStringLiteral(
+        "QPushButton { border:1px solid rgba(79,209,232,100); border-radius:10px;"
+        "  background: qlineargradient(x1:0,y1:0,x2:1,y2:1,"
+        "    stop:0 rgba(22,58,82,235), stop:1 rgba(9,26,40,235)); }"
+        "QPushButton:hover { border:1px solid #7FF0FF;"
+        "  background: qlineargradient(x1:0,y1:0,x2:1,y2:1,"
+        "    stop:0 rgba(32,80,110,245), stop:1 rgba(12,34,52,245)); }"
+        "QPushButton:pressed { border:1px solid #7FF0FF; }");
+}
+
+/*!
+ * \brief 套用入口卡外观，并同步标题/副标题/箭头配色
+ *        深度学习未使能时整卡置灰且 setEnabled(false)，鼠标事件不再下发
+ */
+static void applyHomeEntryStyle(myPushButton* btn, bool primary, bool enabled)
+{
+    if (btn == NULL)
+    {
+        return;
+    }
+
+    btn->setEnabled(enabled);
+    btn->setStyleSheet(homeEntryStyle(primary, enabled));
+
+    struct EntryPart
+    {
+        const char* name;
+        const char* colorOn;
+        const char* colorOff;
+    };
+    static const EntryPart parts[] = {
+        { "entryTitle", "#EAFBFF", "#5F7F8F" },
+        { "entrySub",   "#5F8EA3", "#40596A" },
+        { "entryArrow", "#7FF0FF", "#3E5A68" }
+    };
+
+    for (unsigned int i = 0; i < sizeof(parts) / sizeof(parts[0]); i++)
+    {
+        QLabel* lab = btn->findChild<QLabel*>(QString(parts[i].name));
+        if (lab == NULL)
+        {
+            continue;
+        }
+
+        lab->setStyleSheet(QString("color:%1; background:transparent;")
+                           .arg(QString(enabled ? parts[i].colorOn : parts[i].colorOff)));
+    }
+}
+
 myApplication::myApplication(int& argc, char** argv) :
     QApplication(argc, argv)
 {
@@ -46,9 +150,19 @@ bool myApplication::qwsEventFilter(QObject* w, QEvent* event)
 MainWidget::MainWidget(QWidget* parent)
     : QWidget(parent)
 {
+    //! 启动页光环由 75ms 定时器驱动，而主窗口构造耗时较长（十多个页面逐个 new）；
+    //! 每完成一批重型页面创建后泵一次事件队列，避免启动页圆环定格。
+    //! 仅在 540 行线程信号 connect 之前调用：此时跨线程信号尚未连到本类槽，安全。
+    const auto pumpSplash = []() {
+        QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+    };
+
     QString text = "";
 
     setGeometry(0, 0, LCD_WIDTH, LCD_HEIGHT);
+
+    /* 记录开机时的U盘状态：已插入则不再弹“检测到U盘”提示 */
+    m_usbInserted = usbStickInserted();
     setFixedSize(QSize(LCD_WIDTH, LCD_HEIGHT));
     config = g_Config::getInstance();
     // 标题栏默认不显示
@@ -265,16 +379,19 @@ MainWidget::MainWidget(QWidget* parent)
     // 预热页面
     pagePreheat = new preheat(this);
     stackedWidget->addWidget(pagePreheat);
+    pumpSplash();
 
     // 主页面
     pageHome = new QWidget(this);
     stackedWidget->addWidget(pageHome);
     CreateHomeWidget();
+    pumpSplash();
 
     // 主页面-T1机型
     pageHomeTea = new QWidget(this);
     stackedWidget->addWidget(pageHomeTea);
     CreateHomeTeaWidget();
+    pumpSplash();
 
     // 设置供料页面
 //    if(struCnfe.nProduct == OPT_PRODUCT_ANCOO_RS
@@ -302,6 +419,7 @@ MainWidget::MainWidget(QWidget* parent)
     // 系统状态页面
     pageStatusInfo = new StatusInfoPage(this);
     stackedWidget->addWidget(pageStatusInfo);
+    pumpSplash();
 
     // 方案选择页面
     pageSelectScheme = new QWidget(this);
@@ -315,6 +433,7 @@ MainWidget::MainWidget(QWidget* parent)
     // 新建方案页面
     pageManageNewScheme = new ManageNewScheme();
     stackedWidget->addWidget(pageManageNewScheme);
+    pumpSplash();
 
     // 权限设置页面
     pagePurview = new QWidget(this);
@@ -336,10 +455,12 @@ MainWidget::MainWidget(QWidget* parent)
     pageAI = new AIMainWidget();
 #endif
     stackedWidget->addWidget(pageAI);
+    pumpSplash();
 
     // 工程模式页面
     pageEngineer = new manageEngineer();
     stackedWidget->addWidget(pageEngineer);
+    pumpSplash();
 
     // 灵敏度页面
 //    if(struCnfe.nProduct == OPT_PRODUCT_ANCOO_RS) {
@@ -356,11 +477,13 @@ MainWidget::MainWidget(QWidget* parent)
 
     pageCopyMajorParams = new CopyMajorParams(this);
     stackedWidget->addWidget(pageCopyMajorParams);
+    pumpSplash();
 
     /* 灵敏度偏置页面 */
     PageSensBias = new SensBias(this);
     stackedWidget->addWidget(PageSensBias);
     connect(PageSensBias, SIGNAL(goToSetSensPageSig()), this, SLOT(onGoToSetSensPageSlot()));
+    pumpSplash();
 
     //! 电机控制页面
     pageMotorCtrl = new QWidget(this);
@@ -370,17 +493,21 @@ MainWidget::MainWidget(QWidget* parent)
     //! 信号校正页面
     pageAutoSigWid = new autoSigWidget(this);
     stackedWidget->addWidget(pageAutoSigWid);
+    pumpSplash();
 
     //! 视频图像页面
     pageVideo = new MyVideo(this);
     stackedWidget->addWidget(pageVideo);
+    pumpSplash();
 
     //! 实时产量页面
     pageThroughput = new Throughput(this);
     stackedWidget->addWidget(pageThroughput);
+    pumpSplash();
 
     aiModelSetWidget = new AiModelSet(this);
     stackedWidget->addWidget(aiModelSetWidget);
+    pumpSplash();
 
     //! 无监督学习
     pageUnsupervisedAIWidget = new UnsupervisedAIMainWidget(this);
@@ -389,6 +516,7 @@ MainWidget::MainWidget(QWidget* parent)
     //! 一致性
     pageConsistenceWidget = new setSorterConsistenceWidget(this);
     stackedWidget->addWidget(pageConsistenceWidget);
+    pumpSplash();
 
     // 页面布局
     mainGridLayout = new QGridLayout(this);
@@ -1241,7 +1369,7 @@ void MainWidget::CreateHomeWidget()
     homePageStackedWidget = new QStackedWidget(pageHome);
     homePageStackedWidget->setMaximumWidth(LCD_WIDTH - 10);
     /* 预留底部“分隔线 + 功能键”高度，避免页面白框压到下方按钮区 */
-    homePageStackedWidget->setFixedHeight(LCD_HEIGHT - 110);
+    homePageStackedWidget->setFixedHeight(LCD_HEIGHT - 124);
     homePageStackedWidget->setContentsMargins(leftMargin, 0, leftMargin, 0);
     // 样本选择页面
     pageManageScheme = new ManageSchemePage(pageHome);
@@ -1352,6 +1480,7 @@ void MainWidget::CreateHomeWidget()
     //    homeLayout->setContentsMargins(leftMargin, upMargin, leftMargin, upMargin);
 
     operatePageHBLayout = new QVBoxLayout(pageHome);
+    /* 底部功能键与白线整体下移：去掉底部留白，页面区相应加高 */
     operatePageHBLayout->setContentsMargins(5, 0, 5, 0);
 
 
@@ -1449,8 +1578,10 @@ void MainWidget::GoToOprTypePageSlt()
     if (struGsh.nAuthenticationLevel != AUTHENTICATION_LEVEL_OPERATOR)
     {
         // 返回操作级别页面时同步AI入口按钮，无需再点一次“系统参数”
-        aiSetBtn->setVisible(struCnfp.enableAi);
-        aiModelSetBtn->setVisible(struCnfp.enableAi);
+        aiSetBtn->show();
+        aiModelSetBtn->show();
+        applyHomeEntryStyle(aiSetBtn, false, struCnfp.enableAi);
+        applyHomeEntryStyle(aiModelSetBtn, false, struCnfp.enableAi);
         this->homePageStackedWidget->setCurrentIndex(HOME_OPRLVL_PAGE_INDEX);
     }
     else
@@ -1464,16 +1595,15 @@ void MainWidget::GoToOprTypePageSlt()
  */
 void MainWidget::onAiEnableChangedSlt(bool enable)
 {
+    /* 深度学习入口常驻显示：使能状态变化只切换外观与可用性，不隐藏 */
     if (struGsh.nAuthenticationLevel != 0)
     {
-        aiSetBtn->setVisible(enable);
-        aiModelSetBtn->setVisible(enable);
+        aiSetBtn->show();
+        aiModelSetBtn->show();
     }
-    else
-    {
-        aiSetBtn->hide();
-        aiModelSetBtn->hide();
-    }
+
+    applyHomeEntryStyle(aiSetBtn, false, enable);
+    applyHomeEntryStyle(aiModelSetBtn, false, enable);
 }
 
 /**
@@ -1488,16 +1618,11 @@ void MainWidget::onOprTypeBtnClickedSlt()
     {
         customOprButton->show();
         highSetOprButton->show();
-        if (struCnfp.enableAi)
-        {
-            aiSetBtn->show();
-            aiModelSetBtn->show();
-        }
-        else
-        {
-            aiSetBtn->hide();
-            aiModelSetBtn->hide();
-        }
+        /* 深度学习入口常驻显示，未使能时置灰不可点 */
+        aiSetBtn->show();
+        aiModelSetBtn->show();
+        applyHomeEntryStyle(aiSetBtn, false, struCnfp.enableAi);
+        applyHomeEntryStyle(aiModelSetBtn, false, struCnfp.enableAi);
         homePageStackedWidget->setCurrentIndex(HOME_OPRLVL_PAGE_INDEX);
         return;
     }
@@ -1513,16 +1638,11 @@ void MainWidget::onOprTypeBtnClickedSlt()
             operateButton[5]->setEnabled(true);
             customOprButton->show();
             highSetOprButton->show();
-            if (struCnfp.enableAi)
-            {
-                aiSetBtn->show();
-                aiModelSetBtn->show();
-            }
-            else
-            {
-                aiSetBtn->hide();
-                aiModelSetBtn->hide();
-            }
+            /* 深度学习入口常驻显示，未使能时置灰不可点 */
+            aiSetBtn->show();
+            aiModelSetBtn->show();
+            applyHomeEntryStyle(aiSetBtn, false, struCnfp.enableAi);
+            applyHomeEntryStyle(aiModelSetBtn, false, struCnfp.enableAi);
             struGsh.nAuthenticationLevel = AUTHENTICATION_LEVEL_ENGINEER;
             homePageStackedWidget->setCurrentIndex(HOME_OPRLVL_PAGE_INDEX);
         }
@@ -1541,54 +1661,451 @@ void MainWidget::CreatePageOprTypeWidget()
     customOprButton = new myPushButton(QString(myLan.customer_model), QIcon(), pageOprType);
     highSetOprButton = new myPushButton(QString(myLan.sys_set), QIcon(), pageOprType);
     // 深度学习设置
-    aiSetBtn = new myPushButton(tr("深度学习设置"), QIcon(""),
-        true, true, this);
-    aiSetBtn->setFixedSize(BTN_WIDTH + 60, BTN_HEIGHT);
+    aiSetBtn = new myPushButton(uiText(struCnfg.nLang, "深度学习设置", "AI Settings"),
+                                QIcon(""), true, true, this);
 
-    throughputBtn = new myPushButton(tr("实时产量"), QIcon(), pageOprType);
-    //    videoBtn = new myPushButton(myLan.sorter_manager, QIcon(),pageOprType);
-    aiModelSetBtn = new myPushButton(tr("深度学习模型"), QIcon(), pageOprType);
+    throughputBtn = new myPushButton(uiText(struCnfg.nLang, "实时产量", "Output"),
+                                     QIcon(), pageOprType);
+    aiModelSetBtn = new myPushButton(uiText(struCnfg.nLang, "深度学习模型", "AI Model"),
+                                     QIcon(), pageOprType);
 
-    //    videoBtn->hide();
     throughputBtn->hide();
-    
-    customOprButton->setFixedSize(BTN_WIDTH + 60, BTN_HEIGHT);
-    highSetOprButton->setFixedSize(BTN_WIDTH + 60, BTN_HEIGHT);
-    throughputBtn->setFixedSize(BTN_WIDTH + 60, BTN_HEIGHT);
-    //    videoBtn->setFixedSize(BTN_WIDTH,BTN_HEIGHT);
-    aiModelSetBtn->setFixedSize(BTN_WIDTH + 60, BTN_HEIGHT);
 
     customOprButton->hide();
     highSetOprButton->hide();
-    if (struCnfg.nLang == LANG_TURKEY)
+
+    /* ---------- 样式 ---------- */
+    const QString homeCardStyle = QStringLiteral(
+        "QWidget#homeCard {"
+        "  border:1px solid rgba(79,209,232,56); border-radius:10px;"
+        "  background: qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+        "    stop:0 rgba(10,30,46,150), stop:1 rgba(6,18,30,205));"
+        "}");
+    const QString homeBoxStyle = QStringLiteral(
+        "QWidget#homeBox {"
+        "  border:1px solid rgba(79,209,232,40); border-radius:8px;"
+        "  background: qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+        "    stop:0 rgba(12,34,50,140), stop:1 rgba(7,20,32,190));"
+        "}");
+    /* ---------- 字体 ---------- */
+    QFont homeTitleFont = config->getFont();
+    homeTitleFont.setPixelSize(26);
+    QFont homeSubFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    homeSubFont.setPixelSize(11);
+    QFont homeCardTitleFont = config->getFont();
+    homeCardTitleFont.setPixelSize(21);
+    QFont homeCardSubFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    homeCardSubFont.setPixelSize(10);
+    QFont homeMetricKeyFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    homeMetricKeyFont.setPixelSize(11);
+    QFont homeMetricValFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    homeMetricValFont.setPixelSize(30);
+    QFont homeStatKeyFont = config->getFont();
+    homeStatKeyFont.setPixelSize(11);
+    QFont homeStatValFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    homeStatValFont.setPixelSize(16);
+    QFont homeStatTitleFont = config->getFont();
+    homeStatTitleFont.setPixelSize(16);
+
+    /* ---------- 标题行 ---------- */
+    QHBoxLayout* headLay = new QHBoxLayout;
+    headLay->setContentsMargins(6, 0, 6, 0);
+    headLay->setSpacing(14);
+
+    QLabel* oprTitleLab = new QLabel(myLan.operation_level, pageOprType);
+    oprTitleLab->setFont(homeTitleFont);
+    oprTitleLab->setStyleSheet("color:#EAFBFF; background:transparent;");
+
+    QLabel* oprVerLab = new QLabel(myString.sAppVersion, pageOprType);
+    oprVerLab->setFont(homeSubFont);
+    oprVerLab->setStyleSheet("color:#5F8EA3; background:transparent;");
+
+    m_homeStateLab = new QLabel(uiText(struCnfg.nLang, "待机", "STANDBY"), pageOprType);
+    m_homeStateLab->setFixedHeight(38);
+    m_homeStateLab->setMinimumWidth(150);
+    m_homeStateLab->setAlignment(Qt::AlignCenter);
+    m_homeStateLab->setFont(homeSubFont);
+    m_homeStateLab->setStyleSheet(
+        "color:#9FC6D8; border:1px solid rgba(79,209,232,60);"
+        "background:rgba(10,28,42,120); border-radius:8px;");
+
+    headLay->addWidget(oprTitleLab);
+    headLay->addWidget(oprVerLab);
+    headLay->addStretch();
+    headLay->addWidget(m_homeStateLab);
+
+    /* ---------- 主体：左列（运行概览 + 设备状态） / 右列（功能入口） ---------- */
+    QHBoxLayout* bodyLay = new QHBoxLayout;
+    bodyLay->setContentsMargins(0, 0, 0, 0);
+    bodyLay->setSpacing(12);
+
+    QVBoxLayout* leftLay = new QVBoxLayout;
+    leftLay->setContentsMargins(0, 0, 0, 0);
+    leftLay->setSpacing(12);
+
+    QWidget* ovCard = new QWidget(pageOprType);
+    ovCard->setObjectName("homeCard");
+    ovCard->setAttribute(Qt::WA_StyledBackground, true);
+    ovCard->setStyleSheet(homeCardStyle);
+    /* 运行概览固定高度，下方剩余空间留给设备状态 */
+    ovCard->setFixedHeight(318);
+
+    QVBoxLayout* ovLay = new QVBoxLayout(ovCard);
+    ovLay->setContentsMargins(16, 8, 16, 10);
+    ovLay->setSpacing(8);
+
+    QHBoxLayout* ovTitleLay = new QHBoxLayout;
+    ovTitleLay->setContentsMargins(0, 0, 0, 0);
+    ovTitleLay->setSpacing(10);
+
+    QLabel* ovTitleLab = new QLabel(uiText(struCnfg.nLang, "运行概览", "Machine Overview"), ovCard);
+    ovTitleLab->setFont(homeCardTitleFont);
+    ovTitleLab->setStyleSheet("color:#DFF4FF; background:transparent;");
+
+    QLabel* ovSubLab = new QLabel(uiText(struCnfg.nLang, "实时", "LIVE"), ovCard);
+    ovSubLab->setFont(homeCardSubFont);
+    ovSubLab->setStyleSheet("color:#5F8EA3; background:transparent;");
+
+    ovTitleLay->addWidget(ovTitleLab);
+    ovTitleLay->addWidget(ovSubLab);
+    ovTitleLay->addStretch();
+    ovLay->addLayout(ovTitleLay);
+
+    const QString homeMetricKeys[4] = { myLan.this_run, myLan.total_run,
+                                        myLan.this_feed_run, myLan.total_feed_run };
+    QGridLayout* metricGrid = new QGridLayout;
+    metricGrid->setContentsMargins(0, 0, 0, 0);
+    metricGrid->setSpacing(10);
+
+    for (int i = 0; i < 4; i++)
     {
-        customOprButton->setButtonFont(config->getFont(FONT_SIZE_16));
-        highSetOprButton->setButtonFont(config->getFont(FONT_SIZE_16));
+        QWidget* box = new QWidget(ovCard);
+        box->setObjectName("homeBox");
+        box->setAttribute(Qt::WA_StyledBackground, true);
+        box->setStyleSheet(homeBoxStyle);
+        /* 卡片加高后指标格同步加高，避免下方留大片空白 */
+        box->setFixedHeight(118);
+
+        QVBoxLayout* boxLay = new QVBoxLayout(box);
+        boxLay->setContentsMargins(14, 8, 14, 8);
+        boxLay->setSpacing(4);
+
+        QLabel* keyLab = new QLabel(homeMetricKeys[i], box);
+        keyLab->setFont(homeMetricKeyFont);
+        keyLab->setStyleSheet("color:#6FA0B8; background:transparent;");
+
+        m_homeRunVal[i] = new QLabel(QString("00:00:00"), box);
+        m_homeRunVal[i]->setFont(homeMetricValFont);
+        m_homeRunVal[i]->setStyleSheet("color:#EAFBFF; background:transparent;");
+
+        boxLay->addWidget(keyLab);
+        boxLay->addWidget(m_homeRunVal[i]);
+        metricGrid->addWidget(box, i / 2, i % 2);
     }
+    ovLay->addLayout(metricGrid);
+    ovLay->addStretch();
+    leftLay->addWidget(ovCard, 0);
 
-    QHBoxLayout* operaLay = new QHBoxLayout();
-    operaLay->addWidget(customOprButton, Qt::AlignLeft);
-    //    operaLay->addSpacing(50);
-    operaLay->addWidget(highSetOprButton, Qt::AlignLeft);
+    /* 设备状态：原底部横向状态条移入左列，改为 4×2 方框 */
+    QWidget* statCard = new QWidget(pageOprType);
+    statCard->setObjectName("homeCard");
+    statCard->setAttribute(Qt::WA_StyledBackground, true);
+    statCard->setStyleSheet(homeCardStyle);
 
-    QHBoxLayout* plusLay = new QHBoxLayout();
-    plusLay->addWidget(throughputBtn, Qt::AlignLeft);
-    plusLay->addWidget(aiModelSetBtn, Qt::AlignLeft);
-    plusLay->addWidget(aiSetBtn, Qt::AlignLeft);
+    QVBoxLayout* statCardLay = new QVBoxLayout(statCard);
+    statCardLay->setContentsMargins(16, 8, 16, 12);
+    statCardLay->setSpacing(8);
 
+    QHBoxLayout* statTitleLay = new QHBoxLayout;
+    statTitleLay->setContentsMargins(0, 0, 0, 0);
+    statTitleLay->setSpacing(10);
 
-    QGridLayout* mainLay = new QGridLayout(pageOprType);
-    mainLay->addLayout(operaLay, 0, 0, 1, 3);
-    mainLay->addLayout(plusLay, 1, 0, 1, 3);
+    QLabel* statTitleLab = new QLabel(uiText(struCnfg.nLang, "设备状态", "DEVICE STATUS"), statCard);
+    statTitleLab->setFont(homeStatTitleFont);
+    statTitleLab->setStyleSheet("color:#DFF4FF; background:transparent;");
+
+    QLabel* statSubLab = new QLabel(uiText(struCnfg.nLang, "实时", "LIVE"), statCard);
+    statSubLab->setFont(homeCardSubFont);
+    statSubLab->setStyleSheet("color:#5F8EA3; background:transparent;");
+
+    statTitleLay->addWidget(statTitleLab);
+    statTitleLay->addWidget(statSubLab);
+    statTitleLay->addStretch();
+    statCardLay->addLayout(statTitleLay);
+
+    const QString homeStatKeys[8] = { myLan.pressure_alarm, myLan.feed_stat,
+                                      myLan.eject_stat, myLan.belt_1_status,
+                                      myLan.temperature, myLan.communication_alarm,
+                                      uiText(struCnfg.nLang, "U盘", "USB"),
+                                      uiText(struCnfg.nLang, "硬盘", "DISK") };
+    QGridLayout* statGrid = new QGridLayout;
+    statGrid->setContentsMargins(0, 0, 0, 0);
+    statGrid->setSpacing(10);
+    for (int i = 0; i < 4; i++)
+    {
+        statGrid->setColumnStretch(i, 1);
+    }
+    statGrid->setRowStretch(0, 1);
+    statGrid->setRowStretch(1, 1);
+
+    for (int i = 0; i < 8; i++)
+    {
+        QWidget* box = new QWidget(statCard);
+        box->setObjectName("homeBox");
+        box->setAttribute(Qt::WA_StyledBackground, true);
+        box->setStyleSheet(homeBoxStyle);
+        box->setMinimumHeight(56);
+
+        QVBoxLayout* boxLay = new QVBoxLayout(box);
+        boxLay->setContentsMargins(12, 4, 12, 4);
+        boxLay->setSpacing(2);
+
+        QLabel* keyLab = new QLabel(homeStatKeys[i], box);
+        keyLab->setFont(homeStatKeyFont);
+        keyLab->setStyleSheet("color:#9FC6D8; background:transparent;");
+
+        m_homeStatVal[i] = new QLabel(QString("--"), box);
+        m_homeStatVal[i]->setFont(homeStatValFont);
+        m_homeStatVal[i]->setStyleSheet("color:#5F8EA3; background:transparent;");
+
+        boxLay->addWidget(keyLab);
+        boxLay->addWidget(m_homeStatVal[i]);
+        statGrid->addWidget(box, i / 4, i % 4);
+    }
+    statCardLay->addLayout(statGrid, 1);
+
+    leftLay->addWidget(statCard, 1);
+    bodyLay->addLayout(leftLay, 1);
+
+    /* 右列：4 个竖排入口卡 */
+    QWidget* homeSide = new QWidget(pageOprType);
+    homeSide->setFixedWidth(360);
+    QVBoxLayout* sideLay = new QVBoxLayout(homeSide);
+    sideLay->setContentsMargins(0, 0, 0, 0);
+    sideLay->setSpacing(10);
+
+    auto configEntry = [&](myPushButton* btn, const QString& title, const QString& sub,
+                           bool primary, int height, int titleSize, bool enabled) {
+        btn->setFixedSize(360, height);
+        /* 卡片文字全部由子标签绘制，按钮自身文本置空 */
+        btn->setText(QString(""));
+
+        QHBoxLayout* lay = new QHBoxLayout(btn);
+        lay->setContentsMargins(24, 10, 22, 10);
+        lay->setSpacing(10);
+
+        QVBoxLayout* txLay = new QVBoxLayout;
+        txLay->setSpacing(4);
+
+        QLabel* titleLab = new QLabel(title, btn);
+        titleLab->setObjectName("entryTitle");
+        QFont titleFont = config->getFont();
+        /* 土耳其语入口文字较长，统一压到 18px 以内避免裁切 */
+        titleFont.setPixelSize(struCnfg.nLang == LANG_TURKEY ? qMin(titleSize, 18) : titleSize);
+        titleLab->setFont(titleFont);
+
+        QLabel* subLab = new QLabel(sub, btn);
+        subLab->setObjectName("entrySub");
+        subLab->setFont(homeCardSubFont);
+
+        txLay->addStretch();
+        txLay->addWidget(titleLab);
+        txLay->addWidget(subLab);
+        txLay->addStretch();
+
+        QLabel* arrowLab = new QLabel(QString("›"), btn);
+        arrowLab->setObjectName("entryArrow");
+        QFont arrowFont = config->getFont();
+        arrowFont.setPixelSize(28);
+        arrowLab->setFont(arrowFont);
+
+        lay->addLayout(txLay, 1);
+        lay->addWidget(arrowLab, 0, Qt::AlignVCenter);
+
+        /* 统一在最后套样式：未使能的入口整卡置灰并禁止点击 */
+        applyHomeEntryStyle(btn, primary, enabled);
+    };
+
+    /* 深度学习入口常驻显示，未使能（struCnfp.enableAi == 0）时置灰不可点 */
+    const bool bAiEntryEnabled = (struCnfp.enableAi != 0);
+
+    configEntry(customOprButton, myLan.customer_model,
+                uiText(struCnfg.nLang, "操作模式", "OPERATION MODE"), true, 148, 21, true);
+    configEntry(highSetOprButton, myLan.sys_set,
+                uiText(struCnfg.nLang, "工程师入口", "ENGINEER ACCESS"), false, 148, 21, true);
+    configEntry(aiModelSetBtn, uiText(struCnfg.nLang, "深度学习模型", "AI MODEL"),
+                uiText(struCnfg.nLang, "模型选择与切换", "MODEL SELECT"), false, 118, 18, bAiEntryEnabled);
+    configEntry(aiSetBtn, uiText(struCnfg.nLang, "深度学习设置", "AI SETTINGS"),
+                uiText(struCnfg.nLang, "训练参数配置", "TRAIN PARAMS"), false, 118, 18, bAiEntryEnabled);
+
+    sideLay->addWidget(customOprButton);
+    sideLay->addWidget(highSetOprButton);
+    sideLay->addWidget(aiModelSetBtn);
+    sideLay->addWidget(aiSetBtn);
+    sideLay->addWidget(throughputBtn);      // 保持隐藏，避免脱离布局
+    sideLay->addStretch();
+
+    bodyLay->addWidget(homeSide, 0);
+
+    /* ---------- 页面布局 ---------- */
+    QVBoxLayout* pageLay = new QVBoxLayout(pageOprType);
+    pageLay->setContentsMargins(8, 4, 8, 8);
+    pageLay->setSpacing(10);
+    pageLay->addLayout(headLay);
+    pageLay->addLayout(bodyLay, 1);
 
     connect(customOprButton, SIGNAL(pressed()), this, SLOT(onCustomOprBtnClickedSlt()));
     connect(highSetOprButton, SIGNAL(pressed()), this, SLOT(onHighSetOprBtnClickedSlt()));
     connect(throughputBtn, SIGNAL(pressed()), this, SLOT(onThroughputBtnClickedSlt()));
-    //    connect(videoBtn, SIGNAL(pressed()), this, SLOT(onVideoBtnClickedSlt()));
     connect(aiModelSetBtn, SIGNAL(pressed()), this, SLOT(onAiModelSetBtnClickedSlt()));
     connect(aiSetBtn, SIGNAL(pressed()), this, SLOT(onAiSetBtnClickedSlt()));
 
+    // 首次进入前先填充一次，避免显示占位值
+    updateHomeOverview();
+}
 
+/*!
+ * \brief 更新操作级别主页的运行概览与状态条
+ */
+void MainWidget::updateHomeOverview()
+{
+    if (m_homeRunVal[0] == NULL || m_homeStateLab == NULL || m_homeStatVal[0] == NULL)
+    {
+        return;
+    }
+
+    /* 运行/加工时间（时:分:秒） */
+    const int runVals[4] = { struGsh.nCounter, struCnfg.nCounter,
+                             struGsh.nFeedCounter, struCnfg.nFeedCounter };
+    for (int i = 0; i < 4; i++)
+    {
+        m_homeRunVal[i]->setText(QString("%1:%2:%3")
+            .arg(runVals[i] / 3600, 2, 10, QChar('0'))
+            .arg((runVals[i] % 3600) / 60, 2, 10, QChar('0'))
+            .arg(runVals[i] % 60, 2, 10, QChar('0')));
+    }
+
+    /* 运行状态 */
+    const bool working = (struGsh.bStatFeed == MODE_OPEN);
+    if (working)
+    {
+        m_homeStateLab->setText(uiText(struCnfg.nLang, "运行中", "WORKING"));
+        m_homeStateLab->setStyleSheet(
+            "color:#DFFFF7; border:1px solid rgba(95,227,192,115);"
+            "background:rgba(95,227,192,18); border-radius:8px;");
+    }
+    else
+    {
+        m_homeStateLab->setText(uiText(struCnfg.nLang, "待机", "STANDBY"));
+        m_homeStateLab->setStyleSheet(
+            "color:#9FC6D8; border:1px solid rgba(79,209,232,60);"
+            "background:rgba(10,28,42,120); border-radius:8px;");
+    }
+
+    const QString okColor = "color:#5FE3C0; background:transparent;";
+    const QString badColor = "color:#FF6B6B; background:transparent;";
+    const QString warnColor = "color:#FFB86B; background:transparent;";
+    const QString offColor = "color:#5F8EA3; background:transparent;";
+
+    /* 气压报警 */
+    if ((struGsh.bAlarmPressure & 0x02) != 0)
+    {
+        m_homeStatVal[0]->setText(QString("● %1").arg(myLan.abnormal));
+        m_homeStatVal[0]->setStyleSheet(badColor);
+    }
+    else if ((struGsh.bAlarmPressure & 0x01) != 0)
+    {
+        m_homeStatVal[0]->setText(QString("● %1").arg(myLan.pressure_not_enough));
+        m_homeStatVal[0]->setStyleSheet(badColor);
+    }
+    else
+    {
+        m_homeStatVal[0]->setText(QString("● %1").arg(myLan.normal));
+        m_homeStatVal[0]->setStyleSheet(okColor);
+    }
+
+    /* 供料状态 */
+    m_homeStatVal[1]->setText(QString("● %1")
+        .arg(struGsh.bStatFeed == MODE_OPEN ? myLan.on : myLan.off));
+    m_homeStatVal[1]->setStyleSheet(struGsh.bStatFeed == MODE_OPEN ? warnColor : offColor);
+
+    /* 喷阀状态 */
+    m_homeStatVal[2]->setText(QString("● %1")
+        .arg(struGsh.bStatEjectFpga ? myLan.on : myLan.off));
+    m_homeStatVal[2]->setStyleSheet(struGsh.bStatEjectFpga ? warnColor : offColor);
+
+    /* 皮带状态 */
+    m_homeStatVal[3]->setText(QString("● %1")
+        .arg(struGsh.bStatBelt[0] ? myLan.on : myLan.off));
+    m_homeStatVal[3]->setStyleSheet(struGsh.bStatBelt[0] ? warnColor : offColor);
+
+    /* 温度 */
+    if ((struCnfg.nAlarmEnable[ALARM_ID_TEMPERATURE] == 1) && (struGsh.nTemperatureMax > 0))
+    {
+        m_homeStatVal[4]->setText(QString("%1 °C").arg(struGsh.nTemperatureMax, 0, 'f', 1));
+        m_homeStatVal[4]->setStyleSheet(
+            struGsh.nTemperatureMax >= struCnfg.nTemperatureThreshold ? badColor : okColor);
+    }
+    else
+    {
+        m_homeStatVal[4]->setText(QString("--"));
+        m_homeStatVal[4]->setStyleSheet(offColor);
+    }
+
+    /* 通信状态 */
+    m_homeStatVal[5]->setText(QString("● %1")
+        .arg(struGsh.nCommStat == 1 ? myLan.abnormal : myLan.normal));
+    m_homeStatVal[5]->setStyleSheet(struGsh.nCommStat == 1 ? badColor : okColor);
+
+    /* U盘状态 */
+    m_homeStatVal[6]->setText(QString("● %1")
+        .arg(m_usbInserted ? uiText(struCnfg.nLang, "已插入", "Inserted")
+                           : uiText(struCnfg.nLang, "未插入", "Not Inserted")));
+    m_homeStatVal[6]->setStyleSheet(m_usbInserted ? okColor : offColor);
+
+    /* 系统硬盘剩余空间：按 G 显示，低于 1G 红字提醒 */
+    QStorageInfo storage("/");
+    if (storage.isValid())
+    {
+        const double freeGb = storage.bytesAvailable() / 1024.0 / 1024.0 / 1024.0;
+        m_homeStatVal[7]->setText(QString("%1 G").arg(freeGb, 0, 'f', 1));
+        m_homeStatVal[7]->setStyleSheet(freeGb < 1.0 ? badColor : okColor);
+    }
+    else
+    {
+        m_homeStatVal[7]->setText(QString("--"));
+        m_homeStatVal[7]->setStyleSheet(offColor);
+    }
+}
+
+/*!
+ * \brief U盘插拔检测：状态变化时弹框提示，并刷新主页状态格
+ */
+void MainWidget::checkUsbHotplug()
+{
+    const bool inserted = usbStickInserted();
+    if (inserted == m_usbInserted)
+    {
+        return;
+    }
+    m_usbInserted = inserted;
+
+    /* 状态格立即刷新（不依赖定时器下一次刷新） */
+    updateHomeOverview();
+
+    const QString tip = inserted ? tr("检测到U盘") : tr("U盘已拔出");
+    if (m_usbBox)
+    {
+        /* 上一次提示未关闭时复用，避免叠加多个对话框 */
+        m_usbBox->setText(tip);
+        m_usbBox->show();
+        m_usbBox->raise();
+    }
+    else
+    {
+        m_usbBox = new myMessageBox(MSG_TIPS, tip);
+        m_usbBox->show();
+    }
 }
 
 void MainWidget::onHighSetOprBtnClickedSlt()
@@ -1774,7 +2291,7 @@ void MainWidget::onHomePageStackedWidgetIndexChangedSlt(int index)
         break;
     default:
         /* 预留底部“分隔线 + 功能键”高度，避免页面白框压到下方按钮区 */
-        homePageStackedWidget->setFixedHeight(LCD_HEIGHT - 110);
+        homePageStackedWidget->setFixedHeight(LCD_HEIGHT - 124);
         for (int i = 0; i < 7; i++)
         {
             operateButton[i]->show();
@@ -2230,6 +2747,12 @@ void MainWidget::TimeOutSlt()
 
         //        statInfoBtn->setRedColor(DEF);
     }
+
+    // U盘插拔检测（插入/拔出弹框提示）
+    checkUsbHotplug();
+
+    // 操作级别主页运行概览/状态条
+    updateHomeOverview();
 }
 
 //显示气压报警提示信息

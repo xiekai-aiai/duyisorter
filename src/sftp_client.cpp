@@ -3,6 +3,11 @@
 #include <string.h>
 #include <cstring>
 #include <netdb.h>
+#include <fcntl.h>
+#include <errno.h>
+#include <poll.h>
+#include <netinet/tcp.h>
+#include <vector>
 #include "unilog.h"
 
 SftpClient::SftpClient(const std::string& host, int port,
@@ -53,18 +58,46 @@ bool SftpClient::connect()
                 continue;
             }
 
-            // 设置超时时间，防止网络不通
-            struct timeval tv;
-            tv.tv_sec = 3;
-            tv.tv_usec = 0;
-            setsockopt(socket_fd_,
-                SOL_SOCKET,
-                SO_SNDTIMEO,
-                &tv,
-                sizeof(tv));
+            // 关闭 Nagle：SFTP 小包往返多，Nagle + 延迟 ACK 会引入约 40ms
+            // 的固定等待，是上传吞吐上不去的常见原因
+            int nodelay = 1;
+            setsockopt(socket_fd_, IPPROTO_TCP, TCP_NODELAY, &nodelay, sizeof(nodelay));
 
-            if (::connect(socket_fd_, rp->ai_addr, rp->ai_addrlen) == 0)
+            // 注意：这里不设置 SO_SNDTIMEO/SO_RCVTIMEO。
+            // 阻塞等待统一由 libssh2_session_set_timeout 管理；socket 级
+            // 超时会让慢网络下的 recv 提前返回 EAGAIN，触发重试甚至被
+            // 上层判为上传失败（表现为上传很慢或反复重传）
+
+            // TCP connect 必须用非阻塞 + select 控制超时：
+            // SO_SNDTIMEO 只影响 send，不影响 connect；目标不可达时内核
+            // SYN 重试默认要 127 秒才返回，界面会一直卡在"正在测试..."
+            int old_flags = fcntl(socket_fd_, F_GETFL, 0);
+            fcntl(socket_fd_, F_SETFL, old_flags | O_NONBLOCK);
+
+            int rc = ::connect(socket_fd_, rp->ai_addr, rp->ai_addrlen);
+            bool connected = (rc == 0);
+            if (rc < 0 && errno == EINPROGRESS)
             {
+                // 用 poll 而不是 select：进程 fd 数量可能超过 FD_SETSIZE(1024)，
+                // FD_SET 越界会写坏栈直接崩溃
+                struct pollfd pfd;
+                pfd.fd = socket_fd_;
+                pfd.events = POLLOUT;
+                pfd.revents = 0;
+                int sel = poll(&pfd, 1, 3000);
+                if (sel > 0)
+                {
+                    int soerr = 0;
+                    socklen_t slen = sizeof(soerr);
+                    getsockopt(socket_fd_, SOL_SOCKET, SO_ERROR, &soerr, &slen);
+                    connected = (soerr == 0);
+                }
+            }
+
+            if (connected)
+            {
+                // 恢复阻塞模式，libssh2 使用阻塞式 IO
+                fcntl(socket_fd_, F_SETFL, old_flags);
                 tcp_ok = true;
                 break;
             }
@@ -87,11 +120,16 @@ bool SftpClient::connect()
             break;
         }
 
+        // 限制握手/认证/SFTP 读写/关闭的阻塞时间（毫秒）：
+        // 既防止对端不回包时无限等待，又给慢速网络留足传输窗口
+        libssh2_session_set_timeout(session_, 15000);
+
         if (libssh2_session_handshake(session_, socket_fd_) < 0)
         {
             LOG_ERROR_STM("session handshake failed, host:" << host_ << ", port:" << port_);
             break;
         }
+        handshake_ok_ = true;
 
         if (libssh2_userauth_password(session_, user_.c_str(), passwd_.c_str()) < 0)
         {
@@ -128,9 +166,15 @@ void SftpClient::disconnect()
     }
     if (session_)
     {
-        libssh2_session_disconnect(session_, "Normal Shutdown");
+        // handshake 未完成时不能发 disconnect 包：加密/压缩算法尚未协商，
+        // libssh2 内部状态不完整，调用会直接崩溃
+        if (handshake_ok_)
+        {
+            libssh2_session_disconnect(session_, "Normal Shutdown");
+        }
         libssh2_session_free(session_);
         session_ = nullptr;
+        handshake_ok_ = false;
     }
     if (socket_fd_ >= 0)
     {
@@ -261,13 +305,15 @@ bool SftpClient::upload(const std::string& local_file, const std::string& remote
         }
 
         long long sent = 0;
-        char buffer[32768];
-        while (ret && (in.read(buffer, sizeof(buffer)) || (in.gcount() > 0)))
+        // 256KB 缓冲：减少写循环和进度回调次数。32KB 时每块都要走一遍
+        // 完整的写循环，图片多、文件小时额外开销明显
+        std::vector<char> buffer(256 * 1024);
+        while (ret && (in.read(buffer.data(), buffer.size()) || (in.gcount() > 0)))
         {
             int snd_cnt = 0;
             do
             {
-                ssize_t written = libssh2_sftp_write(handle, buffer + snd_cnt, in.gcount() - snd_cnt);
+                ssize_t written = libssh2_sftp_write(handle, buffer.data() + snd_cnt, in.gcount() - snd_cnt);
                 if (written < 0)
                 {
                     ret = false;

@@ -2,6 +2,182 @@
 #include "configmgr.h"
 #include "unilog.h"
 
+#include <QCoreApplication>
+#include <QFontDatabase>
+#include <QPixmap>
+
+#include <algorithm>
+
+/*!
+ * \brief 算法图标类型（名称前缀相同即共用同一图标）
+ */
+enum AlgoIconKind
+{
+    ALGO_ICO_NONE = -1,
+    ALGO_ICO_MONO = 0,      //! 单色
+    ALGO_ICO_DUAL,          //! 双色
+    ALGO_ICO_COMBINE,       //! 复合
+    ALGO_ICO_SHAPE,         //! 形选
+    ALGO_ICO_LENGTH,        //! 长短
+    ALGO_ICO_SIZE,          //! 大小
+    ALGO_ICO_TIP,           //! 选尖
+    ALGO_ICO_DL,            //! 深度学习
+    ALGO_ICO_SVM            //! 智能（SVM）
+};
+
+/*! 按算法名称（去掉末尾序号）匹配图标类型 */
+static int algoIconKindByName(const QString& name)
+{
+    QString key = name.trimmed();
+    while (!key.isEmpty() && key.at(key.length() - 1).isDigit())
+    {
+        key.chop(1);
+    }
+
+    if (key.contains(QString::fromUtf8("单色"))) return ALGO_ICO_MONO;
+    if (key.contains(QString::fromUtf8("双色"))) return ALGO_ICO_DUAL;
+    if (key.contains(QString::fromUtf8("复合"))) return ALGO_ICO_COMBINE;
+    if (key.contains(QString::fromUtf8("形选"))) return ALGO_ICO_SHAPE;
+    if (key.contains(QString::fromUtf8("长短"))) return ALGO_ICO_LENGTH;
+    if (key.contains(QString::fromUtf8("大小"))) return ALGO_ICO_SIZE;
+    if (key.contains(QString::fromUtf8("选尖"))) return ALGO_ICO_TIP;
+    if (key.contains(QString::fromUtf8("深度"))) return ALGO_ICO_DL;
+    if (key.contains(QString::fromUtf8("智能"))) return ALGO_ICO_SVM;
+
+    return ALGO_ICO_NONE;
+}
+
+/*! 名称无法匹配时按算法索引兜底（英文界面等场景） */
+static int algoIconKindByIndex(int arith)
+{
+    switch (arith)
+    {
+    case ARITH_GREY_A:
+    case ARITH_GREY_B:          return ALGO_ICO_MONO;
+    case ARITH_DISCOLOR_A:
+    case ARITH_DISCOLOR_B:      return ALGO_ICO_DUAL;
+    case ARITH_CROSS:           return ALGO_ICO_COMBINE;
+    case ARITH_SHAPE:           return ALGO_ICO_SHAPE;
+    case ARITH_SHAPE_LENGTH:    return ALGO_ICO_LENGTH;
+    case ARITH_SCALE:
+    case ARITH_SCALE_B:         return ALGO_ICO_SIZE;
+    case ARITH_SHAPE_POLE_A:
+    case ARITH_SHAPE_POLE_B:    return ALGO_ICO_TIP;
+    case ARITH_PISTACHIO:       return ALGO_ICO_DL;
+    case ARITH_INTEL_A:
+    case ARITH_INTEL_B:
+    case ARITH_INTEL_C:
+    case ARITH_INTEL_D:         return ALGO_ICO_SVM;
+    default:                    return ALGO_ICO_NONE;
+    }
+}
+
+/*! 算法在界面上的展示顺序（仅影响列表排列，不改变算法索引与配置位） */
+static int arithDisplayRank(int arith)
+{
+    switch (arith)
+    {
+    case ARITH_GREY_A:
+    case ARITH_GREY_B:          return 0;
+    case ARITH_DISCOLOR_A:
+    case ARITH_DISCOLOR_B:      return 1;
+    case ARITH_CROSS:           return 2;
+    case ARITH_SHAPE:           return 3;
+    case ARITH_SCALE:
+    case ARITH_SCALE_B:         return 4;   //! 大小1 / 大小2
+    case ARITH_BUD_1:
+    case ARITH_BUD_2:
+    case ARITH_SHAPE_POLE_A:
+    case ARITH_SHAPE_POLE_B:    return 5;   //! 选尖1 / 选尖2
+    case ARITH_SHAPE_LENGTH:    return 6;   //! 长短（排在大小之后）
+    case ARITH_PISTACHIO:       return 7;
+    default:                    return 8;
+    }
+}
+
+struct ArithDisplayLess
+{
+    bool operator()(int a, int b) const
+    {
+        return arithDisplayRank(a) < arithDisplayRank(b);
+    }
+};
+
+/*! 图标资源文件名（对应 res/png2/algo_item 下的 PNG） */
+static QString algoIconFile(int kind)
+{
+    switch (kind)
+    {
+    case ALGO_ICO_MONO:     return QStringLiteral("mono");
+    case ALGO_ICO_DUAL:     return QStringLiteral("dual");
+    case ALGO_ICO_COMBINE:  return QStringLiteral("combine");
+    case ALGO_ICO_SHAPE:    return QStringLiteral("shape");
+    case ALGO_ICO_LENGTH:   return QStringLiteral("length");
+    case ALGO_ICO_SIZE:     return QStringLiteral("size");
+    case ALGO_ICO_TIP:      return QStringLiteral("tip");
+    case ALGO_ICO_DL:       return QStringLiteral("dl");
+    case ALGO_ICO_SVM:      return QStringLiteral("svm");
+    default:                return QString();
+    }
+}
+
+/*! 图标类型判定：名称优先，其次按索引兜底 */
+static int algoIconKind(int arith, const QString& name)
+{
+    int kind = algoIconKindByName(name);
+    if (kind == ALGO_ICO_NONE)
+    {
+        kind = algoIconKindByIndex(arith);
+    }
+    return kind;
+}
+
+/*! 读取算法图标并缩放到卡片显示尺寸 */
+static QPixmap makeAlgoPixmap(int kind, int side)
+{
+    const QString file = algoIconFile(kind);
+    if (file.isEmpty())
+    {
+        return QPixmap();
+    }
+
+    QPixmap pm(QString(":/res/png2/algo_item/%1.png").arg(file));
+    if (pm.isNull())
+    {
+        return QPixmap();
+    }
+
+    return pm.scaled(side, side, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+}
+
+/*! 卡片右侧的简短算法说明（tr 提取，随语言切换） */
+static QString algoShortDesc(int kind)
+{
+    switch (kind)
+    {
+    case ALGO_ICO_MONO:
+        return QCoreApplication::translate("PageIdentify", "单通道颜色阈值");
+    case ALGO_ICO_DUAL:
+        return QCoreApplication::translate("PageIdentify", "颜色对比");
+    case ALGO_ICO_COMBINE:
+        return QCoreApplication::translate("PageIdentify", "多特征叠加");
+    case ALGO_ICO_SHAPE:
+        return QCoreApplication::translate("PageIdentify", "圆形轮廓匹配度");
+    case ALGO_ICO_LENGTH:
+        return QCoreApplication::translate("PageIdentify", "长短分选");
+    case ALGO_ICO_SIZE:
+        return QCoreApplication::translate("PageIdentify", "尺寸分选");
+    case ALGO_ICO_TIP:
+        return QCoreApplication::translate("PageIdentify", "尖端识别");
+    case ALGO_ICO_DL:
+        return QCoreApplication::translate("PageIdentify", "神经网络");
+    case ALGO_ICO_SVM:
+        return QCoreApplication::translate("PageIdentify", "支撑向量机智能分类");
+    default:
+        return QString();
+    }
+}
+
 /* 勾选算法后右侧按钮深色高亮，取消勾选恢复默认样式 */
 static void setArithButtonHighlight(myPushButton *btn, bool checked)
 {
@@ -468,6 +644,10 @@ void PageIdentify::createArithmeticList()
     /* clear list vector */
     arithmeticBox.clear();
     arithmeticBtn.clear();
+    arithmeticIdxLab.clear();
+    arithmeticIconLab.clear();
+    arithmeticNameLab.clear();
+    arithmeticDescLab.clear();
     arithmeticSeq.clear();
 
     /* construct arith list */
@@ -488,6 +668,9 @@ void PageIdentify::createArithmeticList()
         arithmeticBtn.append(new myPushButton("", QIcon(), true, this));
         arithmeticSeq.append(i);
     }
+    /* 按界面展示顺序重排（stable_sort 保持同族算法的原有先后） */
+    std::stable_sort(arithmeticSeq.begin(), arithmeticSeq.end(), ArithDisplayLess());
+
     if (myFlow.getProductLineNo() == 0)
     {
         for (int i = 0; i < 2; i++)
@@ -511,7 +694,38 @@ void PageIdentify::createArithmeticList()
            按钮尺寸不变 */
         arithmeticBox[i]->setFixedWidth(BTN_HEIGHT);
         arithmeticBtn[i]->setFocusPolicy(Qt::NoFocus);
-        arithmeticBtn[i]->setMinimumSize(BTN_WIDTH, BTN_HEIGHT);
+        /* 卡片高度受页面高度限制，避免出现滚动条 */
+        arithmeticBtn[i]->setMinimumSize(BTN_WIDTH, 52);
+
+        /* 卡片内容：编号 + 图标 + 名称（左对齐），右侧小字说明 */
+        arithmeticIdxLab.append(new QLabel(arithmeticBtn[i]));
+        arithmeticIconLab.append(new AlgoIconWidget(arithmeticBtn[i]));
+        arithmeticNameLab.append(new QLabel(arithmeticBtn[i]));
+        arithmeticDescLab.append(new QLabel(arithmeticBtn[i]));
+
+        arithmeticIdxLab[i]->setFixedWidth(26);
+        arithmeticIdxLab[i]->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+        arithmeticIdxLab[i]->setStyleSheet("color: #4E86A0; background: transparent;");
+        arithmeticIconLab[i]->setFixedSize(36, 36);
+        arithmeticNameLab[i]->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+        arithmeticNameLab[i]->setStyleSheet("color: #EAFBFF; background: transparent;");
+        arithmeticDescLab[i]->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        arithmeticDescLab[i]->setStyleSheet("color: #5F93B0; background: transparent; letter-spacing: 1px;");
+
+        /* 图标与文字不接收鼠标事件，保证卡片点击与悬停效果正常 */
+        arithmeticIdxLab[i]->setAttribute(Qt::WA_TransparentForMouseEvents);
+        arithmeticIconLab[i]->setAttribute(Qt::WA_TransparentForMouseEvents);
+        arithmeticNameLab[i]->setAttribute(Qt::WA_TransparentForMouseEvents);
+        arithmeticDescLab[i]->setAttribute(Qt::WA_TransparentForMouseEvents);
+
+        QHBoxLayout* cardLay = new QHBoxLayout(arithmeticBtn[i]);
+        cardLay->setContentsMargins(16, 0, 16, 0);
+        cardLay->setSpacing(10);
+        cardLay->addWidget(arithmeticIdxLab[i]);
+        cardLay->addWidget(arithmeticIconLab[i]);
+        cardLay->addWidget(arithmeticNameLab[i]);
+        cardLay->addStretch(1);
+        cardLay->addWidget(arithmeticDescLab[i]);
         /* 深蓝线框风：卡片常态 / 悬停 */
         arithmeticBtn[i]->setStyleSheet(
             "QPushButton {"
@@ -549,7 +763,30 @@ void PageIdentify::updateArithmeticName()
     /* get arithmetic list name from hard code */
     for (int i = 0; i < arithmeticSeq.size(); i++)
     {
-        arithmeticBtn[i]->setText(myString.sArithmeticName[arithmeticSeq[i]]);
+        const QString name = myString.sArithmeticName[arithmeticSeq[i]];
+        const int kind = algoIconKind(arithmeticSeq[i], name);
+
+        /* 数字编号（按列表顺序，两位补零） */
+        QFont idxFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+        idxFont.setPixelSize(13);
+        arithmeticIdxLab[i]->setFont(idxFont);
+        arithmeticIdxLab[i]->setText(QString("%1").arg(i + 1, 2, 10, QChar('0')));
+
+        /* 图标（同名前缀共用） */
+        arithmeticIconLab[i]->setIconPixmap(makeAlgoPixmap(kind, 36));
+
+        /* 名称：左对齐、放大加粗 */
+        QFont nameFont = g_Config::getInstance()->getFont();
+        nameFont.setPixelSize(18);
+        nameFont.setBold(true);
+        arithmeticNameLab[i]->setFont(nameFont);
+        arithmeticNameLab[i]->setText(name);
+
+        /* 右侧小字说明 */
+        QFont descFont = g_Config::getInstance()->getFont();
+        descFont.setPixelSize(11);
+        arithmeticDescLab[i]->setFont(descFont);
+        arithmeticDescLab[i]->setText(algoShortDesc(kind));
     }
 }
 

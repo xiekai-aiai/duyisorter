@@ -262,10 +262,12 @@ int GlobalFlow::getParamsFileStaus()
         fread(&struCnfs, sizeof(struct struCnfFileStatus), 1, fp);
         fclose(fp);
 
-        usleep(100000);
+        //! 用 msleep 代替 usleep：等待期间持续泵事件队列，
+        //! 否则启动页光环会在"读取系统配置"阶段硬卡 200ms
+        msleep(100);
         file.remove(CNF_PARAMS_FILE_STATUS_B);
         file.copy(CNF_PARAMS_FILE_STATUS, CNF_PARAMS_FILE_STATUS_B);
-        usleep(100000);
+        msleep(100);
     }
     else if (getFileSize(CNF_PARAMS_FILE_STATUS_B) > 0)
     {
@@ -277,10 +279,10 @@ int GlobalFlow::getParamsFileStaus()
         fread(&struCnfs, sizeof(struct struCnfFileStatus), 1, fp);
         fclose(fp);
 
-        usleep(100000);
+        msleep(100);
         file.remove(CNF_PARAMS_FILE_STATUS);
         file.copy(CNF_PARAMS_FILE_STATUS_B, CNF_PARAMS_FILE_STATUS);
-        usleep(100000);
+        msleep(100);
         qDebug("_t_cnfs.value is %d", struCnfs.value);
     }
 
@@ -306,7 +308,8 @@ int GlobalFlow::saveParamsFileStaus(int value)
         }
         fwrite(&struCnfs, sizeof(struct struCnfFileStatus), 1, fp);
         fclose(fp);
-        usleep(100000);
+        //! 同 getParamsFileStaus：用泵事件的 msleep，避免阻塞界面
+        msleep(100);
 
         if (!(fp = fopen(CNF_PARAMS_FILE_STATUS, "r")))
         {
@@ -321,7 +324,7 @@ int GlobalFlow::saveParamsFileStaus(int value)
             bSaveIsOk = true;
             file.remove(CNF_PARAMS_FILE_STATUS_B);
             file.copy(CNF_PARAMS_FILE_STATUS, CNF_PARAMS_FILE_STATUS_B);
-            usleep(100000);
+            msleep(100);
             break;
         }
     }
@@ -4758,13 +4761,20 @@ void GlobalFlow::getSlaveList()
 /* 开机检测状态上报（启动画面 5 组） */
 void GlobalFlow::bootStage(int stage, int status, const QString& detail)
 {
+    /* 记录设备自检终态：供启动页收尾时判断信号是否已经错过 */
+    if ((stage == BOOT_STAGE_HW)
+        && ((status == BOOT_STATUS_OK) || (status == BOOT_STATUS_ERROR)
+            || (status == BOOT_STATUS_SKIPPED)))
+    {
+        m_bootHwStatus = status;
+    }
+
     emit initStageChanged(stage, status, detail);
 
-    //! 非"进行中"状态停留 150ms，保证用户能看清正常/异常文案，同时光环继续播放
-    if (status != BOOT_STATUS_ACTIVE)
-    {
-        msleep(150);
-    }
+    //! 每次状态切换都短暂停留，让启动页光环推进至少一帧：
+    //! - 非"进行中"停 150ms，方便用户看清正常/异常文案
+    //! - "进行中"停 80ms，避免紧随其后的阻塞操作让光环看起来停转
+    msleep(status != BOOT_STATUS_ACTIVE ? 150 : 80);
 }
 
 /* 读取 init_check.cnf 的 check_ai（1=检查，0=跳过 AI 相关检测） */

@@ -1757,3 +1757,124 @@ QString setMachineMode::getMachineTypeName(const QMap<int, QString> &map, int in
 {
     return map.value(index);
 }
+
+/*!
+ * \brief setMachineMode::getMachineSpecList
+ * 获取机型规格列表文本（仅可见项，作为底部面板的机型卡片）
+ */
+QStringList setMachineMode::getMachineSpecList()
+{
+    QStringList list;
+    for (int i = 0; i < machineModeList->count(); i++) {
+        QListWidgetItem *item = machineModeList->item(i);
+        if (item && !item->isHidden()) {
+            list << item->text();
+        }
+    }
+    return list;
+}
+
+/*!
+ * \brief setMachineMode::getCurrentMachineSpec
+ * 获取当前选中的规格行号
+ */
+int setMachineMode::getCurrentMachineSpec()
+{
+    return machineModeList->currentRow();
+}
+
+/*!
+ * \brief setMachineMode::selectMachineSpec
+ * 选择指定规格行并刷新通道配比
+ * \param row 规格行号
+ */
+void setMachineMode::selectMachineSpec(int row)
+{
+    if (row < 0 || row >= machineModeList->count()) {
+        return;
+    }
+
+    QListWidgetItem *item = machineModeList->item(row);
+    if (!item || item->isHidden()) {
+        return;
+    }
+
+    machineModeList->setCurrentRow(row);
+    onMachineModeChangedSlt();
+}
+
+/*!
+ * \brief setMachineMode::getChuteChannel
+ * 获取指定剔除组的实际通道数
+ * \param idx 剔除组索引
+ */
+int setMachineMode::getChuteChannel(int idx)
+{
+    if (idx < 0 || idx >= tickGroupPerLevel) {
+        return 0;
+    }
+    double value = m_nChutePerTickGroup[ONE_LEVEL][idx] * m_nEjectNumPerBoard;
+    return (int)(value + 0.5);
+}
+
+/*!
+ * \brief setMachineMode::isChuteChannelEnabled
+ * 指定剔除组是否可调（最后一组默认不使能）
+ * \param idx 剔除组索引
+ */
+bool setMachineMode::isChuteChannelEnabled(int idx)
+{
+    if (idx < 0 || idx >= qMachineModeConfig.nTickPerLevel) {
+        return false;
+    }
+    return idx != (qMachineModeConfig.nTickPerLevel - 1);
+}
+
+/*!
+ * \brief setMachineMode::getRunModeValue
+ * 获取当前运行模式值
+ */
+int setMachineMode::getRunModeValue()
+{
+    return runModeBox->itemData(runModeBox->currentIndex(), Qt::UserRole).toInt();
+}
+
+/*!
+ * \brief setMachineMode::setRunModeValue
+ * 设置运行模式
+ * \param value 运行模式值
+ */
+void setMachineMode::setRunModeValue(int value)
+{
+    int index = runModeBox->findData(value, Qt::UserRole);
+    if (index != -1) {
+        runModeBox->setCurrentIndex(index);
+    }
+}
+
+/*!
+ * \brief setMachineMode::getRunModeNames
+ * 获取运行模式名称列表
+ */
+QStringList setMachineMode::getRunModeNames()
+{
+    QStringList names;
+    for (int i = 0; i < runModeBox->count(); i++) {
+        names << runModeBox->itemText(i);
+    }
+    return names;
+}
+
+/*!
+ * \brief setMachineMode::getRunModeValues
+ * 获取运行模式值列表
+ */
+QList<int> setMachineMode::getRunModeValues()
+{
+    QList<int> values;
+    for (int i = 0; i < runModeBox->count(); i++) {
+        values << runModeBox->itemData(i, Qt::UserRole).toInt();
+    }
+    return values;
+}
+

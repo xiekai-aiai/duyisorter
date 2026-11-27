@@ -48,6 +48,8 @@ MySchemeParams::MySchemeParams(QWidget* parent)
     /* page buttons */
     okButton = new myPushButton(myLan.apply, myIcon.Action_Apply, true, true, this);
     okButton->setFixedSize(QSize(BTN_WIDTH, BTN_HEIGHT));
+    //! 英文 Apply 字号小一号，避免文字贴边显示不全（okButton 声明为 QPushButton*）
+    okButton->setFont(config->getFont(FONT_SIZE_16));
     cancelButton = new myPushButton(myLan.back, myIcon.Action_Back, true, true, this);
     cancelButton->setFixedSize(QSize(BTN_WIDTH, BTN_HEIGHT));
     uploadBtn = new myPushButton(myLan.upload, myIcon.Action_Apply, true, true, this);
@@ -77,6 +79,8 @@ MySchemeParams::MySchemeParams(QWidget* parent)
     /* page layout */
         /* btn layout */
     QHBoxLayout* btnLayout = new QHBoxLayout;
+    /* 底部留白：应用按钮整体上移，避免被页面底部白线/功能键遮挡 */
+    btnLayout->setContentsMargins(0, 0, 0, 26);
     btnLayout->addStretch(1);
     btnLayout->addWidget(okButton);
     btnLayout->addWidget(uploadBtn);

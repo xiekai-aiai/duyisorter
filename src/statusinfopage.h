@@ -190,7 +190,7 @@ public slots:
 
     // wifi.sh 异步执行完成（成功/失败都进这里，用来启动 DHCP 轮询）
     void onWifiProcessFinished(int exitCode, QProcess::ExitStatus exitStatus);
-    // wifi IP 轮询定时器：周期检查 wlan0 IP 是否拿到/变化
+    // wifi IP 轮询定时器：周期检查无线网卡 IP 是否拿到/变化
     void onWifiIpPollTimeout();
     // iwlist 扫描异步完成：解析结果填充 SSID 下拉框（不阻塞 UI）
     void onWifiScanFinished(int exitCode, QProcess::ExitStatus exitStatus);
@@ -245,12 +245,27 @@ private:
     MyTabBar* statusTabBar;
     myGroupBox* generalInfoGroup;
 
+    //! 一般状态页科技感卡片布局
+    QWidget* m_pressRow = NULL;         //! 气压报警状态行
+    QWidget* m_blowerRow = NULL;        //! 风机报警状态行
+    QWidget* m_lampRow = NULL;          //! 灯报警状态行
+
     // AI状态信息
     myGroupBox* aiInfoGroup;
     // AI状态布局
     QGridLayout* aiGridLayout;
     // AI状态显示信息
     QVector<QVector<myLabel*>> aiStatusLabels;
+
+    //! AI 状态分页（每页 6 通道，最多 12 通道）
+    int m_aiPage = 0;
+    int m_aiChPages = 1;
+    QLabel* m_aiPageLab = NULL;
+    QPushButton* m_aiPrevBtn = NULL;
+    QPushButton* m_aiNextBtn = NULL;
+    QLabel* m_aiChHead[6] = { NULL };
+    QVector<AiStatusInfo> m_aiStatusVec;
+    void refreshAiStatusLabels();
 
     // pageAlarm
     myCustomCheckBox* alarmEnableBtn[MAX_ALARM];
@@ -300,6 +315,23 @@ private:
     QGroupBox* m_lightSrcGroup;
     QLabel* m_lightSrcLabel[MAX_LIGHT_SOURCE][2];
     QGridLayout* m_lightSrcLay;
+
+    //! 版本页科技感布局（参考总览页：左相机/AI 矩阵 + 右控制板）
+    QLabel* m_verSwLab = NULL;              //! 软件版本
+    QLabel* m_verCamStatLab = NULL;         //! 相机检测汇总
+    QLabel* m_verAiStatLab = NULL;          //! AI 板检测汇总
+    QLabel* m_verCtrlStatLab = NULL;        //! 控制板检测汇总
+    QLabel* m_verChuteNo[6] = { NULL };     //! 矩阵：通道号
+    QLabel* m_verChip[6][4] = { { NULL } }; //! 矩阵：前视/后视/AI前/AI后
+    QLabel* m_verCtrlName[6] = { NULL };    //! 控制板：序号
+    QLabel* m_verCtrlVer[6] = { NULL };     //! 控制板：版本
+    QLabel* m_verPageLab = NULL;
+    QPushButton* m_verPrevBtn = NULL;
+    QPushButton* m_verNextBtn = NULL;
+    int m_verPage = 0;
+    int m_verPages = 1;
+    QVector<QStringList> m_verData;         //! 解析后的通道版本行：通道号 + 4 列
+    void refreshVersionView();
 
     QHBoxLayout* backHBLayout;
     QVBoxLayout* versionLayout;

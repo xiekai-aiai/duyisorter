@@ -16,6 +16,8 @@
 #include <QListWidget>
 #include <QTime>
 #include <QLayout>
+#include <QFrame>
+#include <QComboBox>
 
 #include "common/globalconfig.h"
 #include "common/mypushbutton.h"
@@ -229,6 +231,104 @@ private:
         AI_SET_PAGE,                /*!< ai参数页面*/
         VFD_SET_PAGE                /*!< 变频器设置页面*/
     };
+
+    //! 内嵌语言选择面板（固定区域，不弹新页面；参考 doc/设置页_语言内嵌面板.html）
+    QWidget* m_langPanel;
+    QList<QPushButton*> m_langItemBtns;     //! 每页固定 10 个语言项
+    QLabel* m_langPageLab;
+    QPushButton* m_langPrevBtn;
+    QPushButton* m_langNextBtn;
+    int m_langPage;                         //! 当前页（0 起）
+    int m_langSelLang;                      //! 选中的语言号
+    QVector<int> m_langOrder;               //! 可选语言号列表
+
+    void createLangPanel();
+    void updateLangPage();
+
+    //! 内嵌 TDEMAG 设置面板（固定区域，与语言面板互斥显示）
+    QWidget* m_tdemagPanel;
+    QLabel* m_tdValueLab[4];                //! 消磁/截断/辅配消磁/辅配截断的数值显示
+    QList<QWidget*> m_tdAssistW;            //! 辅配两组控件（按相机使能显隐）
+    int m_tdValue[4];
+    void createTdemagPanel();
+    void updateTdemagPanel();
+    void setTdValueLab(int idx);
+
+    //! 内嵌 Init Mode 设置面板（固定区域，与语言/TDEMAG 面板互斥显示）
+    QWidget* m_initPanel;
+    myMutex* m_initIntGroup;
+    myMutex* m_initColorGroup;
+    void createInitModePanel();
+
+    //! 内嵌 Old Test 设置面板（固定区域，与其他面板互斥显示）
+    QWidget* m_oldTestPanel;
+    myMutex* m_oldTestRunGroup;
+    myValueBar* m_oldTestFreqBar;
+    void createOldTestPanel();
+
+    //! 内嵌 Deep Learning 设置面板（固定区域，与其他面板互斥显示）
+    QWidget* m_aiPanel;
+    myCustomCheckBox* m_aiEnableChx;
+    myLineEdit* m_aiEdit[5];                //! 采集/推理/图像/视频/复选高度
+    void createAiPanel();
+    void updateAiPanel();
+
+    //! 内嵌 VIB Voltage 设置面板（固定区域，与其他面板互斥显示）
+    QWidget* m_vibPanel;
+    myMutex* m_vibVoltageGroup;
+    myCustomCheckBox* m_vibAutoFeedChx;
+    QGroupBox* m_vibOtherGroup;
+    void createVibPanel();
+    void updateVibPanel();
+
+    //! 内嵌 Screen Saver 设置面板（固定区域，与其他面板互斥显示）
+    QWidget* m_pwdPanel;
+    myCustomCheckBox* m_pwdEnableChx;
+    myLineEdit* m_pwdEdit;
+    myLineEdit* m_pwdEditConfirm;
+    void createPwdPanel();
+    void updatePwdPanel();
+
+    //! 内嵌 Frequency Drive 设置面板（固定区域，与其他面板互斥显示）
+    QWidget* m_vfdPanel;
+    myCustomCheckBox* m_vfdEnableChx;
+    myLineEdit* m_vfdFreqEdit;
+    QPushButton* m_vfdOprBtn;               //! 启动/停止变频器
+    void createVfdPanel();
+    void updateVfdPanel();
+
+    //! 内嵌 Camera 设置面板（四个入口按钮，点击行为与原页面一致）
+    QWidget* m_cameraPanel;
+    setColorCamera* setColorCameraWidget = NULL;   //! 相机设置页面实例
+    void createCameraPanel();
+
+    //! 内嵌 Machine Type 设置面板（固定区域，与其他面板互斥显示）
+    QWidget* m_machinePanel;
+    setMachineMode* setMachineModeWidget = NULL;   //! 机型设置页面实例（面板数据来源）
+    QList<QPushButton*> m_machineChips;     //! 机型卡片（每页 4 个）
+    QLabel* m_machinePageLab;
+    QPushButton *m_machinePrevBtn, *m_machineNextBtn;
+    QLabel* m_machineChVal[4];              //! 1st~4th 通道数
+    QFrame* m_machineBar[4][4];             //! 通道细竖条
+    QPushButton* m_machineChMinus[4];
+    QPushButton* m_machineChPlus[4];
+    QComboBox* m_machineRunMode;
+    int m_machinePage;
+    void createMachinePanel();
+    void updateMachinePanel();
+    void updateMachinePanelValues();
+
+    //! 内嵌 Test Output（产量查看）面板（最多 12 通道，双排显示）
+    QWidget* m_outputPanel;
+    QLabel* m_outputLocalLab;               //! 汇总：本次产量
+    QLabel* m_outputAllLab;                 //! 汇总：总产量
+    QLabel* m_outputHead[2][3];             //! 两组表头：Chute / 本次 / 总产
+    QLabel* m_outputChuteNo[12];
+    QLabel* m_outputChuteLocal[12];
+    QLabel* m_outputChuteAll[12];
+    QTimer* m_outputTimer;
+    void createOutputPanel();
+    void updateOutputPanelValues();
 
     QStackedWidget* stackedWidget;
     QWidget* factorySetWidget;

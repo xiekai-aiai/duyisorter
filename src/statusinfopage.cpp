@@ -17,6 +17,7 @@
 #include <QTextStream>
 #include <QDir>
 #include <QCoreApplication>
+#include <QFontDatabase>
 #include "statusinfopage.h"
 #include "src/qdatabase.h"
 #include "unilog.h"
@@ -24,6 +25,23 @@
 #include "cmdworker.h"
 #include "cmdudpmanager.h"
 #include "aihelper.h"
+
+/*!
+ * \brief 中英文界面文案：简体/繁体中文用中文，其他语言用英文
+ */
+static QString uiText(int lang, const char* zh, const char* en)
+{
+    return ((lang == LANG_CHS) || (lang == LANG_CHT)) ? QString::fromUtf8(zh)
+                                                     : QString::fromUtf8(en);
+}
+
+// 无线网卡名: xinxin 板卡 WiFi 实际枚举为 p2p0, yangchuang 板卡为 wlan0
+// 由 DuySorter.pro 在 FACTORY=xinxin 时定义 BOARD_WIFI_IFACE_P2P0
+#ifdef BOARD_WIFI_IFACE_P2P0
+#define WIFI_IFACE_NAME "p2p0"
+#else
+#define WIFI_IFACE_NAME "wlan0"
+#endif
 
 StatusInfoPage::StatusInfoPage(QWidget* parent) :
     QWidget(parent)
@@ -98,6 +116,8 @@ StatusInfoPage::StatusInfoPage(QWidget* parent) :
     CreateConnectUsPage();
 
     leftBtn = new myPushButton(myLan.recheck, myIcon.Action_Refresh);
+    /* 图标默认 40x40 与按钮同高，会盖住 9-slice 边框并挤压文字，缩到内容区内 */
+    leftBtn->setIconSize(QSize(24, 24));
     leftBtn->hide();
     cancelBtn = new myPushButton(myLan.back, myIcon.Action_Back);
 
@@ -140,7 +160,7 @@ StatusInfoPage::StatusInfoPage(QWidget* parent) :
     timer = new QTimer(this);
     connect(timer, SIGNAL(timeout()), this, SLOT(TimeOutSlt()));
 
-    // 启动时 wlan0 刚被 mystart.sh 拉起，等几秒让网卡 ready 再自动连接
+    // 启动时无线网卡刚被 mystart.sh 拉起，等几秒让网卡 ready 再自动连接
     QTimer::singleShot(5000, this, SLOT(autoConnectWifi()));
     m_wifiAutoRetryCount = 0;
     // 连接/挂起状态显式初始化（未初始化的 bool 会让连接状态判断随机）
@@ -170,16 +190,73 @@ void StatusInfoPage::updateAiRunStatus()
     }
 
     QVector<AiStatusInfo> status_vec = GetAiStatus();
-    int col_num = status_vec.size() / 2;
+    m_aiStatusVec = status_vec;
+    refreshAiStatusLabels();
+}
 
-    for (int c = 0; c < col_num; c++)
+/*!
+ * \brief 按当前页刷新 AI 状态表（每页 6 通道，最多 12 通道）
+ */
+void StatusInfoPage::refreshAiStatusLabels()
+{
+    if (m_aiChHead[0] == NULL || m_aiPageLab == NULL)
     {
-        QStringList col_info = GetAiStatusColInfo(status_vec, c);
-        for (int r = 0; r < col_info.size(); r++)
+        return;
+    }
+
+    /* 通道总数：status_vec 每通道前后视各一条 */
+    int col_num = m_aiStatusVec.size() / 2;
+    if (col_num > 12)
+    {
+        col_num = 12;
+    }
+
+    m_aiChPages = qMax(1, (col_num + 5) / 6);
+    if (m_aiPage > m_aiChPages - 1)
+    {
+        m_aiPage = m_aiChPages - 1;
+    }
+    if (m_aiPage < 0)
+    {
+        m_aiPage = 0;
+    }
+
+    for (int c = 0; c < 6; c++)
+    {
+        int ch = m_aiPage * 6 + c;
+        bool has_data = (ch < col_num);
+
+        /* 表头通道号与可用状态 */
+        m_aiChHead[c]->setText(QString::number(ch + 1));
+        m_aiChHead[c]->setStyleSheet(has_data ? "color:#DFF4FF;" : "color:#2C4756;");
+
+        QStringList col_info;
+        if (has_data)
         {
-            aiStatusLabels[r][c + 1]->setText(col_info[r]);
+            col_info = GetAiStatusColInfo(m_aiStatusVec, ch);
+        }
+
+        for (int r = 0; r < aiStatusLabels.size(); r++)
+        {
+            myLabel* lbl = aiStatusLabels[r][c + 1];
+            if (has_data)
+            {
+                /* col_info[0] 为通道号，指标从下标 1 开始 */
+                lbl->setText(col_info.value(r + 1));
+                lbl->setStyleSheet("color:#EAFBFF;");
+            }
+            else
+            {
+                /* 无数据的通道置灰显示 */
+                lbl->setText("-");
+                lbl->setStyleSheet("color:#2C4756;");
+            }
         }
     }
+
+    m_aiPageLab->setText(QString("%1 / %2").arg(m_aiPage + 1).arg(m_aiChPages));
+    m_aiPrevBtn->setEnabled(m_aiPage > 0);
+    m_aiNextBtn->setEnabled(m_aiPage < m_aiChPages - 1);
 }
 
 void StatusInfoPage::updateAll()
@@ -193,6 +270,7 @@ void StatusInfoPage::updateAll()
     versionUpdateInterface();
     versionUpdateUSBFirmware();
     versionUpdateLightSrc();
+    refreshVersionView();
     updateDateTime();
     updateSetNetworkPageSlt();
     setExpireTime();
@@ -600,33 +678,245 @@ void StatusInfoPage::CreateGeneralPage()
     m_slaveCommAlarmLabel = new myLabel(str);
     m_slaveCommAlarmLabel->setMaximumHeight(30);
 
-    // 检测状态
-    generalInfoGroup = new myGroupBox(myLan.state_info);
+    // 检测状态：科技感卡片布局（Runtime / Pressure Alarm / Machine Status）
+    const QString genCardStyle = QStringLiteral(
+        "QWidget#genCard {"
+        "  border:1px solid rgba(79,209,232,56); border-radius:10px;"
+        "  background: qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+        "    stop:0 rgba(10,30,46,150), stop:1 rgba(6,18,30,205));"
+        "}");
+    const QString genBoxStyle = QStringLiteral(
+        "QWidget#genBox {"
+        "  border:1px solid rgba(79,209,232,31); border-radius:8px;"
+        "  background: qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+        "    stop:0 rgba(12,34,50,140), stop:1 rgba(7,20,32,190));"
+        "}");
+
+    QFont genTitleFont = config->getFont();
+    genTitleFont.setPixelSize(21);
+    QFont genSubFont = config->getFont();
+    genSubFont.setPixelSize(10);
+    genSubFont.setLetterSpacing(QFont::AbsoluteSpacing, 2);
+    QFont genKeyFont = config->getFont();
+    genKeyFont.setPixelSize(12);
+    genKeyFont.setLetterSpacing(QFont::AbsoluteSpacing, 2);
+    QFont genCapFont = config->getFont();
+    genCapFont.setPixelSize(13);
+    QFont genMetricFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    genMetricFont.setPixelSize(28);
+    QFont genCounterFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    genCounterFont.setPixelSize(34);
+    QFont genChipFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    genChipFont.setPixelSize(15);
+    QFont genTileKeyFont = config->getFont();
+    genTileKeyFont.setPixelSize(14);
+    QFont genTileValFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    genTileValFont.setPixelSize(20);
+
+    generalInfoGroup = new myGroupBox(QString(""), pageGeneral);
+    generalInfoGroup->setStyleSheet(
+        "QGroupBox { border:none; background:transparent; margin:0px; padding:0px; }");
     generalVBLayout = new QVBoxLayout(generalInfoGroup);
-    generalVBLayout->setSpacing(10);
-    verticalSpacer_1 = new QSpacerItem(20, 20, QSizePolicy::Minimum, QSizePolicy::Expanding);
-    generalVBLayout->addWidget(thisRunLabel);
-    generalVBLayout->addWidget(totalRunLabel);
-    generalVBLayout->addWidget(thisFeedRunLabel);
-    generalVBLayout->addWidget(totalFeedRunLabel);
-    generalVBLayout->addWidget(m_thisPressureAlarmLabel);
-    generalVBLayout->addWidget(m_totalPressAlarmLabel);
-    generalVBLayout->addWidget(feedLabel);
-    generalVBLayout->addWidget(ejectLabel);
-    generalVBLayout->addWidget(pressLabel);
-    generalVBLayout->addWidget(blowerLabel);
-    generalVBLayout->addWidget(m_feedAlarmLabel);
-    generalVBLayout->addWidget(lampLabel);
-    generalVBLayout->addWidget(beltStatus[0]);
-    generalVBLayout->addWidget(beltStatus[1]);
-    generalVBLayout->addWidget(m_commAlarmLabel);
-    generalVBLayout->addWidget(m_temperatureLabel);
-    generalVBLayout->addWidget(m_slaveCommAlarmLabel);
-    generalVBLayout->addItem(verticalSpacer_1);
+    generalVBLayout->setContentsMargins(0, 0, 0, 0);
+    generalVBLayout->setSpacing(12);
+
+    /* 卡片：标题 + 副标题，内容布局通过 outLay 返回 */
+    auto makeCard = [&](const QString& title, const QString& sub, QVBoxLayout** outLay) -> QWidget* {
+        QWidget* card = new QWidget(generalInfoGroup);
+        card->setObjectName("genCard");
+        card->setAttribute(Qt::WA_StyledBackground, true);
+        card->setStyleSheet(genCardStyle);
+
+        QVBoxLayout* cardLay = new QVBoxLayout(card);
+        cardLay->setContentsMargins(14, 8, 14, 10);
+        cardLay->setSpacing(6);
+
+        QHBoxLayout* titleLay = new QHBoxLayout;
+        titleLay->setContentsMargins(0, 0, 0, 0);
+        titleLay->setSpacing(10);
+
+        QLabel* titleLab = new QLabel(title, card);
+        titleLab->setFont(genTitleFont);
+        titleLab->setStyleSheet("color:#DFF4FF; background:transparent; border:none;");
+
+        QLabel* subLab = new QLabel(sub, card);
+        subLab->setFont(genSubFont);
+        subLab->setStyleSheet("color:#5F8EA3; background:transparent; border:none;");
+
+        titleLay->addWidget(titleLab);
+        titleLay->addWidget(subLab);
+        titleLay->addStretch();
+        cardLay->addLayout(titleLay);
+
+        *outLay = cardLay;
+        return card;
+    };
+
+    /* 第一行：运行时间 + 气压报警 */
+    QHBoxLayout* genRow1 = new QHBoxLayout;
+    genRow1->setContentsMargins(0, 0, 0, 0);
+    genRow1->setSpacing(12);
+
+    QVBoxLayout* rtLay = NULL;
+    QWidget* rtCard = makeCard(uiText(struCnfg.nLang, "运行时间", "Runtime"),
+                               uiText(struCnfg.nLang, "累计计时", "MACHINE TIMERS"), &rtLay);
+
+    auto makeMetric = [&](const QString& key, myLabel* valLab) -> QWidget* {
+        QWidget* box = new QWidget(rtCard);
+        box->setObjectName("genBox");
+        box->setAttribute(Qt::WA_StyledBackground, true);
+        box->setStyleSheet(genBoxStyle);
+
+        QVBoxLayout* lay = new QVBoxLayout(box);
+        lay->setContentsMargins(12, 6, 12, 6);
+        lay->setSpacing(2);
+
+        QLabel* keyLab = new QLabel(key, box);
+        keyLab->setFont(genKeyFont);
+        keyLab->setStyleSheet("color:#6FA0B8; background:transparent; border:none;");
+
+        valLab->setParent(box);
+        valLab->setMaximumHeight(100);
+        valLab->setFont(genMetricFont);
+        valLab->setStyleSheet("color:#EAFBFF; background:transparent; border:none;");
+
+        lay->addWidget(keyLab);
+        lay->addWidget(valLab);
+        return box;
+    };
+
+    QGridLayout* rtGrid = new QGridLayout;
+    rtGrid->setContentsMargins(0, 0, 0, 0);
+    rtGrid->setSpacing(10);
+    rtGrid->addWidget(makeMetric(myLan.this_run, thisRunLabel), 0, 0);
+    rtGrid->addWidget(makeMetric(myLan.total_run, totalRunLabel), 0, 1);
+    rtGrid->addWidget(makeMetric(myLan.this_feed_run, thisFeedRunLabel), 1, 0);
+    rtGrid->addWidget(makeMetric(myLan.total_feed_run, totalFeedRunLabel), 1, 1);
+    rtLay->addLayout(rtGrid, 1);
+
+    QVBoxLayout* pLay = NULL;
+    QWidget* pCard = makeCard(myLan.pressure_alarm,
+                              uiText(struCnfg.nLang, "报警计数", "COUNTERS"), &pLay);
+    pCard->setFixedWidth(300);
+
+    auto makeCounter = [&](myLabel* valLab, const QString& cap) -> QWidget* {
+        QWidget* box = new QWidget(pCard);
+        QHBoxLayout* lay = new QHBoxLayout(box);
+        lay->setContentsMargins(0, 0, 0, 0);
+        lay->setSpacing(12);
+
+        valLab->setParent(box);
+        valLab->setMaximumHeight(60);
+        valLab->setFont(genCounterFont);
+        valLab->setStyleSheet("color:#EAFBFF; background:transparent; border:none;");
+
+        QLabel* capLab = new QLabel(cap, box);
+        capLab->setFont(genCapFont);
+        capLab->setStyleSheet("color:#9FC6D8; background:transparent; border:none;");
+
+        lay->addWidget(valLab);
+        lay->addWidget(capLab, 0, Qt::AlignBottom);
+        lay->addStretch();
+        return box;
+    };
+    pLay->addWidget(makeCounter(m_thisPressureAlarmLabel, myLan.this_pressure_alarm_times));
+    pLay->addWidget(makeCounter(m_totalPressAlarmLabel, myLan.total_pressure_alarm));
+
+    QWidget* genDivider = new QWidget(pCard);
+    genDivider->setFixedHeight(1);
+    genDivider->setAttribute(Qt::WA_StyledBackground, true);
+    genDivider->setStyleSheet("background:qlineargradient(x1:0,y1:0,x2:1,y2:0,"
+                              "stop:0 rgba(79,209,232,90), stop:1 rgba(79,209,232,10));"
+                              "border:none;");
+    pLay->addWidget(genDivider);
+
+    /* 报警状态行：气压 / 风机 / 灯 */
+    auto makeAlarmRow = [&](const QString& key, myLabel* chipLab, QWidget** rowOut) -> QWidget* {
+        QWidget* row = new QWidget(pCard);
+        QHBoxLayout* lay = new QHBoxLayout(row);
+        lay->setContentsMargins(0, 0, 0, 0);
+        lay->setSpacing(8);
+
+        QLabel* keyLab = new QLabel(key, row);
+        keyLab->setFont(genKeyFont);
+        keyLab->setStyleSheet("color:#6FA0B8; background:transparent; border:none;");
+
+        chipLab->setParent(row);
+        chipLab->setFont(genChipFont);
+        chipLab->setAlignment(Qt::AlignCenter);
+        chipLab->setFixedHeight(30);
+        chipLab->setMaximumHeight(30);
+        chipLab->setMinimumWidth(120);
+
+        lay->addWidget(keyLab);
+        lay->addStretch();
+        lay->addWidget(chipLab);
+
+        *rowOut = row;
+        return row;
+    };
+    pLay->addWidget(makeAlarmRow(myLan.pressure_alarm, pressLabel, &m_pressRow));
+    pLay->addWidget(makeAlarmRow(myLan.blower_alarm, blowerLabel, &m_blowerRow));
+    pLay->addWidget(makeAlarmRow(myLan.lamp_alarm, lampLabel, &m_lampRow));
+    pLay->addStretch();
+
+    genRow1->addWidget(rtCard, 1);
+    genRow1->addWidget(pCard, 0);
+    generalVBLayout->addLayout(genRow1);
+
+    /* 第二行：机器状态 4x2 */
+    QVBoxLayout* stLay = NULL;
+    QWidget* stCard = makeCard(uiText(struCnfg.nLang, "设备状态", "Machine Status"),
+                               uiText(struCnfg.nLang, "实时", "LIVE"), &stLay);
+
+    auto makeTile = [&](const QString& key, myLabel* valLab) -> QWidget* {
+        QWidget* tile = new QWidget(stCard);
+        tile->setObjectName("genBox");
+        tile->setAttribute(Qt::WA_StyledBackground, true);
+        tile->setStyleSheet(genBoxStyle);
+
+        QVBoxLayout* lay = new QVBoxLayout(tile);
+        lay->setContentsMargins(12, 8, 12, 8);
+        lay->setSpacing(6);
+
+        QLabel* keyLab = new QLabel(key, tile);
+        keyLab->setFont(genTileKeyFont);
+        keyLab->setStyleSheet("color:#9FC6D8; background:transparent; border:none;");
+
+        valLab->setParent(tile);
+        valLab->setMaximumHeight(40);
+        valLab->setFont(genTileValFont);
+        valLab->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+        valLab->setStyleSheet("color:#5F8EA3; background:transparent; border:none;");
+
+        lay->addWidget(keyLab);
+        lay->addWidget(valLab);
+        return tile;
+    };
+
+    QGridLayout* stGrid = new QGridLayout;
+    stGrid->setContentsMargins(0, 0, 0, 0);
+    stGrid->setHorizontalSpacing(10);
+    stGrid->setVerticalSpacing(10);
+    stGrid->addWidget(makeTile(myLan.feed_stat, feedLabel), 0, 0);
+    stGrid->addWidget(makeTile(myLan.eject_stat, ejectLabel), 0, 1);
+    stGrid->addWidget(makeTile(myLan.belt_1_status, beltStatus[0]), 0, 2);
+    stGrid->addWidget(makeTile(myLan.belt_2_status, beltStatus[1]), 0, 3);
+    stGrid->addWidget(makeTile(myLan.level_stat, m_feedAlarmLabel), 1, 0);
+    stGrid->addWidget(makeTile(myLan.communication_alarm, m_commAlarmLabel), 1, 1);
+    stGrid->addWidget(makeTile(myLan.temperature, m_temperatureLabel), 1, 2);
+    stGrid->addWidget(makeTile(uiText(struCnfg.nLang, "从站通信", "Slave Comm"),
+                               m_slaveCommAlarmLabel), 1, 3);
+
+    for (int t = 0; t < 4; t++)
+    {
+        stGrid->setColumnStretch(t, 1);
+    }
+    stLay->addLayout(stGrid, 1);
+    generalVBLayout->addWidget(stCard, 1);
 
     // AI状态
     const QStringList ROW_LABELS = {
-        myLan.channel,
         myLan.ai_front_discard_num,
         myLan.ai_rear_discard_num,
         myLan.ai_front_infer_cost,
@@ -637,51 +927,153 @@ void StatusInfoPage::CreateGeneralPage()
 
 
     aiInfoGroup = new myGroupBox(myLan.ai_status_info);
-    aiGridLayout = new QGridLayout(aiInfoGroup);
-    aiGridLayout->setContentsMargins(10, 6, 10, 6);
+    aiInfoGroup->setObjectName("aiGroup");
+    /* 科技感外框：深色渐变 + 青色细边 */
+    aiInfoGroup->setStyleSheet(QStringLiteral(
+        "QGroupBox#aiGroup {"
+        "  border:1px solid rgba(79,209,232,56); border-radius:10px;"
+        "  margin-top:18px; padding-top:8px;"
+        "  background: qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+        "    stop:0 rgba(10,30,46,184), stop:1 rgba(6,18,30,217));"
+        "}"
+        "QGroupBox#aiGroup::title {"
+        "  subcontrol-origin: margin; subcontrol-position: top left;"
+        "  left:14px; padding:0 6px; color:#DFF4FF; font-size:22px;"
+        "}"
+        "QLabel#aiHeader {"
+        "  color:#A8D6E8; font-size:13px; letter-spacing:3px; padding-bottom:4px;"
+        "  background: qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+        "    stop:0 rgba(24,72,98,140), stop:1 rgba(12,38,56,90));"
+        "  border-bottom:1px solid rgba(79,209,232,90);"
+        "}"
+        "QLabel#aiChHead {"
+        "  color:#DFF4FF; font-size:17px;"
+        "  background: qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+        "    stop:0 rgba(24,72,98,140), stop:1 rgba(12,38,56,90));"
+        "  border-bottom:1px solid rgba(79,209,232,90);"
+        "  border-left:1px solid rgba(79,209,232,26);"
+        "}"
+        "QLabel#aiLabel {"
+        "  color:#CFE6F2; font-size:18px;"
+        "  border-bottom:1px solid rgba(79,209,232,16);"
+        "}"
+        "QLabel#aiVal {"
+        "  color:#EAFBFF; font-size:22px;"
+        "  border-left:1px solid rgba(79,209,232,20);"
+        "  border-bottom:1px solid rgba(79,209,232,16);"
+        "}"));
+
+    QVBoxLayout* aiGroupVLayout = new QVBoxLayout(aiInfoGroup);
+    aiGroupVLayout->setContentsMargins(10, 4, 10, 8);
+    aiGroupVLayout->setSpacing(4);
+
+    /* 翻页：< 1 / 2 > */
+    const QString aiPageBtnStyle = QStringLiteral(
+        "QPushButton { border:1px solid rgba(79,209,232,120); border-radius:5px;"
+        "  color:#CFE8F6; background:rgba(12,32,48,180); font-size:16px; }"
+        "QPushButton:pressed { background:rgba(79,209,232,60); color:#FFFFFF; }"
+        "QPushButton:disabled { color:#3A5A6A; border-color:rgba(79,209,232,40); }");
+
+    m_aiPrevBtn = new QPushButton("<", aiInfoGroup);
+    m_aiPrevBtn->setFixedSize(40, 30);
+    m_aiPrevBtn->setCursor(Qt::PointingHandCursor);
+    m_aiPrevBtn->setStyleSheet(aiPageBtnStyle);
+
+    m_aiPageLab = new QLabel(QString("1 / 1"), aiInfoGroup);
+    m_aiPageLab->setFixedWidth(64);
+    m_aiPageLab->setAlignment(Qt::AlignCenter);
+    m_aiPageLab->setStyleSheet("color:#9FC6D8; background:transparent; font-size:15px;");
+
+    m_aiNextBtn = new QPushButton(">", aiInfoGroup);
+    m_aiNextBtn->setFixedSize(40, 30);
+    m_aiNextBtn->setCursor(Qt::PointingHandCursor);
+    m_aiNextBtn->setStyleSheet(aiPageBtnStyle);
+
+    QHBoxLayout* aiPagerLayout = new QHBoxLayout;
+    aiPagerLayout->setContentsMargins(0, 0, 0, 0);
+    aiPagerLayout->addStretch();
+    aiPagerLayout->addWidget(m_aiPrevBtn);
+    aiPagerLayout->addWidget(m_aiPageLab);
+    aiPagerLayout->addWidget(m_aiNextBtn);
+    aiGroupVLayout->addLayout(aiPagerLayout);
+
+    aiGridLayout = new QGridLayout;
+    aiGridLayout->setContentsMargins(0, 0, 0, 0);
     aiGridLayout->setHorizontalSpacing(8);
-    aiGridLayout->setVerticalSpacing(4);
+    aiGridLayout->setVerticalSpacing(6);
+    aiGroupVLayout->addLayout(aiGridLayout);
 
-    //! 8个通道要在页面宽度内完整显示，字体与间距统一减小
-    const QFont ai_font = g_Config::getInstance()->getFont(FONT_SIZE_16);
+    //! 字号放大：指标 18px，数值 22px 等宽（每页 6 通道，空间充足）
+    QFont ai_label_font = g_Config::getInstance()->getFont();
+    ai_label_font.setPixelSize(18);
+    QFont ai_value_font = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    ai_value_font.setPixelSize(22);
 
+    /* 表头：Chute + 6 个通道号 */
+    myLabel* chLbl = new myLabel(myLan.chute);
+    chLbl->setObjectName("aiHeader");
+    chLbl->setFont(ai_label_font);
+    chLbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    chLbl->setMinimumWidth(150);
+    aiGridLayout->addWidget(chLbl, 0, 0);
+
+    for (int c = 0; c < 6; c++)
+    {
+        m_aiChHead[c] = new myLabel(QString::number(c + 1));
+        m_aiChHead[c]->setObjectName("aiChHead");
+        m_aiChHead[c]->setFont(ai_label_font);
+        m_aiChHead[c]->setAlignment(Qt::AlignCenter);
+        m_aiChHead[c]->setMinimumWidth(60);
+        aiGridLayout->addWidget(m_aiChHead[c], 0, c + 1);
+    }
+
+    /* 6 项指标行 */
     aiStatusLabels.resize(ROW_LABELS.size());
     for (int r = 0; r < ROW_LABELS.size(); ++r)
     {
-        // 第一列是标签列
         myLabel* lbl = new myLabel(ROW_LABELS[r]);
-        lbl->setFont(ai_font);
+        lbl->setObjectName("aiLabel");
+        lbl->setFont(ai_label_font);
         lbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-        lbl->setMinimumWidth(150); // 保证标签列不被挤压
-        aiGridLayout->addWidget(lbl, r, 0);
+        lbl->setMinimumWidth(150);
+        aiGridLayout->addWidget(lbl, r + 1, 0);
         aiStatusLabels[r].append(lbl);
-    }
 
-    QVector<AiStatusInfo> status_vec = GetAiStatus();
-    int col_num = status_vec.size() / 2;
-
-    for (int c = 0; c < col_num; c++)
-    {
-        QStringList col_info = GetAiStatusColInfo(status_vec, c);
-        for (int r = 0; r < col_info.size(); r++)
+        for (int c = 0; c < 6; c++)
         {
-            myLabel* lbl = new myLabel(col_info[r]);
-            lbl->setFont(ai_font);
-            lbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-            lbl->setMinimumWidth(36);
-            aiGridLayout->addWidget(lbl, r, c + 1);
-            aiStatusLabels[r].append(lbl);
+            myLabel* val = new myLabel(QString("-"));
+            val->setObjectName("aiVal");
+            val->setFont(ai_value_font);
+            val->setAlignment(Qt::AlignCenter);
+            val->setMinimumWidth(60);
+            aiGridLayout->addWidget(val, r + 1, c + 1);
+            aiStatusLabels[r].append(val);
         }
     }
 
-    LOG_INFO_STM("ai status label row:" << aiStatusLabels.size() << ", col:" << aiStatusLabels[0].size());
-
     aiGridLayout->setColumnStretch(0, 0);
-    //! 数值列等分剩余宽度，8个通道都能落在可见区域内
-    for (int c = 1; c <= col_num; c++)
+    //! 数值列等分剩余宽度
+    for (int c = 1; c <= 6; c++)
     {
         aiGridLayout->setColumnStretch(c, 1);
     }
+
+    connect(m_aiPrevBtn, &QPushButton::clicked, this, [this]() {
+        if (m_aiPage > 0)
+        {
+            m_aiPage--;
+            refreshAiStatusLabels();
+        }
+    });
+    connect(m_aiNextBtn, &QPushButton::clicked, this, [this]() {
+        if (m_aiPage < m_aiChPages - 1)
+        {
+            m_aiPage++;
+            refreshAiStatusLabels();
+        }
+    });
+
+    refreshAiStatusLabels();
 
 
     /* 构建参考相机的布局 */
@@ -773,233 +1165,172 @@ void StatusInfoPage::updateGeneralPage()
 {
     QString str;
 
-    // 本次运行时间
-    str = QString("%1: %2:%3:%4").arg(myLan.this_run).arg(struGsh.nCounter / 3600).arg((struGsh.nCounter % 3600) / 60).arg(struGsh.nCounter % 60);
-    thisRunLabel->setText(str);
+    /* 状态文字颜色：正常 / 异常 / 运行 / 停止 */
+    const QString genOkStyle = "color:#5FE3C0; background:transparent; border:none;";
+    const QString genBadStyle = "color:#FF6B6B; background:transparent; border:none;";
+    const QString genWarnStyle = "color:#FFB86B; background:transparent; border:none;";
+    const QString genOffStyle = "color:#5F8EA3; background:transparent; border:none;";
 
-    // 累计运行时间
-    str = QString("%1: %2:%3:%4").arg(myLan.total_run).arg(struCnfg.nCounter / 3600).arg((struCnfg.nCounter % 3600) / 60).arg(struCnfg.nCounter % 60);
-    totalRunLabel->setText(str);
+    /* 报警胶囊样式 */
+    const QString genChipOk = "color:#DFFFF7; background:rgba(95,227,192,18);"
+                              "border:1px solid rgba(95,227,192,115); border-radius:6px;";
+    const QString genChipBad = "color:#FFB3B3; background:rgba(255,107,107,18);"
+                               "border:1px solid rgba(255,107,107,115); border-radius:6px;";
 
-    // 本次加工时间
-    str = QString("%1: %2:%3:%4").arg(myLan.this_feed_run).arg(struGsh.nFeedCounter / 3600).arg((struGsh.nFeedCounter % 3600) / 60).arg(struGsh.nFeedCounter % 60);
-    thisFeedRunLabel->setText(str);
+    /* 本次/累计运行时间（时:分:秒） */
+    thisRunLabel->setText(QString("%1:%2:%3")
+        .arg(struGsh.nCounter / 3600, 2, 10, QChar('0'))
+        .arg((struGsh.nCounter % 3600) / 60, 2, 10, QChar('0'))
+        .arg(struGsh.nCounter % 60, 2, 10, QChar('0')));
+    totalRunLabel->setText(QString("%1:%2:%3")
+        .arg(struCnfg.nCounter / 3600, 2, 10, QChar('0'))
+        .arg((struCnfg.nCounter % 3600) / 60, 2, 10, QChar('0'))
+        .arg(struCnfg.nCounter % 60, 2, 10, QChar('0')));
 
-    // 累计加工时间
-    str = QString("%1: %2:%3:%4").arg(myLan.total_feed_run).arg(struCnfg.nFeedCounter / 3600).arg((struCnfg.nFeedCounter % 3600) / 60).arg(struCnfg.nFeedCounter % 60);
-    totalFeedRunLabel->setText(str);
+    /* 本次/累计加工时间 */
+    thisFeedRunLabel->setText(QString("%1:%2:%3")
+        .arg(struGsh.nFeedCounter / 3600, 2, 10, QChar('0'))
+        .arg((struGsh.nFeedCounter % 3600) / 60, 2, 10, QChar('0'))
+        .arg(struGsh.nFeedCounter % 60, 2, 10, QChar('0')));
+    totalFeedRunLabel->setText(QString("%1:%2:%3")
+        .arg(struCnfg.nFeedCounter / 3600, 2, 10, QChar('0'))
+        .arg((struCnfg.nFeedCounter % 3600) / 60, 2, 10, QChar('0'))
+        .arg(struCnfg.nFeedCounter % 60, 2, 10, QChar('0')));
 
-    // 本次下料气压报警次数
-    str = QString("%1: %2").arg(myLan.this_pressure_alarm_times).arg(struGsh.nTotalAlarmPreTimes);
-    m_thisPressureAlarmLabel->setText(str);
+    /* 气压报警次数 */
+    m_thisPressureAlarmLabel->setText(QString::number(struGsh.nTotalAlarmPreTimes));
+    m_thisPressureAlarmLabel->setStyleSheet(struGsh.nTotalAlarmPreTimes > 0 ? genWarnStyle : genOkStyle);
 
-    // 累计气压报警次数
-    str = QString("%1: %2").arg(myLan.total_pressure_alarm).arg(struCnfg.nPressureAlarmCount);
-    m_totalPressAlarmLabel->setText(str);
+    m_totalPressAlarmLabel->setText(QString::number(struCnfg.nPressureAlarmCount));
+    m_totalPressAlarmLabel->setStyleSheet(struCnfg.nPressureAlarmCount > 0 ? genWarnStyle : genOkStyle);
 
-    // 供料状态
-    if (struGsh.bStatFeed)
-    {
-        str = QString("%1: %2").arg(myLan.feed_stat).arg(myLan.on);
-        feedLabel->setStyleSheet("color:red");
-    }
-    else
-    {
-        str = QString("%1: %2").arg(myLan.feed_stat).arg(myLan.off);
-        feedLabel->setStyleSheet("color:white");
-    }
-    feedLabel->setText(str);
+    /* 供料状态 */
+    feedLabel->setText(struGsh.bStatFeed ? myLan.on : myLan.off);
+    feedLabel->setStyleSheet(struGsh.bStatFeed ? genWarnStyle : genOffStyle);
 
-    // 喷阀状态
-    if (struGsh.bStatEjectFpga)
-    {
-        str = QString("%1: %2").arg(myLan.eject_stat).arg(myLan.on);
-        ejectLabel->setStyleSheet("color:red");
-    }
-    else
-    {
-        str = QString("%1: %2").arg(myLan.eject_stat).arg(myLan.off);
-        ejectLabel->setStyleSheet("color:white");
-    }
-    ejectLabel->setText(str);
+    /* 喷阀状态 */
+    ejectLabel->setText(struGsh.bStatEjectFpga ? myLan.on : myLan.off);
+    ejectLabel->setStyleSheet(struGsh.bStatEjectFpga ? genWarnStyle : genOffStyle);
 
-    // 气压报警
+    /* 气压报警 */
     if ((struGsh.bAlarmPressure & 0x02) != 0)
     {
-        str = QString("%1: %2").arg(myLan.pressure_alarm).arg(myLan.abnormal);
-        pressLabel->setStyleSheet("color:red");
+        pressLabel->setText(myLan.abnormal);
+        pressLabel->setStyleSheet(genChipBad);
     }
     else if ((struGsh.bAlarmPressure & 0x01) != 0)
     {
-        str = QString("%1: %2").arg(myLan.pressure_alarm).arg(myLan.pressure_not_enough);
-        pressLabel->setStyleSheet("color:red");
+        pressLabel->setText(myLan.pressure_not_enough);
+        pressLabel->setStyleSheet(genChipBad);
     }
     else
     {
-        str = QString("%1: %2").arg(myLan.pressure_alarm).arg(myLan.normal);
-        pressLabel->setStyleSheet("color:white");
+        pressLabel->setText(myLan.normal);
+        pressLabel->setStyleSheet(genChipOk);
     }
-    pressLabel->setText(str);
 
-    // 风机报警
-    if (struGsh.bAlarmBlower)
-    {
-        str = QString("%1: %2").arg(myLan.blower_alarm).arg(myLan.abnormal);
-        blowerLabel->setStyleSheet("color:red");
-    }
-    else
-    {
-        str = QString("%1: %2").arg(myLan.blower_alarm).arg(myLan.normal);
-        blowerLabel->setStyleSheet("color:white");
-    }
-    blowerLabel->setText(str);
+    /* 风机报警 */
+    blowerLabel->setText(struGsh.bAlarmBlower ? myLan.abnormal : myLan.normal);
+    blowerLabel->setStyleSheet(struGsh.bAlarmBlower ? genChipBad : genChipOk);
 
-    // 灯报警
-    if (struGsh.bAlarmLamp)
-    {
-        str = QString("%1: %2").arg(myLan.lamp_alarm).arg(myLan.abnormal);
-        lampLabel->setStyleSheet("color:red");
-    }
-    else
-    {
-        str = QString("%1: %2").arg(myLan.lamp_alarm).arg(myLan.normal);
-        lampLabel->setStyleSheet("color:white");
-    }
-    lampLabel->setText(str);
+    /* 灯报警 */
+    lampLabel->setText(struGsh.bAlarmLamp ? myLan.abnormal : myLan.normal);
+    lampLabel->setStyleSheet(struGsh.bAlarmLamp ? genChipBad : genChipOk);
 
-    // 皮带状态
-    if (struGsh.bStatBelt[0])
-    {
-        str = QString("%1: %2").arg(myLan.belt_1_status).arg(myLan.on);
-        beltStatus[0]->setStyleSheet("color:red");
-    }
-    else
-    {
-        str = QString("%1: %2").arg(myLan.belt_1_status).arg(myLan.off);
-        beltStatus[0]->setStyleSheet("color:white");
-    }
-    beltStatus[0]->setText(str);
+    /* 皮带状态 */
+    beltStatus[0]->setText(struGsh.bStatBelt[0] ? myLan.on : myLan.off);
+    beltStatus[0]->setStyleSheet(struGsh.bStatBelt[0] ? genWarnStyle : genOffStyle);
 
-    // 皮带状态
-    if (struGsh.bStatBelt[1])
-    {
-        str = QString("%1: %2").arg(myLan.belt_2_status).arg(myLan.on);
-        beltStatus[1]->setStyleSheet("color:red");
-    }
-    else
-    {
-        str = QString("%1: %2").arg(myLan.belt_2_status).arg(myLan.off);
-        beltStatus[1]->setStyleSheet("color:white");
-    }
-    beltStatus[1]->setText(str);
+    beltStatus[1]->setText(struGsh.bStatBelt[1] ? myLan.on : myLan.off);
+    beltStatus[1]->setStyleSheet(struGsh.bStatBelt[1] ? genWarnStyle : genOffStyle);
 
-    // 料位报警
-    str = "";
+    /* 料位报警 */
     if (struGsh.nAlarmLevel)
     {
-        str = QString("%1:   ").arg(myLan.level_stat);
+        str = "";
         for (int i = 0; i < MAX_GROUP_TICK; i++)
         {
             switch (struGsh.nAlarmLevelGroup[i])
             {
             case ALARM_LEVEL_EMPTY:
-                str += QString("%1%2  ").arg(myString.sTickGroupName[0][i]).arg(myLan.level_empty_alarm);
+                str += QString("%1 %2  ").arg(myString.sTickGroupName[0][i]).arg(myLan.level_empty_alarm);
                 break;
             default:
                 break;
             }
         }
-        m_feedAlarmLabel->setText(str);
-        m_feedAlarmLabel->setStyleSheet("color:red");
-        m_feedAlarmLabel->show();
+        m_feedAlarmLabel->setText(str.isEmpty() ? myLan.abnormal : str);
+        m_feedAlarmLabel->setStyleSheet(genBadStyle);
     }
     else
     {
-        m_feedAlarmLabel->hide();
+        m_feedAlarmLabel->setText(myLan.normal);
+        m_feedAlarmLabel->setStyleSheet(genOkStyle);
     }
 
     /* 通信报警 */
     if (struGsh.nCommStat == 1)
     {
-        str = QString("%1: %2").arg(myLan.communication_alarm).arg(myLan.abnormal);
-        m_commAlarmLabel->setText(str);
-        m_commAlarmLabel->setStyleSheet("color:red");
-        m_commAlarmLabel->show();
+        m_commAlarmLabel->setText(myLan.abnormal);
+        m_commAlarmLabel->setStyleSheet(genBadStyle);
     }
     else
     {
-        m_commAlarmLabel->hide();
+        m_commAlarmLabel->setText(myLan.normal);
+        m_commAlarmLabel->setStyleSheet(genOkStyle);
     }
 
-    /* 温度监控 */
-    str = QString("%1: %2 °C").arg(myLan.temperature).arg(struGsh.nTemperatureMax, 0, 'f', 1);
-    m_temperatureLabel->setText(str);
-    if (struCnfg.nAlarmEnable[ALARM_ID_TEMPERATURE] == 1 && struGsh.nTemperatureMax >= struCnfg.nTemperatureThreshold)
+    /* 温度监控：未使能温度报警时显示 -- */
+    if ((struCnfg.nAlarmEnable[ALARM_ID_TEMPERATURE] == 1) && (struGsh.nTemperatureMax > 0))
     {
-        m_temperatureLabel->setStyleSheet("color:red");
-    }
-    else
-    {
-        m_temperatureLabel->setStyleSheet("color:white");
-    }
-
-    /* 显示或屏蔽报警状态 */
-    if (struCnfg.nAlarmEnable[ALARM_ID_PRESSURE])
-    {
-        pressLabel->show();
-    }
-    else
-    {
-        pressLabel->hide();
-    }
-    if (struCnfg.nAlarmEnable[ALARM_ID_BLOWER])
-    {
-        blowerLabel->show();
-    }
-    else
-    {
-        blowerLabel->hide();
-    }
-
-    if (struCnfg.nAlarmEnable[ALARM_ID_LAMP])
-    {
-        lampLabel->show();
-    }
-    else
-    {
-        lampLabel->hide();
-    }
-
-    if (struCnfg.nAlarmEnable[ALARM_ID_BELT])
-    {
-        beltStatus[0]->show();
-        beltStatus[1]->hide();
-    }
-    else
-    {
-        beltStatus[0]->hide();
-        beltStatus[1]->hide();
-    }
-
-    m_temperatureLabel->hide();
-
-    if (struCnfg.nAlarmEnable[ALARM_ID_SLAVE_COMM])
-    {
-        m_slaveCommAlarmLabel->show();
-        if (struGsh.bAlarmSlaveComm == 1)
+        m_temperatureLabel->setText(QString("%1 °C").arg(struGsh.nTemperatureMax, 0, 'f', 1));
+        if (struGsh.nTemperatureMax >= struCnfg.nTemperatureThreshold)
         {
-            m_slaveCommAlarmLabel->setText(QString("%1: %2").arg(myLan.communication_alarm).arg(myLan.abnormal));
-            m_slaveCommAlarmLabel->setStyleSheet("color:red");
+            m_temperatureLabel->setStyleSheet(genBadStyle);
         }
         else
         {
-            m_slaveCommAlarmLabel->setText(QString("%1: %2").arg(myLan.communication_alarm).arg(myLan.normal));
-            m_slaveCommAlarmLabel->setStyleSheet("color:white");
+            m_temperatureLabel->setStyleSheet(genOkStyle);
         }
     }
     else
     {
-        m_slaveCommAlarmLabel->hide();
+        m_temperatureLabel->setText("--");
+        m_temperatureLabel->setStyleSheet(genOffStyle);
+    }
+
+    /* 气压/风机/灯报警行：未使能时隐藏整行 */
+    if (m_pressRow != NULL)
+    {
+        m_pressRow->setVisible(struCnfg.nAlarmEnable[ALARM_ID_PRESSURE] != 0);
+    }
+    if (m_blowerRow != NULL)
+    {
+        m_blowerRow->setVisible(struCnfg.nAlarmEnable[ALARM_ID_BLOWER] != 0);
+    }
+    if (m_lampRow != NULL)
+    {
+        m_lampRow->setVisible(struCnfg.nAlarmEnable[ALARM_ID_LAMP] != 0);
+    }
+
+    /* 从设备通信报警 */
+    if (struCnfg.nAlarmEnable[ALARM_ID_SLAVE_COMM])
+    {
+        if (struGsh.bAlarmSlaveComm == 1)
+        {
+            m_slaveCommAlarmLabel->setText(myLan.abnormal);
+            m_slaveCommAlarmLabel->setStyleSheet(genBadStyle);
+        }
+        else
+        {
+            m_slaveCommAlarmLabel->setText(myLan.normal);
+            m_slaveCommAlarmLabel->setStyleSheet(genOkStyle);
+        }
+    }
+    else
+    {
+        m_slaveCommAlarmLabel->setText("--");
+        m_slaveCommAlarmLabel->setStyleSheet(genOffStyle);
     }
 }
 
@@ -1348,14 +1679,9 @@ void StatusInfoPage::getTimeIndex(int index)
 void StatusInfoPage::CreateSoftwareVersionPage()
 {
     int i, j;
-    QString infoStr;
 
-    /*布局管理*/
-    versionListGridLayout = new QGridLayout(pageSoftwareVersion);
-    versionListGridLayout->setSpacing(10);
-
-    /* 屏 */
-    screenListGroup = new myGroupBox(myLan.screen);
+    /* 旧版本控件仅作为数据源，创建后全部隐藏 */
+    screenListGroup = new myGroupBox(myLan.screen, pageSoftwareVersion);
     screenListLayout = new QGridLayout(screenListGroup);
     screenListLabel = new QLabel;
     screenListLabel->setStyleSheet("color:white");
@@ -1367,21 +1693,20 @@ void StatusInfoPage::CreateSoftwareVersionPage()
 
 
     /* 接口板 */
-    interfaceBoardListGroup = new myGroupBox(myLan.interface_board);
+    interfaceBoardListGroup = new myGroupBox(myLan.interface_board, pageSoftwareVersion);
     interfaceListLayout = new QGridLayout(interfaceBoardListGroup);
 
     /* 控制板 */
-    ctrlBoardListGroup = new myGroupBox(myLan.control_board);
+    ctrlBoardListGroup = new myGroupBox(myLan.control_board, pageSoftwareVersion);
     controlListLayout = new QGridLayout(ctrlBoardListGroup);
 
     /* 相机板  */
-    cameraBoardListGroup = new myGroupBox(myLan.color_board);
+    cameraBoardListGroup = new myGroupBox(myLan.color_board, pageSoftwareVersion);
     cameraListLayout = new QGridLayout(cameraBoardListGroup);
 
     cameraBoardListGroup->setStyleSheet("background-color:transparent");
-    //    cameraBoardListGroup->setFrameStyle(QFrame::NoFrame);
         /* 恒流源板 */
-    m_lightSrcGroup = new myGroupBox(myLan.light_src_board);
+    m_lightSrcGroup = new myGroupBox(myLan.light_src_board, pageSoftwareVersion);
     m_lightSrcLay = new QGridLayout(m_lightSrcGroup);
 
     for (i = 0; i < MAX_LIGHT_SOURCE; i++)
@@ -1394,43 +1719,6 @@ void StatusInfoPage::CreateSoftwareVersionPage()
             m_lightSrcLay->addWidget(m_lightSrcLabel[i][j], i % 2, i / 2 + i / 2 + j);
         }
     }
-
-    /* 系统信息 */
-    if (struCnfe.nEnableBeanMachine == 1)
-    {
-        infoStr.sprintf("Version %s_%s_%d-BEAN, Compiled on %s %s",
-            PLATFORM_NAME,
-            myString.sAppVersion.toLocal8Bit().constData(),
-            myString.sAppSVN.toInt(),
-            __DATE__, __TIME__);
-    }
-    else
-    {
-        infoStr.sprintf("Version %s_%s_%d, Compiled on %s %s",
-            PLATFORM_NAME,
-            myString.sAppVersion.toLocal8Bit().constData(),
-            myString.sAppSVN.toInt(),
-            __DATE__, __TIME__);
-    }
-    //    infoLabel = new myLabel(infoStr, pageSoftwareVersion);
-    //    infoLabel->setGeometry(QRect(20, 20, pageSoftwareVersion->width(), 100));
-
-        /* 设置布局管理器的布局 */
-    versionListGridLayout->addWidget(screenListGroup, 0, 0, 2, 1);
-    versionListGridLayout->addWidget(interfaceBoardListGroup, 2, 0, 3, 1);
-    versionListGridLayout->addWidget(ctrlBoardListGroup, 5, 0, 2, 1);
-    if (struCnfg.nEnableLampAI == 1)
-    {
-        //            versionListGridLayout->addWidget(m_lightSrcGroup, 7, 0, 3, 3);
-        //            versionListGridLayout->addWidget(cameraBoardListGroup, 0, 1, 7, 2);
-        //            versionListGridLayout->addWidget(infoLabel,10,0,1,3,Qt::AlignBottom);
-    }
-    else
-    {
-        //            versionListGridLayout->addWidget(cameraBoardListGroup, 0, 1, 7, 2);
-        //            versionListGridLayout->addWidget(infoLabel,7,0,1,3,Qt::AlignBottom);
-    }
-    versionListGridLayout->addWidget(cameraBoardListGroup, 0, 1, 7, 2);
 
     for (i = 0; i < MAX_INT + 1; i++)
     {
@@ -1476,8 +1764,483 @@ void StatusInfoPage::CreateSoftwareVersionPage()
         }
     }
 
+    /* 旧控件全部隐藏：仅作为版本数据来源 */
+    screenListGroup->hide();
+    interfaceBoardListGroup->hide();
+    ctrlBoardListGroup->hide();
+    cameraBoardListGroup->hide();
+    m_lightSrcGroup->hide();
+
+    /* ---------------- 新版科技感布局（参考总览页） ---------------- */
+    const QString verCardStyle = QStringLiteral(
+        "QWidget#verCard {"
+        "  border:1px solid rgba(79,209,232,56); border-radius:10px;"
+        "  background: qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+        "    stop:0 rgba(10,30,46,150), stop:1 rgba(6,18,30,205));"
+        "}");
+
+    const QString verStatStyle = QStringLiteral(
+        "QWidget#verStat {"
+        "  border:1px solid rgba(79,209,232,46); border-radius:8px;"
+        "  background: qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+        "    stop:0 rgba(12,34,50,184), stop:1 rgba(7,20,32,220));"
+        "}");
+
+    const QString verPageBtnStyle = QStringLiteral(
+        "QPushButton { border:1px solid rgba(79,209,232,120); border-radius:5px;"
+        "  color:#CFE8F6; background:rgba(12,32,48,180); font-size:16px; }"
+        "QPushButton:pressed { background:rgba(79,209,232,60); color:#FFFFFF; }"
+        "QPushButton:disabled { color:#3A5A6A; border-color:rgba(79,209,232,40); }");
+
+    const QString verHeadStyle = QStringLiteral(
+        "color:#CFE6F2;"
+        "background: qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+        "  stop:0 rgba(24,72,98,140), stop:1 rgba(12,38,56,90));"
+        "border-bottom:1px solid rgba(79,209,232,90);"
+        "border-left:1px solid rgba(79,209,232,26);");
+
+    QVBoxLayout* verPageLayout = new QVBoxLayout(pageSoftwareVersion);
+    verPageLayout->setContentsMargins(2, 2, 2, 2);
+    verPageLayout->setSpacing(10);
+
+    /* 顶部统计条：软件版本 + 相机/AI/控制板检测汇总 */
+    QHBoxLayout* verStatsLayout = new QHBoxLayout;
+    verStatsLayout->setContentsMargins(0, 0, 0, 0);
+    verStatsLayout->setSpacing(10);
+
+    QFont verStatKeyFont = config->getFont();
+    verStatKeyFont.setPixelSize(12);
+    verStatKeyFont.setLetterSpacing(QFont::AbsoluteSpacing, 2);
+    QFont verStatValFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    verStatValFont.setPixelSize(26);
+
+    QLabel** verStatVals[4] = { &m_verSwLab, &m_verCamStatLab,
+                                &m_verAiStatLab, &m_verCtrlStatLab };
+    QString verStatKeys[4] = { myLan.software_version, myLan.color_board,
+                               QString("AI"), myLan.control_board };
+
+    for (int s = 0; s < 4; s++)
+    {
+        QWidget* statBox = new QWidget(pageSoftwareVersion);
+        statBox->setObjectName("verStat");
+        statBox->setAttribute(Qt::WA_StyledBackground, true);
+        statBox->setStyleSheet(verStatStyle);
+        statBox->setFixedHeight(82);
+
+        QVBoxLayout* statLay = new QVBoxLayout(statBox);
+        statLay->setContentsMargins(14, 8, 14, 8);
+        statLay->setSpacing(2);
+
+        QLabel* keyLab = new QLabel(verStatKeys[s], statBox);
+        keyLab->setFont(verStatKeyFont);
+        keyLab->setStyleSheet("color:#6FA0B8; background:transparent; border:none;");
+
+        QLabel* valLab = new QLabel(QString("--"), statBox);
+        valLab->setFont(verStatValFont);
+        valLab->setStyleSheet("color:#EAFBFF; background:transparent; border:none;");
+        *verStatVals[s] = valLab;
+
+        statLay->addWidget(keyLab);
+        statLay->addWidget(valLab);
+        verStatsLayout->addWidget(statBox, (s == 0) ? 13 : 10);
+    }
+
+    /* 主体：左相机/AI 矩阵 + 右控制板 */
+    QHBoxLayout* verMainLayout = new QHBoxLayout;
+    verMainLayout->setContentsMargins(0, 0, 0, 0);
+    verMainLayout->setSpacing(10);
+
+    QWidget* verLeftCard = new QWidget(pageSoftwareVersion);
+    verLeftCard->setObjectName("verCard");
+    verLeftCard->setAttribute(Qt::WA_StyledBackground, true);
+    verLeftCard->setStyleSheet(verCardStyle);
+
+    QVBoxLayout* verLeftLay = new QVBoxLayout(verLeftCard);
+    verLeftLay->setContentsMargins(14, 6, 14, 8);
+    verLeftLay->setSpacing(0);
+
+    QHBoxLayout* verLeftTitleLay = new QHBoxLayout;
+    verLeftTitleLay->setContentsMargins(0, 0, 0, 0);
+    verLeftTitleLay->setSpacing(10);
+
+    QLabel* verLeftTitle = new QLabel(QString("%1 / AI").arg(myLan.color_board), verLeftCard);
+    verLeftTitle->setStyleSheet("color:#DFF4FF; font-size:22px; background:transparent; border:none;");
+
+    QLabel* verLeftSub = new QLabel(uiText(struCnfg.nLang, "固件版本", "FIRMWARE VERSION"), verLeftCard);
+    verLeftSub->setStyleSheet("color:#5F8EA3; font-size:11px; letter-spacing:2px;"
+                              "background:transparent; border:none;");
+
+    m_verPrevBtn = new QPushButton("<", verLeftCard);
+    m_verPrevBtn->setFixedSize(40, 30);
+    m_verPrevBtn->setCursor(Qt::PointingHandCursor);
+    m_verPrevBtn->setStyleSheet(verPageBtnStyle);
+
+    m_verPageLab = new QLabel(QString("1 / 1"), verLeftCard);
+    m_verPageLab->setFixedWidth(64);
+    m_verPageLab->setAlignment(Qt::AlignCenter);
+    m_verPageLab->setStyleSheet("color:#9FC6D8; background:transparent; border:none; font-size:14px;");
+
+    m_verNextBtn = new QPushButton(">", verLeftCard);
+    m_verNextBtn->setFixedSize(40, 30);
+    m_verNextBtn->setCursor(Qt::PointingHandCursor);
+    m_verNextBtn->setStyleSheet(verPageBtnStyle);
+
+    verLeftTitleLay->addWidget(verLeftTitle);
+    verLeftTitleLay->addWidget(verLeftSub);
+    verLeftTitleLay->addStretch();
+    verLeftTitleLay->addWidget(m_verPrevBtn);
+    verLeftTitleLay->addWidget(m_verPageLab);
+    verLeftTitleLay->addWidget(m_verNextBtn);
+    verLeftLay->addLayout(verLeftTitleLay);
+
+    /* 版本矩阵 */
+    QGridLayout* verMatrixLay = new QGridLayout;
+    verMatrixLay->setContentsMargins(0, 8, 0, 0);
+    verMatrixLay->setHorizontalSpacing(8);
+    verMatrixLay->setVerticalSpacing(4);
+
+    QFont verHeadFont = config->getFont();
+    verHeadFont.setPixelSize(16);
+    /* Chute 列标题比其他列大 2 号 */
+    QFont verChuteHeadFont = config->getFont();
+    verChuteHeadFont.setPixelSize(18);
+    verChuteHeadFont.setBold(true);
+    QFont verNoFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    verNoFont.setPixelSize(20);
+    QFont verChipFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    verChipFont.setPixelSize(15);
+
+    QString verHeads[5] = { myLan.chute, myLan.front_view, myLan.rear_view,
+                            QString("AI %1").arg(myLan.front_view),
+                            QString("AI %1").arg(myLan.rear_view) };
+
+    for (int c = 0; c < 5; c++)
+    {
+        QLabel* headLab = new QLabel(verHeads[c], verLeftCard);
+        headLab->setFont((c == 0) ? verChuteHeadFont : verHeadFont);
+        headLab->setFixedHeight(38);
+        headLab->setAlignment((c == 0) ? (Qt::AlignLeft | Qt::AlignVCenter)
+                                       : Qt::AlignCenter);
+        headLab->setStyleSheet(verHeadStyle);
+        verMatrixLay->addWidget(headLab, 0, c);
+    }
+    verMatrixLay->setColumnMinimumWidth(0, 70);
+    for (int c = 1; c < 5; c++)
+    {
+        verMatrixLay->setColumnStretch(c, 1);
+    }
+
+    for (int r = 0; r < 6; r++)
+    {
+        m_verChuteNo[r] = new QLabel("--", verLeftCard);
+        m_verChuteNo[r]->setFont(verNoFont);
+        m_verChuteNo[r]->setFixedHeight(56);
+        m_verChuteNo[r]->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+        m_verChuteNo[r]->setStyleSheet("color:#2C4756; padding-left:10px;"
+                                       "background:transparent; border:none;");
+        verMatrixLay->addWidget(m_verChuteNo[r], r + 1, 0);
+
+        for (int k = 0; k < 4; k++)
+        {
+            QLabel* chip = new QLabel("-", verLeftCard);
+            chip->setFont(verChipFont);
+            chip->setFixedHeight(40);
+            chip->setMinimumWidth(90);
+            chip->setAlignment(Qt::AlignCenter);
+            chip->setStyleSheet("color:#2C4756; border:1px solid rgba(79,209,232,22);"
+                                "border-radius:6px; background:rgba(10,26,38,90);");
+            m_verChip[r][k] = chip;
+            verMatrixLay->addWidget(chip, r + 1, k + 1);
+        }
+    }
+
+    verLeftLay->addLayout(verMatrixLay);
+    verLeftLay->addStretch();
+
+    /* 右侧控制板 */
+    QWidget* verRightCard = new QWidget(pageSoftwareVersion);
+    verRightCard->setObjectName("verCard");
+    verRightCard->setAttribute(Qt::WA_StyledBackground, true);
+    verRightCard->setStyleSheet(verCardStyle);
+    verRightCard->setFixedWidth(300);
+
+    QVBoxLayout* verRightLay = new QVBoxLayout(verRightCard);
+    verRightLay->setContentsMargins(14, 6, 14, 8);
+    verRightLay->setSpacing(0);
+
+    QHBoxLayout* verRightTitleLay = new QHBoxLayout;
+    verRightTitleLay->setContentsMargins(0, 0, 0, 0);
+    verRightTitleLay->setSpacing(10);
+
+    QLabel* verRightTitle = new QLabel(myLan.control_board, verRightCard);
+    verRightTitle->setStyleSheet("color:#DFF4FF; font-size:22px; background:transparent; border:none;");
+
+    QLabel* verRightSub = new QLabel(uiText(struCnfg.nLang, "版本", "VERSION"), verRightCard);
+    verRightSub->setStyleSheet("color:#5F8EA3; font-size:11px; letter-spacing:2px;"
+                               "background:transparent; border:none;");
+
+    verRightTitleLay->addWidget(verRightTitle);
+    verRightTitleLay->addWidget(verRightSub);
+    verRightTitleLay->addStretch();
+    verRightLay->addLayout(verRightTitleLay);
+
+    QGridLayout* verCtrlLay = new QGridLayout;
+    verCtrlLay->setContentsMargins(0, 8, 0, 0);
+    verCtrlLay->setHorizontalSpacing(8);
+    verCtrlLay->setVerticalSpacing(4);
+
+    QLabel* verCtrlHeadName = new QLabel(uiText(struCnfg.nLang, "控制板", "CTRL"), verRightCard);
+    verCtrlHeadName->setFont(verHeadFont);
+    verCtrlHeadName->setFixedHeight(38);
+    verCtrlHeadName->setStyleSheet(verHeadStyle);
+    verCtrlLay->addWidget(verCtrlHeadName, 0, 0);
+
+    QLabel* verCtrlHeadVer = new QLabel(uiText(struCnfg.nLang, "版本", "VERSION"), verRightCard);
+    verCtrlHeadVer->setFont(verHeadFont);
+    verCtrlHeadVer->setFixedHeight(38);
+    verCtrlHeadVer->setAlignment(Qt::AlignCenter);
+    verCtrlHeadVer->setStyleSheet(verHeadStyle);
+    verCtrlLay->addWidget(verCtrlHeadVer, 0, 1);
+
+    for (int r = 0; r < 6; r++)
+    {
+        m_verCtrlName[r] = new QLabel("--", verRightCard);
+        m_verCtrlName[r]->setFont(verNoFont);
+        m_verCtrlName[r]->setFixedHeight(56);
+        m_verCtrlName[r]->setStyleSheet("color:#2C4756; padding-left:6px;"
+                                        "background:transparent; border:none;");
+        verCtrlLay->addWidget(m_verCtrlName[r], r + 1, 0);
+
+        m_verCtrlVer[r] = new QLabel("-", verRightCard);
+        m_verCtrlVer[r]->setFont(verChipFont);
+        m_verCtrlVer[r]->setFixedHeight(40);
+        m_verCtrlVer[r]->setAlignment(Qt::AlignCenter);
+        m_verCtrlVer[r]->setStyleSheet("color:#2C4756; border:1px solid rgba(79,209,232,22);"
+                                       "border-radius:6px; background:rgba(10,26,38,90);");
+        verCtrlLay->addWidget(m_verCtrlVer[r], r + 1, 1);
+    }
+    verCtrlLay->setColumnMinimumWidth(0, 90);
+    verCtrlLay->setColumnStretch(1, 1);
+
+    verRightLay->addLayout(verCtrlLay);
+    verRightLay->addStretch();
+
+    verMainLayout->addWidget(verLeftCard, 1);
+    verMainLayout->addWidget(verRightCard, 0);
+
+    verPageLayout->addLayout(verStatsLayout);
+    verPageLayout->addLayout(verMainLayout, 1);
+
+    connect(m_verPrevBtn, &QPushButton::clicked, this, [this]() {
+        if (m_verPage > 0)
+        {
+            m_verPage--;
+            refreshVersionView();
+        }
+    });
+    connect(m_verNextBtn, &QPushButton::clicked, this, [this]() {
+        if (m_verPage < m_verPages - 1)
+        {
+            m_verPage++;
+            refreshVersionView();
+        }
+    });
+
     /* 槽函数 */
     connect(this, SIGNAL(updateVersionSig()), this, SLOT(updateVersionResultSlt()));
+}
+
+/*!
+ * \brief 刷新版本页：解析相机版本定宽文本 + 读取控制板版本标签
+ */
+void StatusInfoPage::refreshVersionView()
+{
+    if ((m_verChuteNo[0] == NULL) || (m_verPageLab == NULL) || (m_textEdit == NULL))
+    {
+        return;
+    }
+
+    /* 1. 解析 versionUpdateCameraCF() 生成的定宽文本：首行为表头 */
+    m_verData.clear();
+    QStringList lines = m_textEdit->toPlainText().split('\n');
+    for (int r = 1; r < lines.size(); r++)
+    {
+        const QString& line = lines.at(r);
+        if (line.trimmed().isEmpty())
+        {
+            continue;
+        }
+
+        QStringList row;
+        row << line.mid(3, 6).trimmed();    // 通道号
+        row << line.mid(10, 24).trimmed();  // 前视
+        row << line.mid(34, 24).trimmed();  // 后视
+        row << line.mid(58, 24).trimmed();  // AI 前
+        row << line.mid(82, 24).trimmed();  // AI 后
+        m_verData.append(row);
+    }
+
+    int totalRows = m_verData.size();
+    m_verPages = qMax(1, (totalRows + 5) / 6);
+    if (m_verPage > m_verPages - 1)
+    {
+        m_verPage = m_verPages - 1;
+    }
+    if (m_verPage < 0)
+    {
+        m_verPage = 0;
+    }
+
+    const QString chipOk = QStringLiteral(
+        "color:#DFFFF7; border:1px solid rgba(95,227,192,115); border-radius:6px;"
+        "background:rgba(95,227,192,18);");
+    const QString chipBad = QStringLiteral(
+        "color:#FFB3B3; border:1px solid rgba(255,107,107,115); border-radius:6px;"
+        "background:rgba(255,107,107,18);");
+    const QString chipOff = QStringLiteral(
+        "color:#2C4756; border:1px solid rgba(79,209,232,22); border-radius:6px;"
+        "background:rgba(10,26,38,90);");
+
+    /* 2. 填充当前页矩阵 */
+    for (int r = 0; r < 6; r++)
+    {
+        int idx = m_verPage * 6 + r;
+        bool hasRow = (idx < totalRows);
+
+        m_verChuteNo[r]->setText(hasRow
+            ? QString("%1").arg(m_verData.at(idx).at(0).toInt(), 2, 10, QChar('0'))
+            : QString("--"));
+        m_verChuteNo[r]->setStyleSheet(hasRow
+            ? "color:#EAFBFF; padding-left:10px; background:transparent; border:none;"
+            : "color:#2C4756; padding-left:10px; background:transparent; border:none;");
+
+        for (int k = 0; k < 4; k++)
+        {
+            QString ver = hasRow ? m_verData.at(idx).at(k + 1) : QString();
+            QLabel* chip = m_verChip[r][k];
+
+            if (ver.isEmpty())
+            {
+                /* 该列未启用或当前页无通道 */
+                chip->setText("-");
+                chip->setStyleSheet(chipOff);
+            }
+            else if (ver == QString("NULL"))
+            {
+                chip->setText(uiText(struCnfg.nLang, "无", "NULL"));
+                chip->setStyleSheet(chipBad);
+            }
+            else
+            {
+                chip->setText(ver);
+                chip->setStyleSheet(chipOk);
+            }
+        }
+    }
+
+    /* 3. 统计条：相机 / AI 板检测数量（跨全部页） */
+    int camTotal = 0, camOk = 0, aiTotal = 0, aiOk = 0;
+    for (int r = 0; r < totalRows; r++)
+    {
+        const QStringList& row = m_verData.at(r);
+        for (int k = 1; k <= 4; k++)
+        {
+            const QString& ver = row.at(k);
+            if (ver.isEmpty())
+            {
+                continue;
+            }
+
+            if (k <= 2)
+            {
+                camTotal++;
+                if (ver != QString("NULL"))
+                {
+                    camOk++;
+                }
+            }
+            else
+            {
+                aiTotal++;
+                if (ver != QString("NULL"))
+                {
+                    aiOk++;
+                }
+            }
+        }
+    }
+
+    m_verSwLab->setText(screenListLabel->text());
+    m_verSwLab->setStyleSheet("color:#EAFBFF; background:transparent; border:none;");
+
+    struct StatItem
+    {
+        QLabel* lab;
+        int ok;
+        int total;
+    };
+    StatItem statItems[3] = {
+        { m_verCamStatLab, camOk, camTotal },
+        { m_verAiStatLab, aiOk, aiTotal },
+        { m_verCtrlStatLab, 0, 0 }
+    };
+
+    /* 4. 控制板：填充右卡并统计 */
+    int ctrlTotal = 0, ctrlOk = 0;
+    for (int i = 0; i < 6; i++)
+    {
+        bool enabled = (i < MAX_CTRL) && (i < struCnfg.nCtrlBoardTotal);
+        m_verCtrlName[i]->setVisible(enabled);
+        m_verCtrlVer[i]->setVisible(enabled);
+        if (!enabled)
+        {
+            continue;
+        }
+
+        m_verCtrlName[i]->setText(QString("CTRL-%1").arg(i + 1, 2, 10, QChar('0')));
+        m_verCtrlName[i]->setStyleSheet("color:#EAFBFF; padding-left:6px;"
+                                        "background:transparent; border:none;");
+
+        QString ver = controlListLabel[i][1]->text().trimmed();
+        ctrlTotal++;
+
+        if (ver.isEmpty() || (ver == QString("NULL")))
+        {
+            m_verCtrlVer[i]->setText(uiText(struCnfg.nLang, "无", "NULL"));
+            m_verCtrlVer[i]->setStyleSheet(chipBad);
+        }
+        else
+        {
+            m_verCtrlVer[i]->setText(ver);
+            m_verCtrlVer[i]->setStyleSheet(chipOk);
+            ctrlOk++;
+        }
+    }
+
+    statItems[2].ok = ctrlOk;
+    statItems[2].total = ctrlTotal;
+
+    for (int s = 0; s < 3; s++)
+    {
+        QLabel* lab = statItems[s].lab;
+        if (statItems[s].total <= 0)
+        {
+            lab->setText("--");
+            lab->setStyleSheet("color:#5F8EA3; background:transparent; border:none;");
+            continue;
+        }
+
+        lab->setText(QString("%1 / %2")
+            .arg(statItems[s].ok, 2, 10, QChar('0'))
+            .arg(statItems[s].total, 2, 10, QChar('0')));
+        lab->setStyleSheet(QString("color:%1; background:transparent; border:none;")
+            .arg((statItems[s].ok >= statItems[s].total) ? "#5FE3C0" : "#FF6B6B"));
+    }
+
+    /* 5. 翻页状态 */
+    m_verPageLab->setText(QString("%1 / %2").arg(m_verPage + 1).arg(m_verPages));
+    m_verPrevBtn->setEnabled(m_verPage > 0);
+    m_verNextBtn->setEnabled(m_verPage < m_verPages - 1);
 }
 
 
@@ -3208,6 +3971,8 @@ void StatusInfoPage::updateVersionResultSlt()
     versionUpdateCamera();
 
     versionUpdateLightSrc();
+
+    refreshVersionView();
 }
 
 void StatusInfoPage::updateStatisticPage(int index)
@@ -3560,7 +4325,8 @@ void StatusInfoPage::onWifiScanBtnPressed()
     // ip link set / iwlist scan 都需要 CAP_NET_ADMIN, 普通用户会报
     // "Operation not permitted", 所以两段命令都走 sudo
     m_wifiScanProcess->start("sh", QStringList() << "-c"
-        << "sudo -n ip link set wlan0 up 2>/dev/null; sudo -n iwlist wlan0 scan | grep 'ESSID:' | cut -d'\"' -f2");
+        << QString("sudo -n ip link set %1 up 2>/dev/null; sudo -n iwlist %1 scan | grep 'ESSID:' | cut -d'\"' -f2")
+           .arg(WIFI_IFACE_NAME));
 }
 
 // 扫描异步完成：把新 SSID 追加到下拉框（不清空、不打乱当前选中）
@@ -3665,7 +4431,7 @@ void StatusInfoPage::onWifiConnectBtnPressed()
         }
         // 直接用参数数组启动，不经过字符串拆分和引号解析：
         // 字符串形式（尤其带单引号）会把引号当字面参数传给 wifi.sh → 连接失败
-        ycprocess->start("./wifi.sh", QStringList() << "-i" << "wlan0"
+        ycprocess->start("./wifi.sh", QStringList() << "-i" << WIFI_IFACE_NAME
             << "-s" << ssid << "-p" << password);
         wifiDisconnectBtn->setEnabled(true);
 
@@ -3693,10 +4459,12 @@ void StatusInfoPage::onWifiDisonnectBtnPressed()
     m_pendingSsid.clear();
     m_pendingPassword.clear();
     m_wifiAutoRetryCount = 0;     // 手动断开 → 自动连接重试也清零
-    // 桌面 NetworkManager 管理着 wlan0, 断开要走 nmcli;
+    // 桌面 NetworkManager 管理着无线网卡, 断开要走 nmcli;
     // 直接 kill wpa_supplicant 是 NM 的 root 进程, 普通用户无权且会打乱 NM 状态
-    system("sudo -n nmcli device disconnect wlan0 >/dev/null 2>&1"
-           " || sudo -n killall -15 wpa_supplicant 2>/dev/null");
+    QByteArray disconnectCmd = QString("sudo -n nmcli device disconnect %1 >/dev/null 2>&1"
+                                       " || sudo -n killall -15 wpa_supplicant 2>/dev/null")
+                               .arg(WIFI_IFACE_NAME).toLocal8Bit();
+    system(disconnectCmd.constData());
     wifiAddrLineEdit->setText("0.0.0.0");
     m_lastWifiIp.clear();
     wifiDisconnectBtn->setEnabled(false);
@@ -3745,7 +4513,7 @@ void StatusInfoPage::onWifiProcessFinished(int exitCode, QProcess::ExitStatus ex
 }
 
 // ════════════════════════════════════════════════════════════
-// IP 轮询定时器：每 3s 查一次 wlan0 IP
+// IP 轮询定时器：每 3s 查一次无线网卡 IP
 // 1) 有 IP 且和上次不同 → 更新 UI
 // 2) 有 IP 且稳定 3 次 → 停止轮询（DHCP 大概率稳定了）
 // 3) 60 次都没 IP → 超时停轮询
@@ -3979,7 +4747,7 @@ void StatusInfoPage::autoConnectWifi()
     }
     if (isWifiAlreadyConnected())
     {
-        qDebug() << "[wifi autoconfig] wlan0 already has IP, skip";
+        qDebug() << "[wifi autoconfig] wifi iface already has IP, skip";
         return;
     }
     // 最多 3 次，每次间隔 1 秒
@@ -3990,7 +4758,7 @@ void StatusInfoPage::autoConnectWifi()
         return;
     }
     QStringList args;
-    args << "-i" << "wlan0" << "-s" << ssid << "-p" << password;
+    args << "-i" << WIFI_IFACE_NAME << "-s" << ssid << "-p" << password;
     qDebug() << "[wifi autoconfig] try" << (m_wifiAutoRetryCount + 1) << "/3:"
         << "./wifi.sh" << args;
     m_wifiConnecting = true;
@@ -4132,12 +4900,13 @@ QString StatusInfoPage::getVpnIpAddress()
 {
     QProcess process;
     // 使用 sh -c 来执行包含管道的命令
-    process.start("sh", QStringList() << "-c" << "ip addr show wlan0 | grep 'inet ' | awk '{print $2}' | cut -d/ -f1");
+    process.start("sh", QStringList() << "-c"
+        << QString("ip addr show %1 | grep 'inet ' | awk '{print $2}' | cut -d/ -f1").arg(WIFI_IFACE_NAME));
     // ⚠️ 默认 waitForFinished 超时 30 秒，网卡驱动没 ready 时会把 UI 主线程卡死
     //    查 IP 正常只需几百毫秒，给 3 秒余量足够
     if (!process.waitForFinished(3000))
     {
-        qDebug() << "getVpnIpAddress: timeout (3s), wlan0 may not be ready";
+        qDebug() << "getVpnIpAddress: timeout (3s), wifi iface may not be ready";
         process.kill();
         return "";
     }

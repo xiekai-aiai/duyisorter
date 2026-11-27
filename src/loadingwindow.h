@@ -12,6 +12,7 @@
 #include <QStringList>
 #include <QFont>
 #include <QVector>
+#include <QElapsedTimer>
 
 #include "bootstage.h"
 
@@ -61,8 +62,9 @@ private:
     QVector<QPixmap> m_ringCache;   //! 光环帧缓存（按需解码，只解一次）
     int     m_ringIdx;              //! 当前帧序号
     QTimer *m_ringTimer;
+    QElapsedTimer m_ringClock;      //! 光环动画时钟：帧序按真实时间计算
+    QElapsedTimer m_blinkClock;     //! 段条呼吸时钟：每次进入新阶段重置
     int     m_blinkPhase;           //! 检测段闪烁相位：0亮 1中间 2暗 3中间
-    int     m_blinkTick;            //! 相位计时
 
     QPixmap m_seg[4];               //! idle/active/ok/error 段条
     QPixmap m_segGlow[4];           //! 对应柔光层

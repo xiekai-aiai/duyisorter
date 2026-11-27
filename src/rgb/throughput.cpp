@@ -141,6 +141,12 @@ void Throughput::onBackBtnSlt()
         unitGroup->hide();
         testMainButton->show();
         throughputWidget->setCurrentIndex(PAGE_SHOWMAIN);
+        if (m_bPanelEntry)
+        {
+            //! 由设置页内嵌面板直接进入时，Back 返回设置页
+            m_bPanelEntry = false;
+            emit backToHomePageSig();
+        }
         break;
     case PAGE_TEST:
         throughputWidget->setCurrentIndex(PAGE_MAIN);
@@ -334,6 +340,15 @@ void Throughput::onTestMainButtonSlt(){
     throughputWidget->setCurrentIndex(PAGE_MAIN);
     updateThroughtputPage();
     updateMainPage();
+}
+
+/*!
+ * \brief 打开产量测试设置页（与面板按钮行为一致）
+ */
+void Throughput::openTestSettings()
+{
+    m_bPanelEntry = true;
+    onTestMainButtonSlt();
 }
 
 void Throughput::createMainPage()

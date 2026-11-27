@@ -105,6 +105,13 @@ public:
      * \param detail 正常/异常文案
      */
     void bootStage(int stage, int status, const QString& detail = QString());
+    /*!
+     * \brief 设备自检阶段是否已结束（OK/ERROR/SKIPPED）
+     * 自检可能在主窗口构造期间就已完成，此时启动页收尾的 connect 还没建立，
+     * 需要靠这个状态补一次收尾，避免启动页一直不关闭。
+     */
+    bool isBootHwFinished() const { return m_bootHwStatus >= 0; }
+    int  bootHwStatus() const { return m_bootHwStatus; }
     bool isAiCheckEnabled();                        //! 读取 init_check.cnf 的 check_ai
 
     /**
@@ -306,6 +313,7 @@ signals:
 
 private:
     qint64 turnOnTime;      // 开机时刻
+    int m_bootHwStatus = -1;    //! 设备自检终态（BOOT_STATUS_*，-1 表示未结束）
 };
 
 extern GlobalFlow myFlow;

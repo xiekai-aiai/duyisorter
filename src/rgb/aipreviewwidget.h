@@ -167,7 +167,7 @@ private:
     myPushButton *m_infModeBtn;
     myPushButton *m_samColorBtn;
     myPushButton *m_samModeBtn;
-    myLCDNumber *m_samSensLcd;
+    myLineEdit *m_samSensLcd;
     myPushButton *m_relastBtn;
     myPushButton *m_optSamBtn;
     myPushButton *m_fgMaskBtn;

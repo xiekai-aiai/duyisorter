@@ -687,8 +687,14 @@ void PageBackground::resetBkgLampIndex()
 /* 初始化背景设置页面 */
 void PageBackground::createPage()
 {
-    /* curve area */
-    myCurve = new MyCurve(CURVE_WIDGET_WIDTH,CURVE_WIDGET_HEIGHT-20);
+    /* curve area：宽度让出右侧通道组，高度压到 280 保证参数区完整显示 */
+    if (LCD_WIDTH == 1024) {
+        myCurve = new MyCurve(800, 280);
+    } else {
+        myCurve = new MyCurve(CURVE_WIDGET_WIDTH, CURVE_WIDGET_HEIGHT-20);
+    }
+    myCurve->setPlotFrame(true);                        // 曲线绘图区外围边框
+    myCurve->setPlotFrameColor(QColor(30, 107, 87));    // 墨绿色框
 
     /* function area */
     /* 方图按钮做成正方形，图标才能撑满 */
@@ -699,7 +705,7 @@ void PageBackground::createPage()
     colorPlus->setTechFineAdjustStyle(2);       // 右单箭头，科技风贴图
 
     colorLabel     = new myLabel(myLan.red);
-    colorLabel->setFixedSize(DEFAULT_BTN_WIDTH,BTN_HEIGHT-15);
+    colorLabel->setFixedSize(96, 32);
     colorLabel->setAlignment(Qt::AlignCenter);
     thresholdLabel = new myLabel(myLan.threshold);
     thresholdLabel->setFixedHeight(BTN_HEIGHT-15);
@@ -711,13 +717,19 @@ void PageBackground::createPage()
 //    percentLabel   = new myLabel(QString("背景角度"));
 
     backAngleLabel = new myLabel(myLan.background_lamp);
-    bgRangeLabel[0] = new myLabel("        "+myLan.red);
-    bgRangeLabel[1] = new myLabel("        "+myLan.green);
-    bgRangeLabel[2] = new myLabel("        "+myLan.blue);
+    /* 表头：红/绿/蓝 居中加粗，与下方三行数值列对齐（重设计稿） */
+    QFont headerFont = g_Config::getInstance()->getFont(FONT_SIZE_16);
+    headerFont.setPixelSize(18);
+    headerFont.setBold(true);
+    bgRangeLabel[0] = new myLabel(myLan.red);
+    bgRangeLabel[1] = new myLabel(myLan.green);
+    bgRangeLabel[2] = new myLabel(myLan.blue);
     backAngleLabel->setFixedHeight(BTN_HEIGHT-15);
-    bgRangeLabel[0]->setFixedHeight(BTN_HEIGHT-15);
-    bgRangeLabel[1]->setFixedHeight(BTN_HEIGHT-15);
-    bgRangeLabel[2]->setFixedHeight(BTN_HEIGHT-15);
+    for (int i = 0; i < 3; i++) {
+        bgRangeLabel[i]->setAlignment(Qt::AlignCenter);
+        bgRangeLabel[i]->setFont(headerFont);
+        bgRangeLabel[i]->setFixedHeight(30);
+    }
 
     m_colorGroup = new myMutex(Qt::Horizontal,0);
     m_colorGroup->setLabelText(myLan.red, myLan.green);
@@ -725,13 +737,16 @@ void PageBackground::createPage()
     m_colorGroup->hide();
 
     thresholdValue = new myLineEdit("");
-    thresholdValue->setFixedSize(DEFAULT_BTN_WIDTH, BTN_HEIGHT-15);
+    thresholdValue->setFixedSize(130, 32);
+    thresholdValue->setAlignment(Qt::AlignCenter);
 
     percentValue   = new myLineEdit("");
-    percentValue->setFixedSize(DEFAULT_BTN_WIDTH, BTN_HEIGHT-15);
+    percentValue->setFixedSize(130, 32);
+    percentValue->setAlignment(Qt::AlignCenter);
 
     backAngleValue = new myLineEdit("");
-    backAngleValue->setFixedSize(DEFAULT_BTN_WIDTH, BTN_HEIGHT-15);
+    backAngleValue->setFixedSize(130, 32);
+    backAngleValue->setAlignment(Qt::AlignCenter);
 
     //! 仅彩色米机使用自动背景
     m_autoBkgBtn = new myPushButton(myLan.automatic, QIcon());
@@ -745,10 +760,11 @@ void PageBackground::createPage()
 
     //! 杂粮背景自适应
     m_autoBkgBox = new MyCheckBox(myLan.automatic,struCnfp.nAutoBgEnable);
-    m_autoBkgBox->setFixedSize(BTN_WIDTH, BTN_HEIGHT);
+    m_autoBkgBox->setFixedSize(130, BTN_HEIGHT);
     for (int i = 0; i < 3; i++) {
         bgRangeValue[i] = new myLineEdit(QString("%1").arg(struCnfp.nAutoBgRange[0][0][i]));
-        bgRangeValue[i]->setFixedSize(DEFAULT_BTN_WIDTH, BTN_HEIGHT-15);
+        bgRangeValue[i]->setFixedSize(150, 30);
+        bgRangeValue[i]->setAlignment(Qt::AlignCenter);
     }
 
 
@@ -760,13 +776,17 @@ void PageBackground::createPage()
     frontBkRangeValue[1] = new myLineEdit("");
     frontBkRangeValue[2] = new myLineEdit("");
 
-    frontBkLabel->setFixedSize(DEFAULT_BTN_WIDTH+15, BTN_HEIGHT-15);;
+    frontBkLabel->setFixedSize(150, 30);
+    frontBkLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
 //    frontBkRangeLabel[0]->setFixedHeight(BTN_HEIGHT-15);
 //    frontBkRangeLabel[1]->setFixedHeight(BTN_HEIGHT-15);
 //    frontBkRangeLabel[2]->setFixedHeight(BTN_HEIGHT-15);
-    frontBkRangeValue[0]->setFixedSize(DEFAULT_BTN_WIDTH, BTN_HEIGHT-15);
-    frontBkRangeValue[1]->setFixedSize(DEFAULT_BTN_WIDTH, BTN_HEIGHT-15);
-    frontBkRangeValue[2]->setFixedSize(DEFAULT_BTN_WIDTH, BTN_HEIGHT-15);
+    frontBkRangeValue[0]->setFixedSize(150, 30);
+    frontBkRangeValue[1]->setFixedSize(150, 30);
+    frontBkRangeValue[2]->setFixedSize(150, 30);
+    frontBkRangeValue[0]->setAlignment(Qt::AlignCenter);
+    frontBkRangeValue[1]->setAlignment(Qt::AlignCenter);
+    frontBkRangeValue[2]->setAlignment(Qt::AlignCenter);
 
     rearBkLabel = new myLabel(myLan.rear+myLan.background_lamp);
 //    rearBackRangeLabel[0] = new myLabel(myLan.red);
@@ -776,13 +796,17 @@ void PageBackground::createPage()
     rearBkRangeValue[1] = new myLineEdit("");
     rearBkRangeValue[2] = new myLineEdit("");
 
-    rearBkLabel->setFixedSize(DEFAULT_BTN_WIDTH+15, BTN_HEIGHT-15);;
+    rearBkLabel->setFixedSize(150, 30);
+    rearBkLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
 //    rearBkRangeLabel[0]->setFixedHeight(BTN_HEIGHT-15);
 //    rearBkRangeLabel[1]->setFixedHeight(BTN_HEIGHT-15);
 //    rearBkRangeLabel[2]->setFixedHeight(BTN_HEIGHT-15);
-    rearBkRangeValue[0]->setFixedSize(DEFAULT_BTN_WIDTH, BTN_HEIGHT-15);
-    rearBkRangeValue[1]->setFixedSize(DEFAULT_BTN_WIDTH, BTN_HEIGHT-15);
-    rearBkRangeValue[2]->setFixedSize(DEFAULT_BTN_WIDTH, BTN_HEIGHT-15);
+    rearBkRangeValue[0]->setFixedSize(150, 30);
+    rearBkRangeValue[1]->setFixedSize(150, 30);
+    rearBkRangeValue[2]->setFixedSize(150, 30);
+    rearBkRangeValue[0]->setAlignment(Qt::AlignCenter);
+    rearBkRangeValue[1]->setAlignment(Qt::AlignCenter);
+    rearBkRangeValue[2]->setAlignment(Qt::AlignCenter);
 
 //    if (myFlow.getProductLineNo() == 0)
 //    {
@@ -901,177 +925,79 @@ void PageBackground::updatePage()
 void PageBackground::layoutPage()
 {
 /* page layout */
-    /* color layout */
-    QHBoxLayout *colorLayout  = new QHBoxLayout;
-    colorLayout->addWidget(m_colorGroup);
-    colorLayout->addWidget(colorMinus,Qt::AlignCenter);
-    colorLayout->addWidget(colorLabel,Qt::AlignCenter);
-    colorLayout->addWidget(colorPlus,Qt::AlignCenter);
-
-    /* threshold layout */
-    QHBoxLayout *thresholdLayout = new QHBoxLayout;
-    thresholdLayout->addWidget(thresholdLabel,0,Qt::AlignCenter);
-    thresholdLayout->setSpacing(20);
-    thresholdLayout->addWidget(thresholdValue,1,Qt::AlignCenter);
-
-    /* percent layout */
-    QHBoxLayout *percentLayout = new QHBoxLayout;
-    percentLayout->addWidget(percentLabel,0,Qt::AlignCenter);
-    percentLayout->setSpacing(20);
-    percentLayout->addWidget(percentValue,1,Qt::AlignCenter);
+    /* ---------- 第一行：背景亮度 / 背景颜色(◁ 蓝 ▷) / 背景角度 ---------- */
+    QHBoxLayout *prowLayout = new QHBoxLayout;
+    prowLayout->setContentsMargins(0, 0, 0, 0);
+    prowLayout->setSpacing(14);
+    prowLayout->addWidget(thresholdLabel, 0, Qt::AlignVCenter);
+    prowLayout->addWidget(thresholdValue, 0, Qt::AlignVCenter);
+    prowLayout->addStretch(1);
+    prowLayout->addWidget(m_colorGroup, 0, Qt::AlignVCenter);   // CI 专用，默认隐藏
+    prowLayout->addWidget(colorMinus, 0, Qt::AlignVCenter);
+    prowLayout->addWidget(colorLabel, 0, Qt::AlignVCenter);
+    prowLayout->addWidget(colorPlus, 0, Qt::AlignVCenter);
+    prowLayout->addStretch(1);
+    prowLayout->addWidget(percentLabel, 0, Qt::AlignVCenter);
+    prowLayout->addWidget(percentValue, 0, Qt::AlignVCenter);
 
     myPushButton *switchToUserBtn = new myPushButton(myLan.user_mode, QIcon(), false, true);
     switchToUserBtn->setMinimumHeight(BTN_HEIGHT);
-    percentLayout->addWidget(switchToUserBtn);
+    prowLayout->addWidget(switchToUserBtn);
     switchToUserBtn->hide();
     connect(switchToUserBtn,SIGNAL(clicked()),this,SLOT(onSwitchBtnTest()));
 
-    /*backAngle layout */
-    QHBoxLayout *backAngleLayout = new QHBoxLayout;
-    backAngleLayout->addWidget(backAngleLabel,0,Qt::AlignRight);
-    backAngleLayout->addWidget(backAngleValue,0,Qt::AlignLeft);
-
-    /*autoBkgValue layout */
-//    QHBoxLayout *autoBkgValueLayoutParts[3];
-//    for (int i = 0; i < 3; i++) {
-//        autoBkgValueLayoutParts[i] = new QHBoxLayout;
-//        autoBkgValueLayoutParts[i]->addWidget(bgRangeLabel[i],0,Qt::AlignCenter);
-//        autoBkgValueLayoutParts[i]->setSpacing(20);
-//        autoBkgValueLayoutParts[i]->addWidget(bgRangeValue[i],0,Qt::AlignCenter);
-//    }
+    /* 下位机自动背景阈值控件保留（默认不显示） */
     QHBoxLayout *autoBgHBlayout = new QHBoxLayout;
     autoBgHBlayout->addWidget(m_autoThresholdLabel_RSC,0,Qt::AlignCenter);
     autoBgHBlayout->addWidget(m_autoThresholdValue_RSC,0,Qt::AlignLeft);
 
-    /* main layout */
-    QVBoxLayout *mainLayout = new QVBoxLayout(this);
-    QHBoxLayout *colorGroupLayout = new QHBoxLayout;
-    QGridLayout *gridLayout = new QGridLayout;
-    colorGroupLayout->setContentsMargins(30,0,30,0);
-    colorGroupLayout->addLayout(thresholdLayout);
-    colorGroupLayout->addStretch(1);
-    colorGroupLayout->addLayout(colorLayout);
-    colorGroupLayout->addStretch(1);
-    colorGroupLayout->addLayout(percentLayout);
+    /* ---------- 第一行与表格之间的分隔线 ---------- */
+    QFrame *paramDivider = new QFrame;
+    paramDivider->setFixedHeight(1);
+    paramDivider->setStyleSheet("background:rgba(79,209,232,51); border:none;");
 
-    QVBoxLayout *vLayoutParts[4];
-    for (int i = 0; i < 4; i++) {
-      vLayoutParts[i] = new QVBoxLayout;
+    /* ---------- 表头(红/绿/蓝) + 自动/前背景灯/后背景灯 三行 ---------- */
+    QGridLayout *tblLayout = new QGridLayout;
+    tblLayout->setContentsMargins(0, 0, 0, 0);
+    tblLayout->setHorizontalSpacing(20);
+    tblLayout->setVerticalSpacing(6);
+
+    for (int i = 0; i < 3; i++) {
+        tblLayout->addWidget(bgRangeLabel[i], 0, i + 1, Qt::AlignCenter);
+    }
+    tblLayout->addWidget(m_autoBkgBox, 1, 0, Qt::AlignLeft | Qt::AlignVCenter);
+    tblLayout->addWidget(frontBkLabel, 2, 0, Qt::AlignLeft | Qt::AlignVCenter);
+    tblLayout->addWidget(rearBkLabel,  3, 0, Qt::AlignLeft | Qt::AlignVCenter);
+
+    for (int i = 0; i < 3; i++) {
+        tblLayout->addWidget(bgRangeValue[i],      1, i + 1, Qt::AlignCenter);
+        tblLayout->addWidget(frontBkRangeValue[i], 2, i + 1, Qt::AlignCenter);
+        tblLayout->addWidget(rearBkRangeValue[i],  3, i + 1, Qt::AlignCenter);
     }
 
-    vLayoutParts[0]->addStretch(1);
-    vLayoutParts[0]->addWidget(m_autoBkgBox);
-    vLayoutParts[0]->addWidget(frontBkLabel);
-    vLayoutParts[0]->addWidget(rearBkLabel);
+    /* ---------- 参数卡容器（对应重设计稿 .paramCard） ---------- */
+    QFrame *paramCard = new QFrame;
+    paramCard->setObjectName("paramCard");
+    paramCard->setStyleSheet(
+        "QFrame#paramCard { border:1px solid rgba(79,209,232,56); border-radius:8px;"
+        " background:transparent; }");
+    QVBoxLayout *paramLayout = new QVBoxLayout(paramCard);
+    paramLayout->setContentsMargins(16, 4, 16, 6);
+    paramLayout->setSpacing(0);
+    paramLayout->addLayout(prowLayout);
+    paramLayout->addSpacing(6);
+    paramLayout->addWidget(paramDivider);
+    paramLayout->addSpacing(6);
+    paramLayout->addLayout(tblLayout);
 
-    vLayoutParts[1]->addWidget(bgRangeLabel[0]);
-    vLayoutParts[1]->addWidget(bgRangeValue[0]);
-    vLayoutParts[1]->addWidget(frontBkRangeValue[0]);
-    vLayoutParts[1]->addWidget(rearBkRangeValue[0]);
+    /* ---------- 页面主布局：曲线紧接参数卡，整体上移，剩余空间留底部 ---------- */
+    QVBoxLayout *mainLayout = new QVBoxLayout(this);
+    mainLayout->setContentsMargins(0, 10, 0, 0);   // 整体下移约 10px
+    mainLayout->setSpacing(8);
+    mainLayout->addWidget(myCurve, 0, Qt::AlignLeft);
+    mainLayout->addWidget(paramCard, 0);
+    mainLayout->addStretch(1);
 
-    vLayoutParts[2]->addWidget(bgRangeLabel[1]);
-    vLayoutParts[2]->addWidget(bgRangeValue[1]);
-    vLayoutParts[2]->addWidget(frontBkRangeValue[1]);
-    vLayoutParts[2]->addWidget(rearBkRangeValue[1]);
-
-    vLayoutParts[3]->addWidget(bgRangeLabel[2]);
-    vLayoutParts[3]->addWidget(bgRangeValue[2]);
-    vLayoutParts[3]->addWidget(frontBkRangeValue[2]);
-    vLayoutParts[3]->addWidget(rearBkRangeValue[2]);
-
-    bgRangeValue[0]->setAlignment(Qt::AlignCenter);
-    bgRangeValue[1]->setAlignment(Qt::AlignCenter);
-    bgRangeValue[2]->setAlignment(Qt::AlignCenter);
-    rearBkRangeValue[0]->setAlignment(Qt::AlignCenter);
-    rearBkRangeValue[1]->setAlignment(Qt::AlignCenter);
-    rearBkRangeValue[2]->setAlignment(Qt::AlignCenter);
-    frontBkRangeValue[0]->setAlignment(Qt::AlignCenter);
-    frontBkRangeValue[1]->setAlignment(Qt::AlignCenter);
-    frontBkRangeValue[2]->setAlignment(Qt::AlignCenter);
-
-
-//    gridLayout->setVerticalSpacing(15);
-//    gridLayout->setHorizontalSpacing(20);
-    gridLayout->setSpacing(5);
-
-
-//    gridLayout->addLayout(colorLayout,0,1,1,2);
-//    gridLayout->addLayout(thresholdLayout,1,0,1,1);
-//    gridLayout->addLayout(percentLayout,1,1,1,1);
-
-//    if (struCnfe.nProduct == OPT_PRODUCT_ANCOO_RDC || struCnfe.nProduct == OPT_PRODUCT_ANCOO_RC
-//            || struCnfe.nProduct == OPT_PRODUCT_ANCOO_RSC) {
-//        gridLayout->addLayout(backAngleLayout,1,2,1,1);
-//        gridLayout->addWidget(m_autoBkgBtn,1,3,1,1);
-//    }
-
-    /* 自动背景布局*/
-
-//    gridLayout->addLayout(autoBkgValueLayoutParts[0],0,1,1,1);
-//    gridLayout->addLayout(autoBkgValueLayoutParts[1],0,2,1,1);
-//    gridLayout->addLayout(autoBkgValueLayoutParts[2],0,3,1,1);
-//    gridLayout->addWidget(m_autoBkgBox,0,0,1,1);
-
-
-//    QHBoxLayout *frontBkLayoutParts[3];
-//    for (int i = 0; i < 3; i++) {
-//        frontBkLayoutParts[i] = new QHBoxLayout;
-////        frontBkLayoutParts[i]->addStretch(1);
-////        frontBkLayoutParts[i]->addWidget(frontBkRangeLabel[i],0,Qt::AlignCenter);
-//        frontBkLayoutParts[i]->setSpacing(20);
-//        frontBkLayoutParts[i]->addWidget(frontBkRangeValue[i],0,Qt::AlignCenter);
-//    }
-
-//    gridLayout->addLayout(frontBkLayoutParts[0],1,1,1,1);
-//    gridLayout->addLayout(frontBkLayoutParts[1],1,2,1,1);
-//    gridLayout->addLayout(frontBkLayoutParts[2],1,3,1,1);
-//    gridLayout->addWidget(frontBkLabel,1,0,1,1);
-
-
-//    QHBoxLayout *rearBkLayoutParts[3];
-//    for (int i = 0; i < 3; i++) {
-//        rearBkLayoutParts[i] = new QHBoxLayout;
-//        rearBkLayoutParts[i]->addStretch(1);
-////        rearBkLayoutParts[i]->addWidget(rearBkRangeLabel[i],0,Qt::AlignCenter);
-//        rearBkLayoutParts[i]->setSpacing(20);
-//        rearBkLayoutParts[i]->addWidget(rearBkRangeValue[i],0,Qt::AlignCenter);
-//    }
-
-//    gridLayout->addLayout(rearBkLayoutParts[0],2,1,1,1);
-//    gridLayout->addLayout(rearBkLayoutParts[1],2,2,1,1);
-//    gridLayout->addLayout(rearBkLayoutParts[2],2,3,1,1);
-//    gridLayout->addWidget(rearBkLabel,2,0,1,1);
-
-//    if (myFlow.getProductLineNo() == 0) {
-//        gridLayout->addLayout(autoBkgValueLayoutParts[0],2,1,1,1);
-//        gridLayout->addLayout(autoBkgValueLayoutParts[1],2,2,1,1);
-//        gridLayout->addLayout(autoBkgValueLayoutParts[2],2,3,1,1);
-//        gridLayout->addWidget(m_autoBkgBox,2,0,1,1);
-//    }
-
-//    if(struCnfe.nProduct == OPT_PRODUCT_ANCOO_RSC)
-//    {
-//        gridLayout->addLayout(autoBgHBlayout,2,2,1,1);
-//        gridLayout->addWidget(m_autoBkgBox,2,3,1,1);
-//        m_autoBkgBox->show();
-//    }
-
-    gridLayout->setContentsMargins(30,0,30,0);
-    gridLayout->addLayout(vLayoutParts[0],0,0,1,1);
-    gridLayout->addLayout(vLayoutParts[1],0,2,1,2, Qt::AlignRight);
-    gridLayout->addLayout(vLayoutParts[2],0,4,1,2, Qt::AlignRight);
-    gridLayout->addLayout(vLayoutParts[3],0,6,1,2, Qt::AlignRight);
-
-
-    mainLayout->addWidget(myCurve,Qt::AlignLeft);
-    mainLayout->addStretch();
-
-    mainLayout->addLayout(colorGroupLayout);
-//    mainLayout->addSpacing(0);
-    mainLayout->addLayout(gridLayout, Qt::AlignCenter);
-//    mainLayout->setContentsMargins(0,0,0,0);
-
-//    mainLayout->addStretch();
     setLayout(mainLayout);
 }
 

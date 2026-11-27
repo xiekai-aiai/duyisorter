@@ -118,6 +118,17 @@ public:
     QStringList getMachineModeList(int nTypeIndex);
     QString getMachineTypeName(const QMap<int, QString>&map, int index);
 
+    /*! 内嵌 Machine Type 面板接口（供 factorySet 底部面板调用） */
+    QStringList getMachineSpecList(void);       //! 机型规格列表（可见项文本）
+    int getCurrentMachineSpec(void);            //! 当前选中的规格行
+    void selectMachineSpec(int row);            //! 选择规格行并刷新通道配置
+    int getChuteChannel(int idx);               //! 指定剔除组的通道数
+    bool isChuteChannelEnabled(int idx);        //! 指定剔除组是否可调
+    int getRunModeValue(void);                  //! 当前运行模式值
+    void setRunModeValue(int value);            //! 设置运行模式
+    QStringList getRunModeNames(void);          //! 运行模式名称列表
+    QList<int> getRunModeValues(void);          //! 运行模式值列表
+
 
 signals:
     void backToFactory();

@@ -336,12 +336,26 @@ int main(int argc, char *argv[])
 //        myFlow.msleep(400);
 //   }
 
+    //! 启动页光环由 75ms 定时器驱动，而主窗口构造与建表都是同步阻塞，
+    //! 期间事件循环停摆会让光环定格。每步之间主动泵一次事件队列，
+    //! 保证"正在初始化界面与数据表…"阶段光环持续播放（与底部状态无关）。
+    auto pumpSplashFrame = []() {
+        QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+    };
+
+    pumpSplashFrame();
     MainWidget w;
+    pumpSplashFrame();
     createSysTable();
+    pumpSplashFrame();
     createCodeTable();
+    pumpSplashFrame();
     createModeInfoTable();
+    pumpSplashFrame();
     createModeParaInfoTable();
+    pumpSplashFrame();
     createParaInfoTable();
+    pumpSplashFrame();
 
     //! 5 组检测全部结束 → 收尾：先 show 主窗口，再关启动页，消除窗口间隙
     bool bootFinished = false;
@@ -372,6 +386,22 @@ int main(int argc, char *argv[])
                              splash->deleteLater();
                          });
                      });
+
+    //! 自检可能在 MainWidget 构造期间（processEvents 泵 + 100ms 定时器）就已完成，
+    //! 上面的 connect 收不到已经发出的信号 → 这里补一次收尾，
+    //! 否则启动页会一直停在"正在执行设备自检…"（未接设备时必现）。
+    if (!bootFinished && myFlow.isBootHwFinished())
+    {
+        bootFinished = true;
+        const int delay = (myFlow.bootHwStatus() == BOOT_STATUS_OK) ? 400 : 2500;
+        QTimer::singleShot(delay, &a, [&w, splash]() {
+            w.showFullScreen();
+            QCoreApplication::processEvents();
+
+            splash->close();
+            splash->deleteLater();
+        });
+    }
 
 //    w.show();
 

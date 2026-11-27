@@ -38,6 +38,7 @@ public:
     quint64  getStaticsFun();
     void updateThroughtputPage();
     void createShowMainPage();
+    void openTestSettings();       //! 打开产量测试设置页（供 factorySet 内嵌面板调用）
 
 
 signals:
@@ -141,6 +142,7 @@ private:
     myLabel         *chuteListAllNumLabel;
     quint64         m_localThroughtPut;
     quint64         m_AllThroughtPut;
+    bool            m_bPanelEntry = false;   //! 是否由 factorySet 底部 Test Output 面板直接进入
 
     
 };

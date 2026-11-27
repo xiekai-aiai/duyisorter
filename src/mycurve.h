@@ -16,6 +16,8 @@
 #include <QTimer>
 #include <QGroupBox>
 #include <QComboBox>
+#include <QLabel>
+#include <QLCDNumber>
 #include "globalparams.h"
 #include "common/mypushbutton.h"
 #include "common/globalconfig.h"
@@ -107,6 +109,8 @@ public:
     void hideModeBtn(void);                 // 隐藏相机模式按钮
     void showModeBtn(void);                 // 显示相机模式按钮
     void setBorderShow(bool bFlag);         // 设置是否显示边界线
+    void setPlotFrame(bool bEn);            // 设置绘图区外围边框
+    void setPlotFrameColor(const QColor &color);    // 设置绘图区外围边框颜色
     void setMultiWaveBtnEnabled(bool bFlag);// 根据标志位设定绘制重叠波形按钮是否使能
     void setMultiWaveEnabled(bool bFlag);   // 设置是否显示重叠波形
     void clearPixmap(void);                 // 清空绘制重叠波形时保存的图像数据
@@ -139,7 +143,7 @@ private:
     int m_nCurveType;                       // 标志波形的类别,0:背景设置,1：红外相机设置,2：可见光相机设置
 
     g_Config *config;
-    myGroupBox *unitGroup;
+    QWidget *unitGroup;
     QComboBox *unitComboBox;
     MyCurveThread *curveThread;
     QLCDNumber *unitLcdNum;
@@ -152,7 +156,6 @@ private:
     myPushButton *m_multiWaveBtn;
     MyAxis *axisWidget;
     QHBoxLayout *axisPageHBLayout;
-    QGridLayout *unitGridLayout;
     QSpacerItem *horizontalSpacer;
 };
 
@@ -199,6 +202,8 @@ public:
     void setMultiWaveFlag(bool bFlag);                  // 设置是否绘制重叠波形标志位
     void setPixmap(QPixmap pixmap);                     // 设置需要绘制的图像
     void setSignalType(int type);                       // 设置当前波形所属的相机类型，0：可见光，1：红外
+    void setPlotFrame(bool bEn);                        // 设置是否绘制绘图区外围边框
+    void setPlotFrameColor(const QColor &color);        // 设置绘图区外围边框颜色
 
 protected:
     virtual void paintEvent(QPaintEvent *);
@@ -211,6 +216,8 @@ private:
     int m_nDrawType;
     g_Config *config;
     bool m_bDrawMultiWave;
+    bool m_bPlotFrame;         // 是否绘制绘图区外围边框
+    QColor m_plotFrameColor;   // 绘图区外围边框颜色
     QPixmap m_pixmap;          // 图像用于保存波形页面的显示
     int m_nSignalType;              // 用于标志当前波形所属的相机类型，0：可见光，1：红外
 

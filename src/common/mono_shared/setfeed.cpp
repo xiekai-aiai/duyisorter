@@ -46,7 +46,9 @@ void setFeedPage::createMainPage()
     stackedWidget->setFixedSize(width(), height() - BTN_HEIGHT - 45);
 
     m_feedCtrlBtn = new myPushButton(myLan.feeder_control, QIcon());
-    m_feedCtrlBtn->setFixedSize(BTN_WIDTH, BTN_HEIGHT);
+    //! 英文 "Level Control" 比中文长：按钮加宽、字号缩小一档，保证文字完整显示
+    m_feedCtrlBtn->setFixedSize(BTN_WIDTH + 60, BTN_HEIGHT);
+    m_feedCtrlBtn->setButtonFont(g_Config::getInstance()->getFont(FONT_SIZE_16));
 
     m_feedSetBtn = new myPushButton("", myIcon.Action_Configure, true, true, this);
     QString timeStr = QString("%1(s)").arg(myLan.detect_wait);

@@ -326,7 +326,12 @@ void AIMainWidget::createAIMainWidget()
     m_channelGBox = new myGroupBox("", m_AIMainWidget);
     m_commGBox = new myGroupBox("", m_AIMainWidget);
 
-    m_imgListGBox->setLayout(m_imgListGridLayout);
+    /* v4：照片区改为无边框卡片网格容器，原分组框仅保留成员不再显示 */
+    m_cardArea = new QWidget(m_AIMainWidget);
+    m_cardArea->setLayout(m_imgListGridLayout);
+    m_imgListGridLayout->setSpacing(12);
+    m_imgListGBox->hide();
+
     m_channelGBox->setLayout(m_channelGridLayout);
     m_commGBox->setLayout(m_commVBLayout);
 
@@ -334,30 +339,71 @@ void AIMainWidget::createAIMainWidget()
     // init buttons of img list
     m_imgListSMapper = new QSignalMapper(m_AIMainWidget);
 
+    m_matClassSMapper = new QSignalMapper(m_AIMainWidget);
+
+    for (int i = 0; i < MAX_PER_LIST; i++)
+    {
+        m_cardFrame[i] = NULL;
+    }
+
     for (int i = 0; i < MAX_PER_LIST;i++)
     {
-        m_imgListBtn[i] = new myPushButton("", QIcon(), m_AIMainWidget);
+        /* v4：一张照片一张卡片：序号 + 照片 + 好料/坏料/取样 */
+        m_cardFrame[i] = new QFrame(m_cardArea);
+        m_cardFrame[i]->setObjectName(QString("materialCard%1").arg(i));
 
+        QVBoxLayout* cardLay = new QVBoxLayout(m_cardFrame[i]);
+        cardLay->setContentsMargins(10, 8, 10, 8);
+        cardLay->setSpacing(6);
+
+        QHBoxLayout* topRow = new QHBoxLayout();
+        topRow->setContentsMargins(0, 0, 0, 0);
+        m_cardIndexLab[i] = new QLabel(m_cardFrame[i]);
+        topRow->addWidget(m_cardIndexLab[i]);
+        topRow->addStretch();
+        cardLay->addLayout(topRow);
+
+        m_imgListBtn[i] = new myPushButton("", QIcon(), m_cardFrame[i]);
+        m_imgListBtn[i]->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+        m_imgListBtn[i]->setMinimumHeight(60);
+        cardLay->addWidget(m_imgListBtn[i], 1);
+
+        QHBoxLayout* vLay = new QHBoxLayout();
+        vLay->setContentsMargins(0, 0, 0, 0);
+        vLay->setSpacing(8);
+        m_goodBtn[i] = new QPushButton(myLan.ai_good, m_cardFrame[i]);
+        m_badBtn[i] = new QPushButton(myLan.ai_bad, m_cardFrame[i]);
+        m_goodBtn[i]->setFixedSize(78, 30);
+        m_badBtn[i]->setFixedSize(78, 30);
+        m_goodBtn[i]->setFocusPolicy(Qt::NoFocus);
+        m_badBtn[i]->setFocusPolicy(Qt::NoFocus);
+        m_sampleLab[i] = new QLabel(m_cardFrame[i]);
+        vLay->addWidget(m_goodBtn[i]);
+        vLay->addWidget(m_badBtn[i]);
+        vLay->addWidget(m_sampleLab[i]);
+        vLay->addStretch();
+        cardLay->addLayout(vLay);
+
+        /* 原有属性按钮保留成员与信号映射，仅不再显示 */
         m_imgPropertyBtn[i] = new myPushButton("", QIcon(), m_AIMainWidget);
-        m_imgPropertyBtn[i]->setMaximumHeight(BTN_HEIGHT);
+        m_imgPropertyBtn[i]->hide();
 
-        if (i / 3 == 0)
-        {
-            m_imgListGridLayout->addWidget(m_imgListBtn[i], 0, i % 3, 1, 1);
-            m_imgListGridLayout->addWidget(m_imgPropertyBtn[i], 1, i % 3, 1, 1);
-        }
-        else
-        {
-            m_imgListGridLayout->addWidget(m_imgListBtn[i], 2, i % 3, 1, 1);
-            m_imgListGridLayout->addWidget(m_imgPropertyBtn[i], 3, i % 3, 1, 1);
-        }
+        m_imgListGridLayout->addWidget(m_cardFrame[i], i / 3, i % 3, 1, 1);
 
         /*使用信号栈方式实现各供料设置*/
         m_imgListSMapper->setMapping(m_imgListBtn[i], i * 2);
         m_imgListSMapper->setMapping(m_imgPropertyBtn[i], i * 2 + 1);
         connect(m_imgListBtn[i], SIGNAL(clicked()), m_imgListSMapper, SLOT(map()));
         connect(m_imgPropertyBtn[i], SIGNAL(pressed()), m_imgListSMapper, SLOT(map()));
+
+        /* 好料/坏料信号栈：code = 序号*2 + (0好料 1坏料) */
+        m_matClassSMapper->setMapping(m_goodBtn[i], i * 2);
+        m_matClassSMapper->setMapping(m_badBtn[i], i * 2 + 1);
+        connect(m_goodBtn[i], SIGNAL(pressed()), m_matClassSMapper, SLOT(map()));
+        connect(m_badBtn[i], SIGNAL(pressed()), m_matClassSMapper, SLOT(map()));
     }
+
+    connect(m_matClassSMapper, SIGNAL(mapped(int)), this, SLOT(onMatClassBtnSlt(int)));
 
     // init btns of channel groupbox
     m_layerBtn = new myPushButton("", QIcon(), m_AIMainWidget);
@@ -406,45 +452,75 @@ void AIMainWidget::createAIMainWidget()
 
     m_AIStudyBtn = new myPushButton(myLan.ai_auto_cal, QIcon(), false, m_AIMainWidget);
 
-    m_calSetBtn->setFixedHeight(BTN_HEIGHT);
-    m_classModeBtn->setFixedHeight(BTN_HEIGHT);
-    m_AIStudyBtn->setFixedHeight(BTN_HEIGHT * 2);
-    m_AIParamsSetBtn->setFixedHeight(BTN_HEIGHT);
+    /* v4：原右侧竖排面板改为照片下方的横向控制条 */
+    /* 先从旧布局摘除，避免同一控件被两个布局管理 */
+    m_channelGridLayout->removeWidget(m_layerBtn);
+    m_channelGridLayout->removeWidget(m_layerBtnAdd);
+    m_channelGridLayout->removeWidget(m_minusChanNUmBtn);
+    m_channelGridLayout->removeWidget(m_plusChanNumBtn);
+    m_channelGridLayout->removeWidget(m_chanNum);
+    m_channelGridLayout->removeWidget(m_impurityNameLe);
+    m_commVBLayout->removeWidget(m_AICaptureAllView);
+    m_commVBLayout->removeWidget(m_exportImgBtn);
 
-    if (LCD_WIDTH == 640)
-    {
-        m_channelGBox->setFixedWidth(ICON_WID * 2 + 50);
-        m_commGBox->setFixedWidth(ICON_WID * 2 + 50);
-        m_calSetBtn->setFixedWidth(ICON_WID * 2 + 50);
-        m_classModeBtn->setFixedWidth(ICON_WID * 2 + 50);
-        m_AIParamsSetBtn->setFixedWidth(ICON_WID * 2 + 50);
-        m_AIStudyBtn->setFixedWidth(ICON_WID * 2 + 50);
-    }
-    else
-    {
-        m_channelGBox->setFixedSize(170, 300);
-        m_commGBox->setFixedWidth(170);
-        m_calSetBtn->setFixedWidth(170);
-        m_AIParamsSetBtn->setFixedWidth(170);
-        m_classModeBtn->setFixedWidth(170);
-        m_AIStudyBtn->setFixedWidth(170);
-    }
+    m_impurityNameLe->setFixedSize(134, 40);
+    m_classModeBtn->setFixedSize(80, 38);
+    m_layerBtn->setFixedSize(76, 38);
+    m_layerBtnAdd->setFixedSize(76, 38);
+    m_minusChanNUmBtn->setFixedSize(36, 38);
+    m_plusChanNumBtn->setFixedSize(36, 38);
+    m_chanNum->setFixedSize(64, 38);
+    m_calSetBtn->setFixedSize(126, 38);
+    m_AICaptureAllView->setFixedSize(144, 42);
+    m_exportImgBtn->setFixedSize(36, 38);
+    m_AIStudyBtn->setFixedSize(126, 38);
 
-    m_setVBLayout->addWidget(m_channelGBox);
-    m_setVBLayout->addStretch(0);
-    m_setVBLayout->addWidget(m_calSetBtn);
-    m_setVBLayout->addStretch(0);
-    m_setVBLayout->addWidget(m_commGBox);
-    m_setVBLayout->addStretch(0);
-    m_setVBLayout->addWidget(m_classModeBtn);
-    m_setVBLayout->addStretch(0);
-    m_setVBLayout->addWidget(m_AIParamsSetBtn);
-    m_setVBLayout->addStretch(0);
-    m_setVBLayout->addWidget(m_AIStudyBtn);
+    /* 前视/后视、单独设置、智能分析：统一科技风分段按钮外观 */
+    QString segBtnStyle = "QPushButton{color:#F4FEFF;font-size:15px;"
+                          "background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                          "stop:0 rgba(38,120,150,190),stop:1 rgba(14,52,72,230));"
+                          "border:1px solid rgba(127,240,255,160);border-radius:6px;}"
+                          "QPushButton:pressed{background:rgba(20,70,96,230);}"
+                          "QPushButton:disabled{color:#6A8EA1;"
+                          "border:1px solid rgba(79,209,232,60);background:rgba(10,28,44,180);}";
+    m_layerBtn->setStyleSheet(segBtnStyle);
+    m_calSetBtn->setStyleSheet(segBtnStyle);
+    m_AIStudyBtn->setStyleSheet(segBtnStyle);
+
+    /* 设置按钮：科技风齿轮图标，无背景 */
+    m_exportImgBtn->setIcon(QIcon(":/res/png2/svm/ai_set_tech.png"));
+    m_exportImgBtn->setIconSize(QSize(30, 30));
+    m_exportImgBtn->setStyleSheet("QPushButton{background:transparent;border:none;}"
+                                  "QPushButton:pressed{background:rgba(127,240,255,26);"
+                                  "border-radius:6px;}");
+
+    m_ctrlBar = new QFrame(m_AIMainWidget);
+    m_ctrlBar->setObjectName("aiCtrlBar");
+    m_ctrlBar->setFixedHeight(64);
+    m_ctrlBar->setStyleSheet("QFrame#aiCtrlBar{background:qlineargradient(x1:0,y1:0,x2:1,y2:1,"
+                             "stop:0 rgba(22,58,82,140),stop:1 rgba(9,26,40,190));"
+                             "border:1px solid rgba(79,209,232,56);border-radius:8px;}");
+
+    QHBoxLayout* ctrlLay = new QHBoxLayout(m_ctrlBar);
+    ctrlLay->setContentsMargins(12, 8, 12, 8);
+    ctrlLay->setSpacing(10);
+    ctrlLay->addWidget(m_impurityNameLe);   /* material 放到最前 */
+    ctrlLay->addWidget(m_classModeBtn);
+    ctrlLay->addWidget(m_layerBtn);
+    ctrlLay->addWidget(m_layerBtnAdd);
+    ctrlLay->addWidget(m_minusChanNUmBtn);
+    ctrlLay->addWidget(m_chanNum);
+    ctrlLay->addWidget(m_plusChanNumBtn);
+    ctrlLay->addWidget(m_calSetBtn);
+    ctrlLay->addWidget(m_AICaptureAllView);
+    ctrlLay->addWidget(m_exportImgBtn);
+    ctrlLay->addStretch();
+    ctrlLay->addWidget(m_AIStudyBtn);
 
     m_AIParamsSetBtn->hide();
     m_impurityNameLe->show();
-    m_channelGBox->setFixedHeight(300);
+    m_channelGBox->hide();
+    m_commGBox->hide();
 
     // init buttons of down groupbox
     m_startCapBtn = new myPushButton(myLan.ai_capture, QIcon(), m_AIMainWidget);
@@ -467,11 +543,12 @@ void AIMainWidget::createAIMainWidget()
     m_downHBLayout->addWidget(m_backBtn);
 
     // the combination of layout
-    m_upHBLayout->addWidget(m_imgListGBox);
-    m_upHBLayout->addLayout(m_setVBLayout);
+    m_upHBLayout->addWidget(m_cardArea);
 
-    m_mainVBLayout->setContentsMargins(1, 5, 10, 10);
-    m_mainVBLayout->addLayout(m_upHBLayout);
+    m_mainVBLayout->setContentsMargins(6, 6, 10, 8);
+    m_mainVBLayout->setSpacing(10);
+    m_mainVBLayout->addLayout(m_upHBLayout, 1);
+    m_mainVBLayout->addWidget(m_ctrlBar);
     m_mainVBLayout->addLayout(m_downHBLayout);
 
     // update image list
@@ -692,11 +769,11 @@ void AIMainWidget::updateLayerStatMaize()
      /*拍摄图片暂定同时获得上下两排相机的图片故将通道显示范围只定在前、后*/
     if (struGsh.nUnit % 2 == 0)
     {//奇数,当前为前
-        m_layerBtn->setText(myLan.front);
+        m_layerBtn->setText(myLan.front_view);
     }
     else
     {//偶数,当前为后
-        m_layerBtn->setText(myLan.rear);
+        m_layerBtn->setText(myLan.rear_view);
     }
 }
 
@@ -706,27 +783,16 @@ void AIMainWidget::updateLayerStatMaize()
 void AIMainWidget::updateLayerStat()
 {
 
-    m_channelGridLayout->removeWidget(m_layerBtn);
-    m_channelGridLayout->removeWidget(m_layerBtnAdd);
-    m_channelGridLayout->removeWidget(m_plusChanNumBtn);
-    m_channelGridLayout->removeWidget(m_chanNum);
-    m_channelGridLayout->removeWidget(m_minusChanNUmBtn);
-
-    m_chanNum->setMaximumSize(QSize(ICON_WID + 16, ICON_HEI + 16));
-    m_channelGridLayout->addWidget(m_layerBtn, 0, 0, 1, 1);
-    m_channelGridLayout->addWidget(m_chanNum, 0, 1, 1, 1);
-    m_channelGridLayout->addWidget(m_layerBtnAdd, 0, 2, 1, 1);
-    m_channelGridLayout->addWidget(m_minusChanNUmBtn, 1, 0, 1, 1);
-    m_channelGridLayout->addWidget(m_plusChanNumBtn, 1, 1, 1, 1);
+    /* v4：通道控件已固定在横向控制条内，这里只更新显隐 */
     m_layerBtnAdd->hide();
 
     if (struGsh.nUnit % 2 == 0)
     {
-        m_layerBtn->setText(myLan.front);
+        m_layerBtn->setText(myLan.front_view);
     }
     else
     {
-        m_layerBtn->setText(myLan.rear);
+        m_layerBtn->setText(myLan.rear_view);
     }
     switch (getUnitGroup(struGsh.nLevel, struGsh.nUnit))
     {
@@ -2891,6 +2957,162 @@ void AIMainWidget::updateImgName(int indexOfImg, bool bFlagSet)
     }
 
     m_imgPropertyBtn[indexOfImg % MAX_PER_LIST]->setText(m_sNameOfImg[m_nLayer][indexOfImg]);
+
+    /* v4：同步刷新卡片上的好料/坏料/取样显示 */
+    int nPageStart = m_nIndexOfPage * MAX_PER_LIST;
+    if (indexOfImg >= nPageStart && indexOfImg < nPageStart + MAX_PER_LIST)
+    {
+        refreshMaterialCard(indexOfImg);
+    }
+}
+
+/*!
+ * \brief AIMainWidget::matPillStyle  好料/坏料按钮样式
+ */
+QString AIMainWidget::matPillStyle(bool bOn, bool bGood, bool bEnabled)
+{
+    QString color;
+    QString bg;
+    QString border;
+
+    if (!bEnabled)
+    {
+        color = "#3F5F70";
+        bg = "rgba(8,24,36,179)";
+        border = "rgba(79,209,232,36)";
+    }
+    else if (bOn && bGood)
+    {
+        color = "#04251D";
+        bg = "qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #8BF3D6,stop:1 #43C9A6)";
+        border = "#5FE3C0";
+    }
+    else if (bOn)
+    {
+        color = "#2A0808";
+        bg = "qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #FFA6A6,stop:1 #EF5A5A)";
+        border = "#FF6B6B";
+    }
+    else
+    {
+        color = "#8FB4C6";
+        bg = "rgba(9,30,46,224)";
+        border = "rgba(79,209,232,71)";
+    }
+
+    return QString("QPushButton{color:%1;background:%2;border:1px solid %3;"
+                   "border-radius:15px;font-size:15px;}")
+        .arg(color).arg(bg).arg(border);
+}
+
+/*!
+ * \brief AIMainWidget::refreshMaterialCard  刷新单张物料卡片
+ */
+void AIMainWidget::refreshMaterialCard(int indexOfImg)
+{
+    int slot = indexOfImg % MAX_PER_LIST;
+
+    if (slot < 0 || slot >= MAX_PER_LIST || m_cardFrame[slot] == NULL)
+    {
+        return;
+    }
+
+    int  nStat    = m_nStatOfImg[m_nLayer][indexOfImg];
+    int  nSample  = myAIShare.m_nDisPixelNum[indexOfImg];
+    bool bHasImg  = m_imgListBtn[slot]->isEnabled();   /* 是否已拍摄 */
+    bool bSelected = (indexOfImg == m_nIndexOfImg);
+
+    m_cardIndexLab[slot]->setText(QString("%1").arg(slot + 1, 2, 10, QChar('0')));
+    m_cardIndexLab[slot]->setStyleSheet(QString("QLabel{color:%1;background:transparent;"
+                                                "font-family:DejaVu Sans Mono,monospace;"
+                                                "font-size:13px;letter-spacing:1px;}")
+        .arg(bHasImg ? "#5FE3C0" : "#7FA8BC"));
+
+    m_goodBtn[slot]->setEnabled(bHasImg);
+    m_badBtn[slot]->setEnabled(bHasImg);
+    m_goodBtn[slot]->setStyleSheet(matPillStyle(nStat == CLASS_GOOD, true, bHasImg));
+    m_badBtn[slot]->setStyleSheet(matPillStyle(nStat == CLASS_BAD, false, bHasImg));
+
+    m_sampleLab[slot]->setText(QString("取样 %1").arg(nSample));
+    m_sampleLab[slot]->setStyleSheet(QString("QLabel{color:%1;background:transparent;"
+                                             "font-family:DejaVu Sans Mono,monospace;font-size:13px;}")
+        .arg(bHasImg ? "#7FA8BC" : "#3F5F70"));
+
+    QString cardBg = bHasImg
+        ? "qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 rgba(16,52,74,230),stop:1 rgba(8,24,38,242))"
+        : "qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 rgba(13,34,50,230),stop:1 rgba(7,20,32,242))";
+    QString cardBorder = bSelected ? "2px solid #7FF0FF"
+        : (bHasImg ? "1px solid rgba(127,240,255,115)" : "1px solid rgba(79,209,232,51)");
+
+    /* 只在卡片本体上画圆角边框，避免 QLabel（继承 QFrame）被套上圆框 */
+    m_cardFrame[slot]->setStyleSheet(QString("QFrame#materialCard%1{background:%2;border:%3;"
+                                             "border-radius:10px;}")
+        .arg(slot).arg(cardBg).arg(cardBorder));
+}
+
+/*!
+ * \brief AIMainWidget::refreshMaterialCards  刷新当前页全部卡片
+ */
+void AIMainWidget::refreshMaterialCards()
+{
+    for (int i = m_nIndexOfPage * MAX_PER_LIST; i < (m_nIndexOfPage + 1) * MAX_PER_LIST; i++)
+    {
+        refreshMaterialCard(i);
+    }
+}
+
+/*!
+ * \brief AIMainWidget::setImgClass  设置物料分类（好料/坏料/再点取消）
+ */
+void AIMainWidget::setImgClass(int indexOfImg, int cls)
+{
+    int nTarget = (m_nStatOfImg[m_nLayer][indexOfImg] == cls) ? CLASS_NULL : cls;
+
+    m_nStatOfImg[m_nLayer][indexOfImg] = nTarget;
+
+    /* 复用原有命名与“同步到所有层”逻辑 */
+    updateImgName(indexOfImg, false);
+    refreshMaterialCard(indexOfImg);
+}
+
+/*!
+ * \brief AIMainWidget::onMatClassBtnSlt  好料/坏料按钮响应
+ * \param code 序号*2 + 分类（0 好料，1 坏料）
+ */
+void AIMainWidget::onMatClassBtnSlt(int code)
+{
+    int slot = code / 2;
+    int indexOfImg = m_nIndexOfPage * MAX_PER_LIST + slot;
+
+    if (slot < 0 || slot >= MAX_PER_LIST)
+    {
+        return;
+    }
+
+    /* 删除模式下点卡片等同于删除该图 */
+    if (m_bStatDelImg)
+    {
+        m_nIndexOfImg = indexOfImg;
+        myAIShare.m_nImgIndex = m_nIndexOfImg;
+        updateImgListStat();
+        deleteCurImg(m_nIndexOfImg);
+        return;
+    }
+
+    if (struCnfp.nIntelMode == MODE_NULL)
+    {
+        myMessageBox msgBox(MSG_QUES, myLan.ai_cal_open);
+        msgBox.exec();
+        return;
+    }
+
+    /* 未拍摄的图片不允许分类 */
+    if (!m_imgListBtn[slot]->isEnabled())
+    {
+        return;
+    }
+
+    setImgClass(indexOfImg, (code % 2 == 0) ? CLASS_GOOD : CLASS_BAD);
 }
 /*!
  * \brief AIMainWidget::updateBtnStatus
@@ -3106,6 +3328,9 @@ void AIMainWidget::updateImgListStat()
             m_imgListBtn[i % MAX_PER_LIST]->setRedColor(DEF);
         }
     }
+
+    /* v4：同步卡片选中态（青色描边） */
+    refreshMaterialCards();
 }
 
 /*!

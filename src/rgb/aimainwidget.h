@@ -10,6 +10,9 @@
 
 #include <QWidget>
 #include <QtGui>
+#include <QFrame>
+#include <QLabel>
+#include <QPushButton>
 #include <QtCore>
 #include <QStackedWidget>
 #include <QFormLayout>
@@ -142,6 +145,7 @@ public slots:
     void onLayerBtnPressedSltAdd();                 /*!<< 槽函数：层间或者前后视切换，LDS2补充按钮 */
     void onPlusChanNumPressedSlt();                 /*!<< 槽函数：通道数增加 */
     void onMinusChanNumPressedSlt();                /*!<< 槽函数：通道数减少 */
+    void onMatClassBtnSlt(int code);                /*!<< 槽函数：好料/坏料（序号*2+分类） */
 
     void onLayerBtnPressedSltMaize();               /*!<< 槽函数：层间或者前后视切换-玉米定制*/
     void onPlusChanNumPressedSltMaize();            /*!<< 槽函数：通道数增加-玉米定制*/
@@ -313,6 +317,20 @@ private:
     myPushButton* m_backBtn;                      /*!<< 按钮：返回主界面按钮 */
 
     QSignalMapper* m_imgListSMapper;               /*!<< 信号栈：图片列表信号栈 */
+    QSignalMapper* m_matClassSMapper;              /*!<< 信号栈：好料/坏料信号栈 */
+
+    QWidget* m_cardArea;                           /*!<< 控件：物料照片卡片区 */
+    QFrame* m_ctrlBar;                             /*!<< 控件：照片下方横向控制条 */
+    QFrame* m_cardFrame[MAX_PER_LIST];             /*!<< 控件：物料照片卡片 */
+    QLabel* m_cardIndexLab[MAX_PER_LIST];          /*!<< 标签：卡片序号 */
+    QLabel* m_sampleLab[MAX_PER_LIST];             /*!<< 标签：取样点数 */
+    QPushButton* m_goodBtn[MAX_PER_LIST];          /*!<< 按钮：好料 */
+    QPushButton* m_badBtn[MAX_PER_LIST];           /*!<< 按钮：坏料 */
+
+    void setImgClass(int indexOfImg, int cls);     /*!<< 设置物料分类（好料/坏料/取消） */
+    void refreshMaterialCard(int indexOfImg);      /*!<< 刷新单张物料卡片 */
+    void refreshMaterialCards();                   /*!<< 刷新当前页全部物料卡片 */
+    QString matPillStyle(bool bOn, bool bGood, bool bEnabled); /*!<< 好料/坏料按钮样式 */
 
     myPushButton* m_imgImportBtn;                /*!<< 按钮：图像导入按钮 */
     myPushButton* m_imgExportBtn;                /*!<< 按钮：图像导出按钮 */

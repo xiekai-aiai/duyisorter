@@ -6,6 +6,7 @@
  * \date        2026.11.21
  */
 #include "aipreviewwidget.h"
+#include <QFrame>
 
 /* 用于尺寸缩放时显示区域在原始区域中的索引号 */
 static quint8 oneToTwo[4] = {0,2,8,10};
@@ -35,6 +36,44 @@ static uchar disBuf[DISPLAY_WIDTH*DISPLAY_HEIGHT*3];     // 用于存储显示�
 /* 智能分析相关参数 */
 static AIUniversalParams uniParams;
 static AIAloneParams aloneParams[IMG_MAX_NUM];
+
+/* 预览控制条普通按钮样式（10号字）
+   注意：myPushButton::setRedColor() 内部会调用 setBasicStyle() 重设样式，
+   因此每次 updateBtnStatus() 之后都要重新套用
+   bActive=true 表示该功能已开启（仿真中 / 启用纯度中），用亮色实底区分 */
+static QString aiPrevSegStyleS(bool bActive = false)
+{
+    if (bActive) {
+        return QString("QPushButton{color:#03212C;font-size:12px;font-weight:bold;"
+                       "background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                       "stop:0 #9CF6FF,stop:1 #3FBBD4);"
+                       "border:1px solid rgba(198,250,255,230);border-radius:6px;}"
+                       "QPushButton:pressed{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                       "stop:0 #6FE2F2,stop:1 #2FA6BE);}"
+                       "QPushButton:disabled{color:#6A8EA1;"
+                       "border:1px solid rgba(79,209,232,60);background:rgba(10,28,44,180);}");
+    }
+
+    return QString("QPushButton{color:#F4FEFF;font-size:12px;"
+                   "background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                   "stop:0 rgba(38,120,150,190),stop:1 rgba(14,52,72,230));"
+                   "border:1px solid rgba(127,240,255,160);border-radius:6px;}"
+                   "QPushButton:pressed{background:rgba(20,70,96,230);}"
+                   "QPushButton:disabled{color:#6A8EA1;"
+                   "border:1px solid rgba(79,209,232,60);background:rgba(10,28,44,180);}");
+}
+
+/* 预览控制条模式按钮样式（红外：淡青底 + 高亮描边） */
+static QString aiPrevModeStyle()
+{
+    return QString("QPushButton{color:#CFFAFF;font-size:10px;"
+                   "background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                   "stop:0 rgba(127,240,255,46),stop:1 rgba(20,80,104,215));"
+                   "border:1px solid rgba(127,240,255,225);border-radius:6px;}"
+                   "QPushButton:pressed{background:rgba(127,240,255,64);}"
+                   "QPushButton:disabled{color:#6A8EA1;"
+                   "background:rgba(10,28,44,180);border:1px solid rgba(79,209,232,60);}");
+}
 
 AIPreviewWidget::AIPreviewWidget(QWidget *parent) :
     QWidget(parent)
@@ -85,7 +124,6 @@ void AIPreviewWidget::initAIUniParams()
 /* 生成智能分析预览页面 */
 void AIPreviewWidget::createAIPreviewPage()
 {
-    QVBoxLayout *upRightLay = new QVBoxLayout;
     QHBoxLayout *upLay = new QHBoxLayout;
     QHBoxLayout *midLay = new QHBoxLayout;
     QHBoxLayout *downLay = new QHBoxLayout;
@@ -96,85 +134,119 @@ void AIPreviewWidget::createAIPreviewPage()
     m_imgLabel->setFixedSize(DISPLAY_WIDTH, DISPLAY_HEIGHT);
     m_imgLabel->setScaledContents(true);
 
-    QGroupBox *zoomGroup = new QGroupBox;
-    zoomGroup->setMaximumHeight(BTN_HEIGHT*2);
-    QHBoxLayout *zoomHboxLayout = new QHBoxLayout(zoomGroup);
-    QSize btnSize = m_config->getBtnSize(SMALL_BTN_SIZE);
-    m_enlargeBtn = new myPushButton(myIcon.Edit_ZoomIn, btnSize);
-    m_reduceBtn = new myPushButton(myIcon.Edit_ZoomOut, btnSize);
-    zoomHboxLayout->addWidget(m_enlargeBtn);
-    zoomHboxLayout->addWidget(m_reduceBtn);
+    /* v2：图像区占满屏宽（1024×500），原右侧竖排面板改为图下横向控制条 */
+    upLay->setContentsMargins(0, 0, 0, 0);
+    upLay->setSpacing(0);
+    upLay->addWidget(m_imgLabel);
 
-    QGroupBox *basicGroup = new QGroupBox;
-    QGridLayout *basicLay = new QGridLayout(basicGroup);
-    btnSize = m_config->getBtnSize(DEFAULT_BTN_SIZE);
+    QString iconBtnStyle = "QPushButton{background:transparent;border:none;}"
+                           "QPushButton:pressed{background:rgba(127,240,255,26);border-radius:6px;}";
+    QString segBtnStyle = "QPushButton{color:#F4FEFF;font-size:12px;"
+                          "background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                          "stop:0 rgba(38,120,150,190),stop:1 rgba(14,52,72,230));"
+                          "border:1px solid rgba(127,240,255,160);border-radius:6px;}"
+                          "QPushButton:pressed{background:rgba(20,70,96,230);}"
+                          "QPushButton:disabled{color:#6A8EA1;"
+                          "border:1px solid rgba(79,209,232,60);background:rgba(10,28,44,180);}";
+
+    QString segBtnStyleS = aiPrevSegStyleS();
+
+    /* 红外：当前模式指示按钮，淡青底 + 高亮描边，与普通按钮区分 */
+    QString modeBtnStyle = aiPrevModeStyle();
+
+    QFrame *ctrlBar = new QFrame(this);
+    ctrlBar->setObjectName("aiPrevCtrlBar");
+    ctrlBar->setFixedHeight(56);
+    ctrlBar->setStyleSheet("QFrame#aiPrevCtrlBar{background:qlineargradient(x1:0,y1:0,x2:1,y2:1,"
+                           "stop:0 rgba(22,58,82,140),stop:1 rgba(9,26,40,190));"
+                           "border:1px solid rgba(79,209,232,56);border-radius:10px;}"
+                           "QFrame#aiPrevCtrlBar QLabel{font-size:13px;color:#DCEFF8;}"
+                           "QFrame#aiPrevCtrlBar QLineEdit{font-size:13px;}");
+
+    QHBoxLayout *ctrlLay = new QHBoxLayout(ctrlBar);
+    ctrlLay->setContentsMargins(12, 6, 12, 6);
+    ctrlLay->setSpacing(8);
+
+    /* 放大 / 缩小：放大镜（+ / -）图标，无背景 */
+    m_enlargeBtn = new myPushButton(QIcon(":/res/png2/svm/zoom_in_tech.png"), QSize(30, 30));
+    m_reduceBtn = new myPushButton(QIcon(":/res/png2/svm/zoom_out_tech.png"), QSize(30, 30));
+    m_enlargeBtn->setFixedSize(38, 38);
+    m_reduceBtn->setFixedSize(38, 38);
+    m_enlargeBtn->setStyleSheet(iconBtnStyle);
+    m_reduceBtn->setStyleSheet(iconBtnStyle);
+    ctrlLay->addWidget(m_enlargeBtn);
+    ctrlLay->addWidget(m_reduceBtn);
+
+    QFrame *barLine1 = new QFrame;
+    barLine1->setFixedSize(1, 34);
+    barLine1->setStyleSheet("background:rgba(79,209,232,60);border:none;");
+    ctrlLay->addWidget(barLine1);
+
+    /* 仿真 / 启用纯度 */
     m_simulateBtn = new myPushButton(myLan.ai_simulate, QIcon());
-    m_simulateBtn->setFixedSize(btnSize);
+    m_simulateBtn->setFixedSize(66, 38);
+    m_simulateBtn->setStyleSheet(segBtnStyleS);
     m_puritySimBtn = new myPushButton(myLan.ai_start_purity, QIcon());
-    m_puritySimBtn->setFixedSize(btnSize);
+    m_puritySimBtn->setFixedSize(88, 38);
+    m_puritySimBtn->setStyleSheet(segBtnStyleS);
+    ctrlLay->addWidget(m_simulateBtn);
+    ctrlLay->addWidget(m_puritySimBtn);
 
+    QFrame *barLine2 = new QFrame;
+    barLine2->setFixedSize(1, 34);
+    barLine2->setStyleSheet("background:rgba(79,209,232,60);border:none;");
+    ctrlLay->addWidget(barLine2);
+
+    /* 精度 / 行数 / 斑点 */
     AISensLabel = new myLabel(myLan.sensitivity);
-    AISensLabel->setFixedSize(70,BTN_HEIGHT);
+    AISensLabel->setFixedSize(42, 38);
     QString strAISens = QString("%1").arg(struCnfp.struGroupIdentify[0][0].struIntel[struGsh.curIntelArithNo].nSens);
     AISensLbe = new myLineEdit(strAISens);
-    AISensLbe->setFixedSize(70,BTN_HEIGHT);
+    AISensLbe->setFixedSize(66, 36);
 
     AIRowLabel = new myLabel(myLan.scale);
-    AIRowLabel->setFixedSize(50,BTN_HEIGHT);
+    AIRowLabel->setFixedSize(42, 38);
     QString strAIRow = QString("%1").arg(struCnfp.struGroupIdentify[0][0].struIntel[struGsh.curIntelArithNo].nRow);
     AIRowLbe = new myLineEdit(strAIRow);
-    AIRowLbe->setFixedSize(70,BTN_HEIGHT);
+    AIRowLbe->setFixedSize(66, 36);
+
     AIPercentLabel = new myLabel(myLan.purity);
-    AIPercentLabel->setFixedSize(50,BTN_HEIGHT);
+    AIPercentLabel->setFixedSize(42, 38);
     QString strAIPercent = QString("%1").arg(struCnfp.struGroupIdentify[0][0].struIntel[struGsh.curIntelArithNo].nPercent);
     AIPercentLbe = new myLineEdit(strAIPercent);
-    AIPercentLbe->setFixedSize(70,BTN_HEIGHT);
+    AIPercentLbe->setFixedSize(66, 36);
 
-    basicLay->addWidget(m_simulateBtn, 0, 0, 1, 2,Qt::AlignCenter);
-    basicLay->addWidget(m_puritySimBtn, 1, 0, 1, 2,Qt::AlignCenter);
-    basicLay->addWidget(AISensLabel,3,0,1,1);
-    basicLay->addWidget(AISensLbe, 3, 1, 1, 1);
-    basicLay->addWidget(AIRowLabel, 4, 0, 1, 1);
-    basicLay->addWidget(AIRowLbe, 4, 1, 1, 1);
-    basicLay->addWidget(AIPercentLabel, 5, 0, 1, 1);
-    basicLay->addWidget(AIPercentLbe, 5, 1, 1, 1);
-    basicLay->setContentsMargins(0, 5, 0, 0);
-    basicLay->setSpacing(5);
-    basicGroup->setMinimumHeight(4*btnSize.height()+40);
+    ctrlLay->addWidget(AISensLabel);
+    ctrlLay->addWidget(AISensLbe);
+    ctrlLay->addWidget(AIRowLabel);
+    ctrlLay->addWidget(AIRowLbe);
+    ctrlLay->addWidget(AIPercentLabel);
+    ctrlLay->addWidget(AIPercentLbe);
 
-    m_moreGroup = new QGroupBox;
-    QGridLayout *moreLay = new QGridLayout(m_moreGroup);
-    btnSize = m_config->getBtnSize(DEFAULT_BTN_SIZE);
+    QFrame *barLine3 = new QFrame;
+    barLine3->setFixedSize(1, 34);
+    barLine3->setStyleSheet("background:rgba(79,209,232,60);border:none;");
+    ctrlLay->addWidget(barLine3);
+
+    /* 红外 / 红 / 选暗 / 斑点 LCD */
     m_infModeBtn = new myPushButton(myLan.infra, QIcon());
-    m_infModeBtn->setFixedSize(btnSize);
+    m_infModeBtn->setFixedSize(56, 38);
+    m_infModeBtn->setStyleSheet(modeBtnStyle);
     m_samColorBtn = new myPushButton("", QIcon());
-    m_samColorBtn->setFixedSize(btnSize);
+    m_samColorBtn->setFixedSize(88, 38);
+    m_samColorBtn->setStyleSheet(segBtnStyle);
     m_samModeBtn = new myPushButton("", QIcon());
-    m_samModeBtn->setFixedSize(btnSize);
-    m_samSensLcd = new myLCDNumber;
-    m_samSensLcd->setDigitCount(3);
-    m_samSensLcd->setFixedHeight(btnSize.height());
+    m_samModeBtn->setFixedSize(58, 38);
+    m_samModeBtn->setStyleSheet(segBtnStyle);
+    m_samSensLcd = new myLineEdit("0");
+    m_samSensLcd->setFixedSize(64, 34);
+    m_samSensLcd->setAlignment(Qt::AlignCenter);
 
-    moreLay->addWidget(m_infModeBtn, 0, 0,1,1);
-    moreLay->addWidget(m_samColorBtn, 1, 0,1,1);
-    moreLay->addWidget(m_samModeBtn, 2, 0,1,1);
-    moreLay->addWidget(m_samSensLcd,3,0,1,1);
-    moreLay->setContentsMargins(0, 5, 0, 0);
-
-    upRightLay->addWidget(zoomGroup);
-    upRightLay->addWidget(basicGroup);
-    upRightLay->addWidget(m_moreGroup);
-
-    if(LCD_WIDTH == 640)
-        upRightLay->setContentsMargins(0, 0, 0, 0);
-    else if(LCD_WIDTH == 1024)
-        upRightLay->setContentsMargins(10, 10, 10, 10);
-    upLay->addWidget(m_imgLabel);
-    if(LCD_WIDTH == 1024)
-        upLay->addSpacing(25);
-    upLay->addLayout(upRightLay);
-    if(LCD_WIDTH == 640)
-        upLay->setContentsMargins(0, 0, 0, 0);
+    ctrlLay->addWidget(m_infModeBtn);
+    ctrlLay->addWidget(m_samColorBtn);
+    ctrlLay->addWidget(m_samModeBtn);
+    ctrlLay->addWidget(m_samSensLcd);
+    ctrlLay->addStretch();
 
     /* 图片预览页面中间部分控件的布局 */
     m_matStatusLabel = new myLabel;
@@ -182,44 +254,46 @@ void AIPreviewWidget::createAIPreviewPage()
     if(LCD_WIDTH == 640)
         m_matStatusLabel->setMinimumSize(200, 18);
     else
-        m_matStatusLabel->setFixedSize(400, 30);
+        m_matStatusLabel->setFixedSize(400, 22);
     m_pixelColorLabel = new myLabel;
     m_pixelColorLabel->setMinimumWidth(400);
     m_pixelColorLabel->setAlignment(Qt::AlignLeft);
+    /* 物料信息文字缩小，移到图片上方 */
+    m_matStatusLabel->setStyleSheet("QLabel{font-size:13px;}");
+    m_pixelColorLabel->setStyleSheet("QLabel{font-size:13px;}");
+
     midLay->addWidget(m_matStatusLabel);
     midLay->addWidget(m_pixelColorLabel);
+    midLay->setContentsMargins(14, 4, 14, 2);
 
     /* 图片预览页面下半部分控件的布局 */
-    int height = btnSize.height();
+    int height = 42;
     m_relastBtn = new myPushButton(myLan.ai_reselect_last, QIcon());
-    m_relastBtn->setFixedHeight(height);
+    m_relastBtn->setFixedSize(200, height);
     m_optSamBtn = new myPushButton(myLan.ai_optimize_sample, QIcon());
-    m_optSamBtn->setFixedHeight(height);
+    m_optSamBtn->setFixedSize(200, height);
     m_fgMaskBtn = new myPushButton(tr("前景显示"), QIcon());
-    m_fgMaskBtn->setFixedHeight(height);
+    m_fgMaskBtn->setFixedSize(200, height);
     m_backBtn = new myPushButton(myLan.back, QIcon());
-    m_backBtn->setFixedHeight(height);
+    m_backBtn->setFixedSize(180, height);
     downLay->addWidget(m_relastBtn);
     downLay->addWidget(m_optSamBtn);
     downLay->addWidget(m_fgMaskBtn);
+    downLay->addStretch();
     downLay->addWidget(m_backBtn);
-    if(LCD_WIDTH == 640)
-        downLay->setSpacing(30);
-    else if(LCD_WIDTH == 1024)
-        downLay->setSpacing(60);
+    downLay->setContentsMargins(14, 1, 14, 0);
 
     /* 图片预览页面的整体布局 */
-    mainLay->addLayout(upLay);
-    if(LCD_WIDTH == 1024)
-        mainLay->addSpacing(10);
+    QHBoxLayout *barRow = new QHBoxLayout;
+    barRow->setContentsMargins(14, 6, 14, 0);
+    barRow->addWidget(ctrlBar);
+
+    mainLay->setContentsMargins(0, 0, 0, 4);
+    mainLay->setSpacing(5);
     mainLay->addLayout(midLay);
-    if(LCD_WIDTH == 1024)
-        mainLay->addSpacing(10);
+    mainLay->addLayout(upLay);
+    mainLay->addLayout(barRow);
     mainLay->addLayout(downLay);
-    if(LCD_WIDTH == 640)
-        mainLay->setContentsMargins(0, 0, 10, 10);
-    else if(LCD_WIDTH == 1024)
-        mainLay->addSpacing(10);
     createMoveBtns();
 
     /* 连接预览页面中的信号与槽 */
@@ -261,31 +335,47 @@ void AIPreviewWidget::createMoveBtns()
         m_nDistanceY = 17;
         break;
     case 1024:
-        m_nDistanceX = 9;
-        m_nDistanceY = 48;
+        m_nDistanceX = 0;
+        m_nDistanceY = 33;      /* 图片上方为物料信息行(22) + 边距与间距(11) */
         break;
     default:
         break;
     }
 
     QSize btnSize = m_config->getBtnSize(SMALL_BTN_SIZE);
+    int nInset = (LCD_WIDTH == 1024) ? 10 : 0;   /* 方向键内缩，避免贴边 */
     int upX = m_nDistanceX+(DISPLAY_WIDTH-btnSize.width())/2;
-    int upY = m_nDistanceY;
+    int upY = m_nDistanceY+nInset;
     int downX = upX;
-    int downY = m_nDistanceY+DISPLAY_HEIGHT-btnSize.height();
-    int leftX = m_nDistanceX;
+    int downY = m_nDistanceY+DISPLAY_HEIGHT-btnSize.height()-nInset;
+    int leftX = m_nDistanceX+nInset;
     int leftY = m_nDistanceY+(DISPLAY_HEIGHT-btnSize.height())/2;
-    int rightX = m_nDistanceX+DISPLAY_WIDTH-btnSize.width();
+    int rightX = m_nDistanceX+DISPLAY_WIDTH-btnSize.width()-nInset;
     int rightY = leftY;
 
-    m_upBtn = new myPushButton("", myIcon.Arrow_Up, this);
+    QString navStyle = "QPushButton{background:rgba(6,20,30,120);"
+                       "border:1px solid rgba(79,209,232,110);border-radius:6px;}"
+                       "QPushButton:pressed{background:rgba(127,240,255,45);}"
+                       "QPushButton:disabled{background:rgba(6,20,30,70);"
+                       "border:1px solid rgba(79,209,232,40);}";
+
+    m_upBtn = new myPushButton("", QIcon(":/res/png2/svm/arrow_up_tech.png"), this);
     m_upBtn->setGeometry(QRect(QPoint(upX, upY), btnSize));
-    m_downBtn = new myPushButton("", myIcon.Arrow_Down, this);
+    m_downBtn = new myPushButton("", QIcon(":/res/png2/svm/arrow_down_tech.png"), this);
     m_downBtn->setGeometry(QRect(QPoint(downX, downY), btnSize));
-    m_leftBtn = new myPushButton("", myIcon.Arrow_Left, this);
+    m_leftBtn = new myPushButton("", QIcon(":/res/png2/svm/arrow_left_tech.png"), this);
     m_leftBtn->setGeometry(QRect(QPoint(leftX, leftY), btnSize));
-    m_rightBtn = new myPushButton("", myIcon.Arrow_Right, this);
+    m_rightBtn = new myPushButton("", QIcon(":/res/png2/svm/arrow_right_tech.png"), this);
     m_rightBtn->setGeometry(QRect(QPoint(rightX, rightY), btnSize));
+
+    m_upBtn->setIconSize(QSize(26, 26));
+    m_downBtn->setIconSize(QSize(26, 26));
+    m_leftBtn->setIconSize(QSize(26, 26));
+    m_rightBtn->setIconSize(QSize(26, 26));
+    m_upBtn->setStyleSheet(navStyle);
+    m_downBtn->setStyleSheet(navStyle);
+    m_leftBtn->setStyleSheet(navStyle);
+    m_rightBtn->setStyleSheet(navStyle);
 }
 
 /* 根据图片索引获取图片数据 */
@@ -369,7 +459,7 @@ void AIPreviewWidget::refreshSamDisplay()
     else
         m_samModeBtn->setText(myLan.light);
 
-    m_samSensLcd->display(struGsh.nIntelSampSens[m_nImgIndex]);
+    m_samSensLcd->setText(QString("%1").arg(struGsh.nIntelSampSens[m_nImgIndex]));
 }
 
 /* 刷新智能按钮的状态 */
@@ -430,7 +520,7 @@ void AIPreviewWidget::refreshBtnStatus()
         m_enlargeBtn->setEnabled(true);
         m_reduceBtn->setEnabled(true);
     }
-    else if(uniParams.nScale == MAX_SCALE){    //设置图片显示的最大尺寸为8
+    else if(uniParams.nScale == MAX_SCALE){    //设置图片显示的最大尺寸为4
         m_enlargeBtn->setEnabled(false);
         m_reduceBtn->setEnabled(true);
     }
@@ -461,7 +551,13 @@ void AIPreviewWidget::refreshBtnStatus()
         m_downBtn->setEnabled(false);
     }
 
-    if(uniParams.nScale==1 && DISPLAY_HEIGHT>=IMAGE_HEIGHT){
+    /* 显示窗口已覆盖整幅图时，对应方向不可平移 */
+    if(DISPLAY_WIDTH/uniParams.nScale >= IMAGE_WIDTH){
+        m_leftBtn->setEnabled(false);
+        m_rightBtn->setEnabled(false);
+    }
+
+    if(DISPLAY_HEIGHT/uniParams.nScale >= IMAGE_HEIGHT){
         m_upBtn->setEnabled(false);
         m_downBtn->setEnabled(false);
     }
@@ -488,6 +584,11 @@ void AIPreviewWidget::refreshBtnStatus()
         m_puritySimBtn->setRedColor(GREEN);
     else
         m_puritySimBtn->setRedColor(DEF);
+
+    /* setRedColor() 内部会重设按钮样式，这里按状态重新套用科技风外观 */
+    m_simulateBtn->setStyleSheet(aiPrevSegStyleS(m_bIsSimulate));
+    m_puritySimBtn->setStyleSheet(aiPrevSegStyleS(m_bIsPurSim));
+    m_infModeBtn->setStyleSheet(aiPrevModeStyle());
 }
 
 /* 根据当前状态刷新物料状态的显示 */
@@ -1878,12 +1979,12 @@ void AIPreviewWidget::onSamModeBtnClicked()
 /* 响应图片预览页面中的取样灵敏度按钮 */
 void AIPreviewWidget::onSamSensLcdPressed()
 {
-    int tmp = m_samSensLcd->value();
+    int tmp = m_samSensLcd->text().toInt();
     myInputPanel inputDlg(intType, 0, 255, tmp);
     int ret = inputDlg.exec();
     if (ret == QDialog::Accepted) {
-        m_samSensLcd->display(inputDlg.getValue());
-        struGsh.nIntelSampSens[m_nImgIndex] = m_samSensLcd->value();
+        m_samSensLcd->setText(QString("%1").arg(inputDlg.getValue()));
+        struGsh.nIntelSampSens[m_nImgIndex] = m_samSensLcd->text().toInt();
     }
 
     resetDisplayColor();

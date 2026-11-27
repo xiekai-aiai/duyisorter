@@ -9,6 +9,7 @@
 #include <QLabel>
 #include <QProgressBar>
 #include <QPushButton>
+#include <QShowEvent>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QFrame>
@@ -253,6 +254,88 @@ private:
 };
 
 
+/* 中英文界面文案：简体/繁体中文用中文，其他语言用英文 */
+static QString aiDevText(const char* zh, const char* en)
+{
+    return ((struCnfg.nLang == LANG_CHS) || (struCnfg.nLang == LANG_CHT))
+        ? QString::fromUtf8(zh) : QString::fromUtf8(en);
+}
+
+/* 页头在线状态胶囊：全部在线为绿色，否则橙色 */
+static QString chipStyle(bool allOnline)
+{
+    if (allOnline)
+    {
+        return QStringLiteral(
+            "QLabel { font-size:12px; color:#8BF3D6; border:1px solid rgba(139,243,214,115);"
+            " background:rgba(139,243,214,26); border-radius:14px; padding:4px 12px; }");
+    }
+
+    return QStringLiteral(
+        "QLabel { font-size:12px; color:#FFC46B; border:1px solid rgba(255,196,107,102);"
+        " background:rgba(255,196,107,26); border-radius:14px; padding:4px 12px; }");
+}
+
+/*!
+ * \brief 构建单页布局：页头 + 图像采集卡片 + AI 板卡磁盘空间卡片 + 底部按钮
+ */
+void AiDeviceWidget::createPage()
+{
+    QVBoxLayout* root = new QVBoxLayout(this);
+    root->setContentsMargins(20, 4, 20, 14);
+    root->setSpacing(12);
+
+    /* ---------- 页头 ---------- */
+    QHBoxLayout* headLay = new QHBoxLayout;
+    headLay->setContentsMargins(4, 0, 4, 0);
+    headLay->setSpacing(12);
+
+    QLabel* titleLab = new QLabel(aiDevText("深度学习设备", "DEEP LEARNING DEVICE"), this);
+    titleLab->setStyleSheet("font-size:22px; font-weight:600; color:#EAFBFF;"
+                            " letter-spacing:1px; background:transparent;");
+
+    m_onlineLab = new QLabel(aiDevText("AI 板卡在线 -- / --", "AI BOARD ONLINE -- / --"), this);
+    m_onlineLab->setFixedHeight(28);
+    m_onlineLab->setStyleSheet(chipStyle(true));
+
+    headLay->addWidget(titleLab);
+    headLay->addStretch();
+    headLay->addWidget(m_onlineLab, 0, Qt::AlignVCenter);
+    root->addLayout(headLay);
+
+    /* ---------- 图像采集卡片 ---------- */
+    m_acqCard = new AiImageAcquisitionWidget(this);
+    m_acqCard->setFixedHeight(96);
+    root->addWidget(m_acqCard);
+
+    /* ---------- AI 板卡磁盘空间卡片（表格，可翻页） ---------- */
+    m_diskCard = new AiDiskInfoWidget(this);
+    root->addWidget(m_diskCard, 1);
+
+    /* ---------- 底部按钮：应用 / 图像下载 / 返回 ---------- */
+    applyBtn = new myPushButton(myLan.apply, QIcon(""), true, true, this);
+    applyBtn->setFont(g_Config::getInstance()->getFont(DEFAULT_FONT_SIZE));
+    applyBtn->setFixedSize(178, 46);
+
+    downBtn = new myPushButton(myLan.download_image, QIcon(""), true, true, this);
+    downBtn->setFont(g_Config::getInstance()->getFont(DEFAULT_FONT_SIZE));
+    downBtn->setFixedSize(222, 46);
+
+    backBtn = new myPushButton(myLan.back, QIcon(""), true, true, this);
+    backBtn->setFont(g_Config::getInstance()->getFont(DEFAULT_FONT_SIZE));
+    backBtn->setFixedSize(178, 46);
+
+    QHBoxLayout* btnLay = new QHBoxLayout;
+    btnLay->setContentsMargins(0, 0, 0, 0);
+    btnLay->setSpacing(0);
+    btnLay->addWidget(applyBtn);
+    btnLay->addStretch();
+    btnLay->addWidget(downBtn);
+    btnLay->addStretch();
+    btnLay->addWidget(backBtn);
+    root->addLayout(btnLay);
+}
+
 AiDeviceWidget::AiDeviceWidget(QWidget* parent) : QWidget(parent)
 {
     // 标题栏默认不显示
@@ -269,105 +352,14 @@ AiDeviceWidget::AiDeviceWidget(QWidget* parent) : QWidget(parent)
     this->setPalette(palette);
 
 
-    // 左侧ListWidet控件
-    listWidget = new myListWidget();
-    listWidget->setViewMode(QListView::ListMode);
-    listWidget->setMovement(QListView::Static);
-    listWidget->setFixedWidth(BTN_WIDTH);
-    listWidget->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    listWidget->setUniformItemSizes(true);   // 所有行高度一致
-    listWidget->setSpacing(10);
-    /* 与算法设置页左侧列表统一的线框卡片风 */
-    listWidget->setStyleSheet(
-        "QListWidget {"
-        "  background: transparent;"
-        "  border: none;"
-        "  border-image: url(:/res/png2/sidelist/list_panel.png) 12 12 12 12 stretch stretch;"
-        "  padding: 10px 10px;"
-        "  outline: none;"
-        "}"
-        "QListWidget::item {"
-        "  background-color: rgba(13, 34, 50, 0.55);"
-        "  border: 1px solid #2A5B6E;"
-        "  border-radius: 8px;"
-        "  color: #DCEEF5;"
-        "  font-size: 12px;"
-        "  padding: 0px 10px;"
-        "}"
-        "QListWidget::item:hover {"
-        "  background-color: rgba(24, 54, 74, 0.72);"
-        "  border: 1px solid #3FA9BF;"
-        "  color: #FFFFFF;"
-        "}"
-        "QListWidget::item:selected {"
-        "  background-color: rgba(20, 58, 76, 0.75);"
-        "  border: 1px solid #45D2E4;"
-        "  color: #FFFFFF;"
-        "}"
-        "QScrollBar:vertical { width: 6px; background: transparent; margin: 6px 0; }"
-        "QScrollBar::handle:vertical { background: #2A6076; border-radius: 3px; min-height: 40px; }"
-        "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }");
-    listWidget->setFixedSize(LCD_WIDTH / 5, LCD_HEIGHT - 200);
+    /* 单页结构：页头 + 图像采集卡片 + AI 板卡磁盘空间卡片 + 底部按钮 */
+    createPage();
 
-
-    // 右侧StackedWidet控件
-    stackedWidget = new QStackedWidget(this);
-    stackedWidget->setFixedSize(700, LCD_HEIGHT - 150);
-
-    // 第一个widget是默认参数Widget,即图像采集配置页面
-    AiImageAcquisitionWidget* imgAcqWidget = new AiImageAcquisitionWidget();
-    stackedWidget->addWidget(imgAcqWidget);
-
-    QFont listItemFont = font();
-    listItemFont.setPixelSize(12);
-
-    myListWidgetItem* item1 = new myListWidgetItem(QString(""), QIcon(), QSize());
-    item1->setText(myLan.default_params);
-    item1->setSizeHint(QSize(170, 56));
-    item1->setFont(listItemFont);
-    listWidget->addItem(item1);
-
-    // 第二个widget是磁盘信息Widget
-    AiDiskInfoWidget* diskWidget = new AiDiskInfoWidget();
-    stackedWidget->addWidget(diskWidget);
-
-    myListWidgetItem* item2 = new myListWidgetItem(QString(""), QIcon(), QSize());
-    item2->setText(myLan.disk_space);
-    item2->setSizeHint(QSize(170, 56));
-    item2->setFont(listItemFont);
-    listWidget->addItem(item2);
-
-    // 应用按钮
-    applyBtn = new myPushButton(myLan.apply, QIcon(""), true, true, this);
-    applyBtn->setFont(g_Config::getInstance()->getFont(DEFAULT_FONT_SIZE));
-    applyBtn->setIconSize(QSize(ICON_WID, ICON_WID));
-    applyBtn->setFixedSize(BTN_WIDTH + 30, BTN_HEIGHT);
-
-    // 图像下载按钮
-    downBtn = new myPushButton(myLan.download_image, QIcon(""), true, true, this);
-    downBtn->setFont(g_Config::getInstance()->getFont(DEFAULT_FONT_SIZE));
-    downBtn->setIconSize(QSize(ICON_WID, ICON_WID));
-    downBtn->setFixedSize(BTN_WIDTH + 70, BTN_HEIGHT);
-
-    // 返回按钮
-    backBtn = new myPushButton(myLan.back, QIcon(""), true, true, this);
-    backBtn->setFont(g_Config::getInstance()->getFont(DEFAULT_FONT_SIZE));
-    backBtn->setIconSize(QSize(ICON_WID, ICON_WID));
-    backBtn->setFixedSize(BTN_WIDTH + 30, BTN_HEIGHT);
-
-
-    // 主布局
-    QGridLayout* mainGridLayout = new QGridLayout(this);
-    mainGridLayout->setContentsMargins(20, 0, 20, 20);
-    mainGridLayout->setHorizontalSpacing(20);
-    mainGridLayout->setRowMinimumHeight(0, LCD_TITLE_HEIGHT - 10);
-    mainGridLayout->setVerticalSpacing(0);
-
-    mainGridLayout->addWidget(listWidget, 0, 0, 1, 1, Qt::AlignCenter);
-    mainGridLayout->addWidget(stackedWidget, 0, 1, 1, 4, Qt::AlignCenter);
-    mainGridLayout->addWidget(applyBtn, 1, 0, 1, 1, Qt::AlignCenter);
-    mainGridLayout->addWidget(downBtn, 1, 2, 1, 1, Qt::AlignCenter);
-    mainGridLayout->addWidget(backBtn, 1, 4, 1, 1, Qt::AlignCenter);
+    /* 图像采集配置读本地配置，不需要等待网络 */
+    if (m_acqCard)
+    {
+        m_acqCard->onRefresh();
+    }
 
     // note: 图像采集下载，目前只下载通道1的前后视
     for (int idx = 0; idx < AI_SFTP_DEV_NUM; idx++)
@@ -406,16 +398,12 @@ AiDeviceWidget::AiDeviceWidget(QWidget* parent) : QWidget(parent)
     progressDlg = new ImageDownloadDialog(this);
     progressDlg->hide();
 
-    LOG_INFO_STM("list size:" << listWidget->count() << ",statcked:" << stackedWidget->count());
+    LOG_INFO_STM("ai device page created");
 
-    connect(listWidget, SIGNAL(currentRowChanged(int)), this, SLOT(onListWidgetRowChangedSlt(int)));
     connect(applyBtn, SIGNAL(pressed()), this, SLOT(onApplyBtnPressed()));
     connect(downBtn, SIGNAL(pressed()), this, SLOT(onDownBtnPressed()));
     connect(backBtn, SIGNAL(pressed()), this, SLOT(onBackBtnPressed()));
-
-    // 默认显示第一个空间
-    stackedWidget->setCurrentIndex(0);
-    listWidget->setCurrentRow(0);
+    connect(m_diskCard, SIGNAL(diskInfoChanged(int, int)), this, SLOT(onDiskInfoChanged(int, int)));
 }
 
 
@@ -446,80 +434,50 @@ void AiDeviceWidget::destroySftp()
     sftpWorkers.clear();
 }
 
-void AiDeviceWidget::onListWidgetRowChangedSlt(int idx)
+void AiDeviceWidget::onRefresh()
 {
-    stackedWidget->setCurrentIndex(idx);
-
-    /* 选中/切页立即生效；页面数据刷新推迟到下一次事件循环，
-       避免磁盘查询(同步 UDP 等待)阻塞在点击事件中，导致选中态不刷新、看起来需要点两次 */
-    QWidget* page = stackedWidget->currentWidget();
-    switch (idx)
+    if (m_acqCard)
     {
-    case 0:
-    {
-        // 对应图像下载配置页面
-        auto* acqWidget = dynamic_cast<AiImageAcquisitionWidget*>(page);
-        if (!acqWidget)
-        {
-            LOG_ERROR_STM("idx:" << idx << " not AiImageAcquisitionWidget!");
-            return;
-        }
-        QTimer::singleShot(0, acqWidget, [acqWidget]() { acqWidget->onRefresh(); });
+        m_acqCard->onRefresh();
     }
 
-    break;
-    case 1:
+    if (m_diskCard)
     {
-        // 对应磁盘信息页面
-        auto* diskWidget = dynamic_cast<AiDiskInfoWidget*>(page);
-        if (!diskWidget)
-        {
-            LOG_ERROR_STM("idx:" << idx << " not AiDiskInfoWidget!");
-            return;
-        }
-        QTimer::singleShot(0, diskWidget, [diskWidget]() { diskWidget->onRefresh(); });
+        m_diskCard->onRefresh();
     }
-    break;
-    default:
-        LOG_ERROR_STM("unknown list idx:" << idx);
-        break;
+}
+
+void AiDeviceWidget::showEvent(QShowEvent* event)
+{
+    QWidget::showEvent(event);
+
+    /* 磁盘空间需逐台同步查询，等页面先绘制一帧再刷新，避免切页时白屏 */
+    QTimer::singleShot(120, this, [this]() { onRefresh(); });
+}
+
+void AiDeviceWidget::onDiskInfoChanged(int online, int total)
+{
+    if (m_onlineLab == nullptr)
+    {
+        return;
     }
+
+    m_onlineLab->setText(aiDevText("AI 板卡在线 %1 / %2", "AI BOARD ONLINE %1 / %2")
+        .arg(online).arg(total));
+    m_onlineLab->setStyleSheet(chipStyle(total > 0 && online == total));
 }
 
 void AiDeviceWidget::onApplyBtnPressed()
 {
-    int idx = listWidget->currentIndex().row();
+    /* 图像采集配置落库，同时刷新一次磁盘空间 */
+    if (m_acqCard)
+    {
+        m_acqCard->onSave();
+    }
 
-    switch (idx)
+    if (m_diskCard)
     {
-    case 0:
-    {
-        // 对应图像下载配置页面
-        auto* page = stackedWidget->currentWidget();
-        auto* acqWidget = dynamic_cast<AiImageAcquisitionWidget*>(page);
-        if (!acqWidget)
-        {
-            LOG_ERROR_STM("idx:" << idx << " not AiImageAcquisitionWidget!");
-            return;
-        }
-        acqWidget->onSave();
-    }
-    break;
-    case 1:
-    {
-        // 对应磁盘信息页面
-        auto* page = stackedWidget->currentWidget();
-        auto* diskWidget = dynamic_cast<AiDiskInfoWidget*>(page);
-        if (!diskWidget)
-        {
-            LOG_ERROR_STM("idx:" << idx << " not AiDiskInfoWidget!");
-            return;
-        }
-        diskWidget->onSave();
-    }
-    break;
-    default:
-        LOG_ERROR_STM("unknown list idx:" << idx);
+        m_diskCard->onRefresh();
     }
 }
 

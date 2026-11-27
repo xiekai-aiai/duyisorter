@@ -7,6 +7,7 @@
  * \date        2026.11.21
  */
 #include "setwipe.h"
+#include <QFontMetrics>
 
 /****************************************************************************
 **
@@ -67,11 +68,18 @@ WipeBrushWidget::WipeBrushWidget(QWidget *parent) :
     wipeBrushDelayLbe->hide();
     enableWipeBrushBtn = new myCustomCheckBox(myLan.wipe_enable, bFlagWipeEnable);
     enableWipeBrushBtn->hide();
-    manualWipeBrushBtn = new myPushButton(myLan.wipe_manual,QIcon(":/res/png/Sorter_WipeManual_New.png"));
-    manualWipeBrushBtn->setFixedSize(BTN_WIDTH+40, BTN_HEIGHT);
-    /* 图标贴左对齐撑满高度，去掉内边距白边 */
+    manualWipeBrushBtn = new myPushButton(myLan.wipe_manual,QIcon(":/res/png2/new_icon/Action_clean.png"));
+    //! 字号缩小一档，宽度按"图标 + 文字"精确计算，恰好放下不留多余空白
+    manualWipeBrushBtn->setButtonFont(g_Config::getInstance()->getFont(FONT_SIZE_16));
+    {
+        const int wipeIconW = BTN_HEIGHT - 4;   // 与 setIconSize 一致
+        const int wipeTextW = QFontMetrics(manualWipeBrushBtn->font())
+                .horizontalAdvance(manualWipeBrushBtn->text());
+        manualWipeBrushBtn->setFixedSize(wipeIconW + wipeTextW + 34, BTN_HEIGHT);
+    }
+    /* 去掉内边距白边，图标与文字整体居中 */
     manualWipeBrushBtn->setStyleSheet(manualWipeBrushBtn->styleSheet()
-                                      + "QPushButton { padding: 0px; text-align: left; }");
+                                      + "QPushButton { padding: 0px; text-align: center; }");
     manualWipeBrushBtn->setIconSize(QSize(BTN_HEIGHT - 4, BTN_HEIGHT - 4));
 
     // 页面布局

@@ -6,8 +6,18 @@
  * \date        2026.11.21
  */
 #include "mymessagebox.h"
+#include "globalparams.h"
 #include <QFrame>
 #include <QLabel>
+
+/*!
+ * \brief 消息框标题：统一走 tr()，由 i18n/*.ts 提供各语言译文
+ * 中文环境无译文时自动回退到源串"系统提示"
+ */
+static QString msgBoxTitle()
+{
+    return myMessageBox::tr("系统提示");
+}
 
 myMessageBox::myMessageBox(int style, QString text,QWidget *parent) :
     QDialog(parent)
@@ -37,7 +47,7 @@ myMessageBox::myMessageBox(int style, QString text,QWidget *parent) :
     textFont.setPixelSize(20);
 
     /* 标题栏 */
-    QLabel *titleLabel = new QLabel(tr("系统提示"), this);
+    QLabel *titleLabel = new QLabel(msgBoxTitle(), this);
     titleLabel->setGeometry(QRect(24, 9, 260, 28));
     titleLabel->setFont(titleFont);
     titleLabel->setStyleSheet("color: #CFEFF5; background: transparent;");
@@ -165,7 +175,7 @@ myInfoWidget::myInfoWidget(QWidget *parent) :
     QFont msgFont = config->getFont();
     msgFont.setPixelSize(20);
 
-    QLabel *titleLabel = new QLabel(tr("系统提示"), widget);
+    QLabel *titleLabel = new QLabel(msgBoxTitle(), widget);
     titleLabel->setGeometry(QRect(24, 9, 260, 28));
     titleLabel->setFont(titleFont);
     titleLabel->setStyleSheet("color: #CFEFF5; background: transparent;");
@@ -299,7 +309,7 @@ myAIInfoWidget::myAIInfoWidget(QWidget *parent) :
     QFont msgFont = config->getFont();
     msgFont.setPixelSize(20);
 
-    QLabel *titleLabel = new QLabel(tr("系统提示"), widget);
+    QLabel *titleLabel = new QLabel(msgBoxTitle(), widget);
     titleLabel->setGeometry(QRect(24, 9, 260, 28));
     titleLabel->setFont(titleFont);
     titleLabel->setStyleSheet("color: #CFEFF5; background: transparent;");

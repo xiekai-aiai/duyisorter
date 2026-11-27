@@ -818,8 +818,27 @@ void PageAi::resetIntelParams()
 void PageAi::createPage()
 {
 
-    /* tab */
+    /* tab：套用与 1st Front/1st Rear 单选按钮组（MyButtonGroup）一致的外观 */
     tabBar = new MyTabBar();
+    tabBar->setExpanding(false);
+    tabBar->setDrawBase(false);   //! 去掉 QTabBar 底部绘制的基线（1st Rear 下方白线）
+    tabBar->setStyleSheet(
+        "QTabBar { background: transparent; }"
+        "QTabBar::tab {"
+        "  min-height: 30px; min-width: 120px;"
+        "  margin-right: 12px;"
+        "  border-width: 8px 10px 8px 10px; border-style: solid; border-color: transparent;"
+        "  border-image: url(:/res/png2/radio/radio_row.png) 8 10 8 10 stretch stretch;"
+        "  color: #9FD0E0; font-size: 18px; padding: 0px;"
+        "}"
+        "QTabBar::tab:selected {"
+        "  border-image: url(:/res/png2/radio/radio_row_checked.png) 8 10 8 10 stretch stretch;"
+        "  color: #FFFFFF;"
+        "}"
+        "QTabBar::tab:hover {"
+        "  border-image: url(:/res/png2/radio/radio_row_hover.png) 8 10 8 10 stretch stretch;"
+        "  color: #FFFFFF;"
+        "}");
     modelListWidget = new myListWidget(QSize(ICON_WID, ICON_HEI), this);
     modelListWidget->setFixedWidth(800);
     modelListWidget->setFixedHeight(440);
@@ -827,7 +846,7 @@ void PageAi::createPage()
     modelListWidget->setFrameStyle(QFrame::Panel);
 
     QHBoxLayout* upLayout = new QHBoxLayout;
-    upLayout->addWidget(tabBar);
+    upLayout->addWidget(tabBar, 0, Qt::AlignCenter);
 
     QHBoxLayout* downLayout = new QHBoxLayout;
     downLayout->addWidget(modelListWidget);

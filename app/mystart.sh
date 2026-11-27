@@ -9,6 +9,15 @@
 
 source  /opt/app/env.sh
 
+# ====================== 权限前缀 ======================
+# 2026-11-25: 系统与程序均以 root 启动，root 下无需 sudo；
+# 保留普通用户启动时的 sudo 兼容
+if [ "$(id -u)" -eq 0 ]; then
+    SUDO=""
+else
+    SUDO=$(command -v sudo 2>/dev/null)
+fi
+
 # ====================== 文件锁防并发 ======================
 # 多个启动源（autostart / session-setup / .xprofile ...）可能同时触发
 # mystart.sh，没有锁会导致多个 DuySorter 进程并发启动，窗口装饰叠加
@@ -84,18 +93,24 @@ if lsmod | grep -q tun; then
 	echo "tun模块已加载"
 else
 	if [ -s /opt/app/lib/tun.ko ] ; then
-        	sudo insmod /opt/app/lib/tun.ko
+        	${SUDO} insmod /opt/app/lib/tun.ko
 	fi
 	echo "tun.ko加载成功"
 fi
 
-# 拉起 WiFi 网卡
-if ip link show wlan0 &>/dev/null; then
-	sudo ifconfig wlan0 up 2>/dev/null
-	echo "wlan0 已拉起"
-else
-	echo "wlan0 不存在，跳过"
-fi
+# 拉起无线网卡（xinxin 板卡为 p2p0，yangchuang 板卡为 wlan0）
+# 同一 WiFi 芯片可能同时枚举出 wlan0/p2p0，仅凭名称或是否已获取 IP 无法可靠区分，
+# 这里对所有存在的无线接口统一 up（ifconfig up 不会影响已关联的连接）
+for n in p2p0 wlan0 mlan0; do
+	if ip link show "$n" &>/dev/null; then
+		${SUDO} ifconfig "$n" up 2>/dev/null
+		if ip -4 addr show "$n" 2>/dev/null | grep -q 'inet '; then
+			echo "$n 已拉起（已获取 IP）"
+		else
+			echo "$n 已拉起"
+		fi
+	fi
+done
 
 
 
@@ -108,8 +123,9 @@ fi
 #echo "mount U盘结束"
 
 # 检查 U 盘是否已挂载
-sudo mount /dev/sda1 /udisk
-if [ $? -eq 0 ]; then
+if mountpoint -q /udisk 2>/dev/null; then
+        echo "/udisk 已挂载，跳过挂载。"
+elif ${SUDO} mount /dev/sda1 /udisk; then
         echo "U盘成功挂载到 /udisk。"
 else
         echo "挂载 U 盘时出错，请检查设备和权限。"
@@ -118,7 +134,7 @@ fi
 
 if  [ -e /udisk/upgrade/logo.bmp ]; then
         echo "U盘logo文件存在"
-        sudo cp /udisk/upgrade/logo.bmp  /dev/mmcblk0p8
+        ${SUDO} cp /udisk/upgrade/logo.bmp  /dev/mmcblk0p8
 else
         echo "U盘log文件不存在"
 fi
@@ -154,7 +170,7 @@ else
         echo "软件无需升级"
 fi
 
-sudo cp lib/libt* /usr/lib/aarch64-linux-gnu/
+${SUDO} cp lib/libt* /usr/lib/aarch64-linux-gnu/
 
 # ====================== 运行时目录初始化 ======================
 # 代码中 APP_PATH "/userdata/cnf/init.json" 等路径依赖这些目录存在
@@ -191,12 +207,14 @@ if pgrep -x xfwm4 >/dev/null 2>&1; then
         sleep 1
 fi
 # 后台守护: 每 3 秒检查一次，发现 xfwm4 被拉起来就杀掉
+# 9>&- ：必须关闭继承的文件锁 fd，否则守护进程会一直占着启动锁，
+#        导致后续（桌面图标重启/崩溃自启）再跑 mystart.sh 时误判"已有实例在跑"
 nohup sh -c 'while true; do
         if pgrep -x xfwm4 >/dev/null 2>&1; then
                 pkill -9 -x xfwm4 2>/dev/null
         fi
         sleep 3
-done' >/dev/null 2>&1 &
+done' >/dev/null 2>&1 9>&- &
 echo "[mystart.sh] 已启动 xfwm4 压制守护 (PID=$!)，窗口将无标题栏"
 
 # 关闭内核 fbcon 文本控制台，避免终端文字（状态栏/命令行）叠加在 Qt 画面上
@@ -214,7 +232,7 @@ if ! ( : >> "$LOG" ) 2>/dev/null; then
         mkdir -p "$HOME" 2>/dev/null
         echo "[mystart.sh] userdata/duy.log 不可写, 日志改到 $LOG"
 fi
-nohup ./DuySorter >> "$LOG" 2>&1 &
+nohup ./DuySorter >> "$LOG" 2>&1 9>&- &
 sleep 3
 if pgrep -x DuySorter >/dev/null 2>&1; then
         echo "[mystart.sh] DuySorter 已启动 (PID=$(pgrep -x DuySorter | tr '\n' ' '))"

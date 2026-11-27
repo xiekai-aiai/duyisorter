@@ -25,6 +25,14 @@ else {
 
 message("build FACTORY: $$FACTORY")
 
+# 2026-11-25: 无线网卡命名差异
+# xinxin 板卡 WiFi 实际枚举为 p2p0(dc:4a:9e:xx), wlan0 无关联;
+# yangchuang 板卡为 wlan0。代码通过 WIFI_IFACE_NAME 统一取值
+# 仅 ARM 交叉编译（qtmakeApp.sh 传 CROSS_COMPILE=1）时生效, x86 调试仍用 wlan0
+equals(FACTORY, xinxin):contains(CROSS_COMPILE, 1) {
+    DEFINES += BOARD_WIFI_IFACE_P2P0
+}
+
 # ============ 目标架构自适应（VM 调试 x86_64 / 生产交叉编译 aarch64）============
 # qmake 依据编译器目标架构自动选择 OpenCV / OpenSSL 的库路径
 unix {
@@ -207,4 +215,16 @@ INSTALLS += target
 target.path=/opt/app
 
 FORMS += \
-    aimodelset.ui 
+    aimodelset.ui
+
+# 仅 x86 主机调试构建：构建后自动把最新 qm 同步到 debug/
+# ARM 交叉编译/打包（qtmakeApp.sh）不挂此目标，构建流程与产物保持原样
+equals(X86_BUILD, 1) {
+    qm_sync.target = qm_sync
+    qm_sync.commands = bash $$PWD/update_qm.sh --quiet --lrelease && mkdir -p $$OUT_PWD/app/i18n && cp -f $$PWD/debug/*.qm $$OUT_PWD/app/i18n/
+    QMAKE_EXTRA_TARGETS += qm_sync
+    first.depends = $(first) qm_sync
+    export(first.depends)
+    export(qm_sync.commands)
+    QMAKE_EXTRA_TARGETS += first
+}

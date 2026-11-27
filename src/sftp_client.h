@@ -121,6 +121,8 @@ private:
     int socket_fd_{ -1 };
     LIBSSH2_SESSION* session_{ nullptr };
     LIBSSH2_SFTP* sftp_{ nullptr };
+    // handshake 是否完成：未完成时不能调用 libssh2_session_disconnect
+    bool handshake_ok_{ false };
 };
 
 

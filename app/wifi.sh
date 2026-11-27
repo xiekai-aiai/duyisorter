@@ -1,16 +1,5 @@
 #!/bin/bash
 
-# ====================== root 权限自提升 ======================
-# 以 topeet 等普通用户启动时, 以下操作全部会报权限错误:
-#   ifconfig wlan0 up/down   → SIOCSIFFLAGS: 不允许的操作
-#   kill wpa_supplicant      → kill: (xxx) - 不允许的操作
-#   wpa_cli 访问控制 socket  → Failed to connect to non-global ctrl_ifname: Permission denied
-#   killall hostapd、写 /etc/wpa_supplicant.conf 同样需要 root
-# 板卡已配置 topeet NOPASSWD sudo, 因此在此用 sudo 重新执行自身
-if [ "$(id -u)" != "0" ]; then
-	exec sudo -n "$0" "$@"
-fi
-
 cnt1=`ps aux | grep hostapd | grep -v grep  | wc -l`
 if [ "$cnt1" != "0" ];then
         killall hostapd > /dev/null
@@ -22,7 +11,7 @@ fi
 function usage()
 {
     echo "Usage: -i <wifi> -s <ssid> -p <password>"
-    echo " -i : mlan0 or mlan1"
+    echo " -i : p2p0(xinxin) / wlan0(yangchuang) / mlan0; not found = auto detect"
     echo " -s : wifi ssid"
     echo " -p : wifi password or NONE"
 }
@@ -48,14 +37,26 @@ fi
 
 parse_args $@
 
+# ====================== 无线网卡名自适应 ======================
+# xinxin 板卡 WiFi 实际枚举为 p2p0, yangchuang 板卡为 wlan0。
+# 参数指定的网卡不存在时, 按 p2p0 -> wlan0 -> mlan0 顺序自动探测
+if [ -z "$wifi" ] || ! ip link show "$wifi" >/dev/null 2>&1; then
+    for n in p2p0 wlan0 mlan0; do
+        if ip link show "$n" >/dev/null 2>&1; then
+            echo "[wifi.sh] auto detect iface: $wifi -> $n"
+            wifi=$n
+            break
+        fi
+    done
+fi
+if [ -z "$wifi" ]; then
+    echo "no wifi interface found"
+    exit 1
+fi
+
 # ====================== 有 NetworkManager 时交给 nmcli ======================
-# 桌面 XFCE 的 NetworkManager 一直在管理 wlan0, 系统里的 wpa_supplicant 是
-# NM 以 root 拉起的. 脚本若再 ifconfig wlan0 down / kill wpa_supplicant /
-# 另起一个 wpa_supplicant, 就会出现:
-#   SIOCSIFFLAGS: 不允许的操作
-#   kill: (xxx) - 不允许的操作
-#   Failed to connect to non-global ctrl_ifname: wlan0 error: Permission denied
-# 所以 NM 在运行时统一用 nmcli 连接, 不再和 NM 抢网卡.
+# 桌面 XFCE 的 NetworkManager 管理无线网卡, NM 在运行时统一用 nmcli 连接,
+# 不再 ifconfig down / kill wpa_supplicant, 避免和 NM 抢网卡.
 nm_running()
 {
 	command -v nmcli >/dev/null 2>&1 || return 1

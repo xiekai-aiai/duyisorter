@@ -17,11 +17,13 @@
 
 namespace {
 
-/** 光环贴层（1:1，不缩放） */
+/** 光环动画：40 帧，每帧 75ms（时间驱动，帧序按真实时间计算） */
 const int RING_X = 232;
 const int RING_Y = 16;
 const int RING_SIZE = 560;
 const int RING_FRAMES = 40;
+const int RING_FRAME_MS = 75;
+const int RING_TICK_MS = 16;        // timer 间隔：保证任意 20ms 事件泵都能推进一帧
 
 /** 5 段进度条：单段 96x8、间距 12、整体居中 */
 const int SEG_W = 96;
@@ -70,7 +72,6 @@ LoadingWindow::LoadingWindow(QWidget *parent)
     , m_ringIdx(0)
     , m_ringTimer(nullptr)
     , m_blinkPhase(0)
-    , m_blinkTick(0)
 {
     //! 置顶：避免桌面残留窗口（终端/文件管理器）盖住启动画面
     // 不用 X11BypassWindowManagerHint（会导致输入事件分发异常，触摸失效）
@@ -97,8 +98,11 @@ LoadingWindow::LoadingWindow(QWidget *parent)
     m_centerFont.setWeight(QFont::Medium);
     m_centerFont.setLetterSpacing(QFont::AbsoluteSpacing, 2);
 
+    m_ringClock.start();
+    m_blinkClock.start();
+
     m_ringTimer = new QTimer(this);
-    m_ringTimer->setInterval(75);
+    m_ringTimer->setInterval(RING_TICK_MS);
     connect(m_ringTimer, &QTimer::timeout, this, &LoadingWindow::onRingTick);
     m_ringTimer->start();
 }
@@ -128,9 +132,9 @@ void LoadingWindow::onStageChanged(int stage, int status, const QString &detail)
         {
             m_centerText = detail;
         }
-        //! 进入新阶段时从亮相位开始呼吸
+        //! 进入新阶段：呼吸相位从"亮"重新开始
+        m_blinkClock.restart();
         m_blinkPhase = 0;
-        m_blinkTick = 0;
         break;
 
     case BOOT_STATUS_ERROR:
@@ -151,16 +155,23 @@ void LoadingWindow::onStageChanged(int stage, int status, const QString &detail)
 
 void LoadingWindow::onRingTick()
 {
-    m_ringIdx = (m_ringIdx + 1) % RING_FRAMES;
-
-    //! 只刷新光环区域，避免整屏重绘
-    update(RING_X, RING_Y, RING_SIZE, RING_SIZE);
-
-    //! 检测中的段跟随节拍呼吸闪烁，仅局部刷新该行
-    if (++m_blinkTick >= BLINK_TICKS)
+    //! 帧序按真实时间计算：速度保持 75ms/帧不变，但不再依赖 tick 次数。
+    //! timer 间隔 16ms，保证启动阶段任意一次 processEvents 泵（20~100ms）
+    //! 都能让光环推进，自检项切换时的短阻塞不会让动画停住。
+    const int ringIdx = int(m_ringClock.elapsed() / RING_FRAME_MS) % RING_FRAMES;
+    if (ringIdx != m_ringIdx)
     {
-        m_blinkTick = 0;
-        m_blinkPhase = (m_blinkPhase + 1) % BLINK_PHASES;
+        m_ringIdx = ringIdx;
+        //! 只刷新光环区域，避免整屏重绘
+        update(RING_X, RING_Y, RING_SIZE, RING_SIZE);
+    }
+
+    //! 检测中的段跟随节拍呼吸闪烁（每 BLINK_TICKS 帧推进一个相位），仅局部刷新该行
+    const int blinkPhase = int(m_blinkClock.elapsed() / (RING_FRAME_MS * BLINK_TICKS))
+            % BLINK_PHASES;
+    if (blinkPhase != m_blinkPhase)
+    {
+        m_blinkPhase = blinkPhase;
         const int segTotalW = BOOT_STAGE_COUNT * SEG_W
                 + (BOOT_STAGE_COUNT - 1) * SEG_GAP;
         update(SEG_X0 - 4, SEG_Y - 8, segTotalW + 8, 24);

@@ -2,9 +2,43 @@
 #define ARITHENABLE_H
 
 #include <QWidget>
+#include <QLabel>
+#include <QPainter>
+#include <QPixmap>
 #include <QFormLayout>
 #include <QScrollArea>
 #include "functions.h"
+
+/*!
+ * \brief 算法图标控件
+ * 直接绘制 QPixmap，避免样式表/父控件禁用态把图标渲染成灰度
+ */
+class AlgoIconWidget : public QWidget
+{
+public:
+    explicit AlgoIconWidget(QWidget* parent = 0) : QWidget(parent) {}
+
+    void setIconPixmap(const QPixmap& pm)
+    {
+        m_pm = pm;
+        update();
+    }
+
+protected:
+    void paintEvent(QPaintEvent*)
+    {
+        if (m_pm.isNull())
+        {
+            return;
+        }
+        QPainter p(this);
+        p.setRenderHint(QPainter::SmoothPixmapTransform, true);
+        p.drawPixmap(0, 0, m_pm);
+    }
+
+private:
+    QPixmap m_pm;
+};
 
 /*!
  * \brief 彩色机型识别参数类
@@ -55,6 +89,10 @@ private:
     QSignalMapper           *sigBtnMapper;
     QVector<MyCheckBox *>   arithmeticBox;
     QVector<myPushButton *> arithmeticBtn;
+    QVector<QLabel *>       arithmeticIdxLab;       //! 卡片数字编号
+    QVector<AlgoIconWidget *> arithmeticIconLab;    //! 卡片左侧算法图标
+    QVector<QLabel *>       arithmeticNameLab;      //! 卡片算法名称
+    QVector<QLabel *>       arithmeticDescLab;      //! 卡片右侧简短说明
     myLabel                 *matModeLabel;
     MyComboBox              *matModeCombo;
     QWidget                 *arithmeticGroup;

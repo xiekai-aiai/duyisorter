@@ -15,6 +15,7 @@
 #include <QBitmap>
 #include <QPainter>
 #include <QBrush>
+#include <QPointer>
 
 #include "common/mypushbutton.h"
 #include "common/mylabel.h"
@@ -177,6 +178,8 @@ public:
     void machineTestForI(void);             // I机型老化测试
 
     void CreatePageOprTypeWidget(void);
+    void updateHomeOverview(void);          // 更新操作级别主页运行概览与状态条
+    void checkUsbHotplug(void);             // U盘插拔检测（插入/拔出提示）
 
 
 protected:
@@ -374,6 +377,15 @@ private:
     QWidget* pageOprType;
     myPushButton* customOprButton;
     myPushButton* highSetOprButton;
+
+    //! 操作级别主页科技感布局（运行概览 / 状态条）
+    QLabel* m_homeRunVal[4] = { NULL };     //! 本次/累计运行、本次/累计加工
+    QLabel* m_homeStateLab = NULL;          //! 运行状态胶囊
+    QLabel* m_homeStatVal[8] = { NULL };    //! 气压/供料/喷阀/皮带/温度/通信/U盘/硬盘
+
+    //! U盘插拔检测
+    bool m_usbInserted = false;             //! 上一次检测到的插入状态
+    QPointer<myMessageBox> m_usbBox;        //! U盘提示框（复用，避免重复弹窗）
 
 
     // 状态栏

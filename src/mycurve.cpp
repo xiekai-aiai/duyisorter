@@ -104,11 +104,34 @@ MyCurve::MyCurve(int width, int height, QWidget *parent) :
     axisWidget = new MyAxis;
     axisWidget->setFixedSize(width, height);
 
-    /*   通道信息   */
-    unitGroup = new myGroupBox(myLan.chute);
-//    unitGroup = new myGroupBox("通道");
-
+    /*   通道信息：标题放入框内，整体高度与曲线区一致（重设计稿）   */
+    unitGroup = new QWidget;
+    unitGroup->setObjectName("chGroupBox");
+    unitGroup->setAttribute(Qt::WA_StyledBackground, true);
+    unitGroup->setStyleSheet(
+        "QWidget#chGroupBox { border:1px solid rgba(79,209,232,97); border-radius:6px;"
+        " background:transparent; }");
     unitGroup->setFont(config->getFont());
+    unitGroup->setFixedWidth((LCD_WIDTH == 1024) ? 150 : 96);
+
+    /* 框内标题：固定高度贴框顶，居中显示 */
+    QLabel *chTitleLab = new QLabel(myLan.chute, unitGroup);
+    chTitleLab->setAlignment(Qt::AlignCenter);
+    chTitleLab->setFixedHeight(24);
+    chTitleLab->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+    {
+        QFont chTitleFont = config->getFont();
+        chTitleFont.setPixelSize(18);
+        chTitleFont.setBold(true);
+        chTitleLab->setFont(chTitleFont);
+    }
+    chTitleLab->setStyleSheet("color:#F2FEFF; background:transparent; border:none;");
+
+    /* 标题下分隔线 */
+    QLabel *chDivider = new QLabel(unitGroup);
+    chDivider->setFixedHeight(1);
+    chDivider->setFixedWidth((LCD_WIDTH == 1024) ? 110 : 70);
+    chDivider->setStyleSheet("background:rgba(79,209,232,89); border:none;");
 
     m_modeBtn = new myPushButton(myLan.config_major, QIcon(), true, true);
     m_modeBtn->hide();
@@ -131,29 +154,54 @@ MyCurve::MyCurve(int width, int height, QWidget *parent) :
     rowPauseBtn = new myPushButton("",myIcon.Media_Pause);
     rowPauseBtn->setTechPausePlayStyle(false);   // 科技风暂停/播放贴图
 
-    unitGridLayout = new QGridLayout(unitGroup);
-    unitGridLayout->addWidget(m_modeBtn, 0, 0, Qt::AlignHCenter);
-    unitGridLayout->addWidget(unitViewBtn, 1, 0, Qt::AlignHCenter );
-    unitGridLayout->addWidget(unitViewAdditionBtn, 2, 0, Qt::AlignHCenter);
-    unitGridLayout->addWidget(unitPlusBtn, 3, 0, Qt::AlignHCenter);
-    unitGridLayout->addWidget(unitLcdNum, 4, 0, Qt::AlignHCenter);
-    unitGridLayout->addWidget(unitMinusBtn, 5, 0, Qt::AlignHCenter);
-    unitGridLayout->addWidget(m_multiWaveBtn, 6, 0, Qt::AlignHCenter);
-    unitGridLayout->addWidget(rowPauseBtn, 7, 0, Qt::AlignHCenter);
+    /* 通道组内部：标题 + 分隔线 + 5 个可见控件，用弹簧等距分布（重设计稿） */
+    QVBoxLayout *chLay = new QVBoxLayout(unitGroup);
+    chLay->setContentsMargins(6, 5, 6, 8);
+    chLay->setSpacing(0);
+    chLay->addWidget(chTitleLab, 0, Qt::AlignTop);
+    chLay->addSpacing(6);
+    chLay->addWidget(chDivider, 0, Qt::AlignHCenter);
+    chLay->addWidget(m_modeBtn, 0, Qt::AlignHCenter);            // 默认隐藏
+    chLay->addStretch(1);
+    chLay->addWidget(unitViewBtn, 0, Qt::AlignHCenter);
+    chLay->addStretch(1);
+    chLay->addWidget(unitViewAdditionBtn, 0, Qt::AlignHCenter);  // 默认隐藏
+    chLay->addStretch(1);
+    chLay->addWidget(unitPlusBtn, 0, Qt::AlignHCenter);
+    chLay->addStretch(1);
+    chLay->addWidget(unitLcdNum, 0, Qt::AlignHCenter);
+    chLay->addStretch(1);
+    chLay->addWidget(unitMinusBtn, 0, Qt::AlignHCenter);
+    chLay->addStretch(1);
+    chLay->addWidget(m_multiWaveBtn, 0, Qt::AlignHCenter);       // 默认隐藏
+    chLay->addWidget(rowPauseBtn, 0, Qt::AlignHCenter);
+    chLay->addStretch(1);
 
+    /* 控件尺寸对齐重设计稿：前视 52x36，图标钮 44x36，通道号 44x36 */
     m_modeBtn->setFixedSize(SMALL_BTN_WIDTH+10, BTN_HEIGHT);
     m_multiWaveBtn->setFixedSize(btnSize);
     unitViewAdditionBtn->setFixedSize(btnSize);
     unitViewAdditionBtn->setFixedWidth(SMALL_BTN_WIDTH+10);
-    unitViewBtn->setFixedSize(btnSize);
-    unitViewBtn->setFixedWidth(SMALL_BTN_WIDTH+10);
+    unitViewBtn->setFixedSize(52, 36);
     /* 图标按钮改为正方形，方图可撑满按钮内容区 */
-    unitPlusBtn->setFixedSize(SMALL_BTN_WIDTH, BTN_HEIGHT);
-    unitMinusBtn->setFixedSize(SMALL_BTN_WIDTH, BTN_HEIGHT);
-    rowPauseBtn->setFixedSize(btnSize.height(), btnSize.height());
+    unitPlusBtn->setFixedSize(44, 36);
+    unitMinusBtn->setFixedSize(44, 36);
+    rowPauseBtn->setFixedSize(44, 36);
     unitPlusBtn->setIconSize(QSize(btnSize.height() - 4, btnSize.height() - 4));
     unitMinusBtn->setIconSize(QSize(btnSize.height() - 4, btnSize.height() - 4));
     rowPauseBtn->setIconSize(QSize(btnSize.height() - 4, btnSize.height() - 4));
+    /* 通道号：QLCDNumber 默认用暗色段，深色主题下几乎不可见，这里显式着色 */
+    unitLcdNum->setDigitCount(2);
+    unitLcdNum->setFixedSize(44, 36);
+    unitLcdNum->setSegmentStyle(QLCDNumber::Flat);
+    {
+        QPalette lcdPal = unitLcdNum->palette();
+        lcdPal.setColor(QPalette::WindowText, QColor(207, 239, 250));
+        unitLcdNum->setPalette(lcdPal);
+        unitLcdNum->setStyleSheet(
+            "QLCDNumber { background:rgba(6,20,30,230); border:1px solid rgba(79,209,232,72);"
+            " border-radius:4px; }");
+    }
     /* 加/减按钮切换为科技风贴图外观 */
     unitPlusBtn->setTechAdjustStyle(true);
     unitMinusBtn->setTechAdjustStyle(false);
@@ -403,6 +451,18 @@ void MyCurve::setBorderShow(bool bFlag)
     axisWidget->setBorderShow(bFlag);
 }
 
+/* 设置绘图区外围边框 */
+void MyCurve::setPlotFrame(bool bEn)
+{
+    axisWidget->setPlotFrame(bEn);
+}
+
+/* 设置绘图区外围边框颜色 */
+void MyCurve::setPlotFrameColor(const QColor &color)
+{
+    axisWidget->setPlotFrameColor(color);
+}
+
 /* 根据标志位设定绘制重叠波形按钮是否使能 */
 void MyCurve::setMultiWaveBtnEnabled(bool bFlag)
 {
@@ -453,11 +513,14 @@ MyAxis::MyAxis(QWidget *parent) :
     m_nDrawType = TYPE_WAVE;
     m_bDrawBoarder = false;
     m_bDrawMultiWave = false;
+    m_bPlotFrame = false;
+    m_plotFrameColor = QColor(30, 107, 87);   /* 墨绿色 */
     m_nSignalType = 0;
 
     setMinValueX(0);
     setMinValueY(0);
-    setMaxValueY(255);
+    /* 纵轴量程取 260：短刻度画到 260，长刻度只到 250（260 不标注） */
+    setMaxValueY(260);
     if(struCnfc.nSensorPixelLevel[struGsh.nLevel] == SENSOR_PIXELS_1024) {
         setMaxValueX(1024);
     } else if(struCnfc.nSensorPixelLevel[struGsh.nLevel] == SENSOR_PIXELS_2048) {
@@ -602,6 +665,10 @@ void MyAxis::setTickValue()
         minorTickValueY = 8;
         break;
     case 255:
+        majorTickValueY = 50;
+        minorTickValueY = 10;
+        break;
+    case 260:
         majorTickValueY = 50;
         minorTickValueY = 10;
         break;
@@ -793,6 +860,20 @@ bool MyAxis::getBorderShow()
     return m_bDrawBoarder;
 }
 
+/* 设置是否绘制绘图区外围边框 */
+void MyAxis::setPlotFrame(bool bEn)
+{
+    m_bPlotFrame = bEn;
+    update();
+}
+
+/* 设置绘图区外围边框颜色 */
+void MyAxis::setPlotFrameColor(const QColor &color)
+{
+    m_plotFrameColor = color;
+    update();
+}
+
 /* 设置是否绘制重叠波形标志位 */
 void MyAxis::setMultiWaveFlag(bool bFlag)
 {
@@ -817,6 +898,17 @@ void MyAxis::paintEvent(QPaintEvent *)
     QPainter painter(this);
     painter.setFont(font);
 
+    /* 绘图区外围边框 + 半透明填充：先画底，坐标轴与曲线绘制在其之上，互不影响 */
+    if (m_bPlotFrame) {
+        painter.save();
+        QColor fillColor = m_plotFrameColor;
+        fillColor.setAlpha(38);                 // 半透明填充，不遮挡曲线
+        painter.setBrush(fillColor);
+        painter.setPen(QPen(m_plotFrameColor, 1));
+        painter.drawRoundedRect(rect().adjusted(0, 0, -1, -1), 8, 8);
+        painter.restore();
+    }
+
     /* 若绘制重叠波形则无需重绘坐标轴 */
     paintAxis(painter);
     if (m_bDrawMultiWave) {
@@ -827,7 +919,10 @@ void MyAxis::paintEvent(QPaintEvent *)
                            m_pixmap);
     }
 
+    /* 波形绘制内部会 setClipRect 且未恢复，这里先保存画笔状态 */
+    painter.save();
     drawWanted(painter);
+    painter.restore();
 }
 
 /* 绘制整体的坐标轴 */

@@ -49,30 +49,33 @@ PageParams::PageParams(QWidget *parent)
     pageListWidget->setFlow(QListView::LeftToRight);
 //    pageListWidget->setIconSize(QSize(ICON_WID, ICON_HEI));
     pageListWidget->setMovement(QListView::Static);
-    pageListWidget->setStyleSheet(
+    //! 英文模式下页签文字为英文，字号缩小一档避免被省略号截断；中文模式保持原字号
+    const int tabFontSize = (struCnfg.nLang == LANG_ENG) ? 11 : 13;
+    pageListWidget->setStyleSheet(QString(
         "QListWidget { background: transparent; border: none; }"
         "QListWidget::item {"
-        "  color: #9FD0E0; font-size: 13px;"
+        "  color: #9FD0E0; font-size: %1px;"
         "  border-width: 8px 14px 8px 14px; border-style: solid; border-color: transparent;"
         "  border-image: url(:/res/png2/sidelist/btn_line_normal.png) 8 14 8 14 stretch stretch;"
         "  margin-right: 8px;"
         "}"
         "QListWidget::item:hover {"
-        "  border-width: 8px 16px 8px 16px; border-color: transparent;"
-        "  border-image: url(:/res/png2/button/btn_pressed.png) 8 16 8 16 stretch stretch;"
+        "  border-width: 8px 14px 8px 14px; border-color: transparent;"
+        "  border-image: url(:/res/png2/sidelist/btn_line_normal.png) 8 14 8 14 stretch stretch;"
         "  color: #FFFFFF;"
         "}"
         "QListWidget::item:selected {"
         "  border-image: url(:/res/png2/sidelist/btn_line_active.png) 8 14 8 14 stretch stretch;"
         "  color: #FFFFFF;"
         "}"
-    );
+    ).arg(tabFontSize));
 
     if (LCD_WIDTH == 1024) {
-        pageListWidget->setFixedWidth(LCD_WIDTH-BTN_WIDTH-166);
+        /* 页签加宽后需要更多横向空间：两侧留白由 166 收窄到 100 */
+        pageListWidget->setFixedWidth(LCD_WIDTH - 100);
         pageListWidget->setFixedHeight(48);
         /* IconMode 下 item 尺寸由 gridSize 决定，固定格子才能放大按钮框 */
-        pageListWidget->setGridSize(QSize(138, 44));
+        pageListWidget->setGridSize(QSize(172, 44));
         /* 页签无图标，压缩 icon 占位，否则文字被省略号截断 */
         pageListWidget->setIconSize(QSize(1, 1));
         pageListWidget->setSpacing(0);
@@ -99,12 +102,17 @@ PageParams::PageParams(QWidget *parent)
     QWidget *pageListBand = new QWidget(this);
     pageListBand->setFixedHeight(TAB_HEIGHT);
     QHBoxLayout *pageListBandLayout = new QHBoxLayout(pageListBand);
-    pageListBandLayout->setContentsMargins(0, 0, 0, 0);
     pageListBandLayout->setSpacing(0);
-    pageListBandLayout->addWidget(pageListWidget, 0, Qt::AlignCenter);
-
+    /* 手动右移实现居中：
+       5 个页签 5×172=860px，屏幕 1024 下理论左留白 (1024-860)/2=82px，
+       页面容器自身左侧已有约 25px，这里再补 57px，页签行即为 82/82 对称。
+       若页签数量或宽度调整，按 (1024-总宽)/2-25 重算该值。 */
+    pageListBandLayout->setContentsMargins(57, 0, 0, 0);
+    pageListBandLayout->addWidget(pageListWidget, 0, Qt::AlignLeft);
+    
     QVBoxLayout *horizontalLayout = new QVBoxLayout;
-    horizontalLayout->addWidget(pageListBand, 0, Qt::AlignHCenter);
+    //! band 占满整行，页签居中由内部两端弹簧完成
+    horizontalLayout->addWidget(pageListBand, 0);
     horizontalLayout->addWidget(pagesWidget, 1, Qt::AlignLeft);
     horizontalLayout->setSpacing(0);
     horizontalLayout->setContentsMargins(0,0,0,0);
@@ -123,8 +131,8 @@ PageParams::PageParams(QWidget *parent)
  */
 void PageParams::createPageListItem()
 {
-    //! 与 setGridSize 保持一致：126×44，避免 IconMode 下被更小的 sizeHint 压缩
-    const int tabW = (LCD_WIDTH == 640) ? 96 : 138;
+    //! 与 setGridSize 保持一致：172×44，避免 IconMode 下被更小的 sizeHint 压缩
+    const int tabW = (LCD_WIDTH == 640) ? 96 : 172;
     const int tabH = (LCD_WIDTH == 640) ? 36 : 44;
 
     //! 获取全部列表索引项
@@ -145,6 +153,11 @@ void PageParams::createPageListItem()
         pageListWidget->item(i)->setTextAlignment(Qt::AlignCenter);
         pageListWidget->item(i)->setFlags(Qt::ItemIsSelectable | Qt::ItemIsEnabled);
 //        pageListWidget->setPalette(palette);
+    }
+    //! 页签行按实际页签数定宽：布局居中后左右留白一致，避免整行偏左
+    if (LCD_WIDTH == 1024 && pageListWidget->count() > 0)
+    {
+        pageListWidget->setFixedWidth(pageListWidget->count() * tabW);
     }
     //! 默认切换到第一项
     if (!list.isEmpty()) {
@@ -188,7 +201,7 @@ void PageParams::onCurrentItemChanged(QListWidgetItem *current, QListWidgetItem 
         struGsh.nBackgroudType = 0;
         pagesWidget->setCurrentIndex(index);
         pageBackground->updatePage();
-        pagesWidget->setFixedHeight(LCD_HEIGHT-BTN_HEIGHT-145);
+        pagesWidget->setFixedHeight(LCD_HEIGHT-BTN_HEIGHT-133);
         break;
     case PageParams_Feeder_Adjust:
         emit pageChanged(Page_Feeder_Adjust);

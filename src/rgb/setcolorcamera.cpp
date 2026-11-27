@@ -103,8 +103,6 @@ void setColorCamera::createSetColorCameraPage()
 /* 生成校准彩色信号界面 */
 void setColorCamera::createCalibrationSignalPage()
 {
-    int space;
-
     calibrationColorSignalWiget = new QWidget;
     calibrationColorSignalWiget->setGeometry(0, 0, width(), height());
 
@@ -112,9 +110,6 @@ void setColorCamera::createCalibrationSignalPage()
     calibrationAxis->setCurveType(2);
     calibrationAxis->setMinimumHeight(CURVE_WIDGET_HEIGHT);
 
-    QHBoxLayout* sliderLay = new QHBoxLayout;
-    QVBoxLayout* midLeftLay = new QVBoxLayout;
-    QVBoxLayout* midRightLay = new QVBoxLayout;
     QHBoxLayout* downLay = new QHBoxLayout;
     QVBoxLayout* mainLay = new QVBoxLayout(calibrationColorSignalWiget);
 
@@ -139,9 +134,9 @@ void setColorCamera::createCalibrationSignalPage()
     calibrationGetBtn = new myPushButton(myLan.update_capture, QIcon());
     //    calibrationGetBtn = new myPushButton("单次校正", QIcon());
 
-    calibrationGetBtn->setFixedSize(BTN_WIDTH + 20, BTN_HEIGHT);
+    calibrationGetBtn->setFixedSize(BTN_WIDTH + 60, BTN_HEIGHT);
     calibrationWholeBtn = new myPushButton(myLan.whole_calibrate, QIcon());
-    calibrationWholeBtn->setFixedSize(BTN_WIDTH + 20, BTN_HEIGHT);
+    calibrationWholeBtn->setFixedSize(BTN_WIDTH + 60, BTN_HEIGHT);
     calibrationBackBtn = new myPushButton(myLan.back, myIcon.Action_Back);
     calibrationBackBtn->setFixedSize(BTN_WIDTH, BTN_HEIGHT);
 
@@ -162,9 +157,9 @@ void setColorCamera::createCalibrationSignalPage()
     digitalGainLabel2->setStyleSheet(QStringLiteral("color: #FFFFFF; background: transparent;"));
     targetLabel2->setStyleSheet(QStringLiteral("color: #FFFFFF; background: transparent;"));
 
-    targetLabel2->setFixedWidth(BTN_WIDTH - 10);
-    analogGainLabel2->setFixedWidth(BTN_WIDTH - 10);
-    digitalGainLabel2->setFixedWidth(BTN_WIDTH - 10);
+    targetLabel2->setFixedWidth(BTN_WIDTH + 30);
+    analogGainLabel2->setFixedWidth(BTN_WIDTH + 30);
+    digitalGainLabel2->setFixedWidth(BTN_WIDTH + 30);
 
     //模拟增益
     QHBoxLayout* lay = new QHBoxLayout;
@@ -193,48 +188,7 @@ void setColorCamera::createCalibrationSignalPage()
         anaGainLcdNumD22->hide();
     }
 
-    lay->addWidget(analogGainLabel2, 0, Qt::AlignLeft);
-    lay->addWidget(anaGainMinusBtn2, 0, Qt::AlignRight);
-    lay->addWidget(anaGainLcdNum2, 0, Qt::AlignRight);
-    lay->addWidget(anaGainLcdNumD22, 0, Qt::AlignRight);
-    lay->addWidget(anaGainPlusBtn2, 0, Qt::AlignRight);
-    //    anaGainGroupLay->addLayout(lay);
-
-
-
-    sliderLay->addWidget(targetLabel2, 0, Qt::AlignLeft);
-    sliderLay->addWidget(calibrationMinusBtn, 0, Qt::AlignRight);
-    sliderLay->addWidget(calibrationLcdNum, 0, Qt::AlignRight);
-    sliderLay->addWidget(calibrationPlusBtn, 0, Qt::AlignRight);
-    midLeftLay->addWidget(calibrationTabBar, 1, Qt::AlignRight);
-    //    midLeftLay->addSpacing(20);
-    midLeftLay->addLayout(sliderLay);
-    //    midLeftLay->addSpacing(20);
-    midLeftLay->addLayout(lay);
-
-    midRightLay->addStretch(1);
-    switch (LCD_WIDTH)
-    {
-    case 1024:
-        midRightLay->addWidget(calibrationGetBtn, Qt::AlignLeft);
-        midRightLay->addWidget(calibrationWholeBtn, Qt::AlignLeft);
-        calibrationTabBar->setStyleSheet("QTabBar::tab{""min-height:45;min-width:100;}");
-        space = 50;
-        break;
-    case 640:
-        midRightLay->setContentsMargins(5, 30, 5, 5);
-        midRightLay->addWidget(calibrationGetBtn);
-        midRightLay->addWidget(calibrationWholeBtn);
-        midRightLay->addWidget(calibrationBackBtn);
-        calibrationTabBar->setStyleSheet("QTabBar::tab{""min-height:40;min-width:100;}");
-        space = 5;
-        break;
-    default:
-        break;
-    }
-
-    QHBoxLayout* layout2 = new QHBoxLayout;
-    QHBoxLayout* layout3 = new QHBoxLayout;
+    /* 数字增益控件 */
     digGainUpperLabel2 = new QLabel(myLan.gain_rough);
     digGainUpperLabel2->setFont(config->getFont(DEFAULT_FONT_SIZE));
     digGainUpperPlusBtn2 = new myPushButton(myIcon.Action_Plus, btnSize);
@@ -246,40 +200,129 @@ void setColorCamera::createCalibrationSignalPage()
     digGainUpperLcdNum2->display(struCnfc.struLevelCamera[struGsh.nLevel].nDigiGainUpperRed[struGsh.nUnit]);
     digGainLowLabel2 = new QLabel(myLan.gain_tiny);
     digGainLowLabel2->setFont(config->getFont(DEFAULT_FONT_SIZE));
-    /* 深色背景文字统一白色 */
     digGainLowLabel2->setStyleSheet(QStringLiteral("color: #FFFFFF; background: transparent;"));
     int nVal = struCnfc.struLevelCamera[struGsh.nLevel].nDigiGainLowRed[struGsh.nUnit];
     digGainValueBar2 = new myValueBar(0, 63, 1, 10, nVal);
 
-    //    layout2->setSpacing(10);
-    //    layout2->addStretch(0);
-    layout2->addWidget(digitalGainLabel2, 0, Qt::AlignLeft);
-    layout2->addWidget(digGainUpperMinusBtn2, 0, Qt::AlignRight);
-    layout2->addWidget(digGainUpperLcdNum2, 0, Qt::AlignRight);
-    layout2->addWidget(digGainUpperPlusBtn2, 0, Qt::AlignRight);
-    //    layout2->addStretch(0);
+    /* ---- 底部左侧：信号校正卡片（颜色页签 + 三行数值 + Tiny 微调） ---- */
+    QWidget* signalCard = new QWidget;
+    signalCard->setFixedSize(700, 232);
+    signalCard->setObjectName("calSignalCard");
+    signalCard->setStyleSheet(
+        "QWidget#calSignalCard {"
+        "  border: 1px solid rgba(79,209,232,89); border-radius: 10px;"
+        "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1,"
+        "    stop:0 rgba(14,38,58,240), stop:1 rgba(8,22,36,245));"
+        "}"
+        "QWidget#calSignalCard QLabel { background: transparent; }");
 
-    layout3->setSpacing(10);
-    layout3->addStretch(0);
-    layout3->addWidget(digGainLowLabel2);
-    layout3->addWidget(digGainValueBar2);
-    layout3->addStretch(0);
-    QHBoxLayout* digGainGroupLay = new QHBoxLayout;
-    midLeftLay->addLayout(layout2);
-    //    digGainGroupLay->addLayout(layout2);
-    //    digGainGroupLay->addLayout(layout3);
-    //    midRightLay->addStretch(1);
-    midRightLay->addLayout(layout3, Qt::AlignLeft);
-    //! 考虑RDC增加自动复制按钮的布局
-    downLay->addSpacing(70);
-    downLay->addLayout(midLeftLay);
-    downLay->addStretch();
+    QLabel* cardTitle = new QLabel(QStringLiteral("SIGNAL TARGET · GAIN"), signalCard);
+    cardTitle->setGeometry(18, 12, 300, 16);
+    cardTitle->setStyleSheet("color:#5F9FBE; font-size:11px; letter-spacing:3px;");
 
-    //    downLay->addSpacing(space);
-    downLay->addLayout(midRightLay);
+    /* 颜色页签移到卡片右上角：只保留放大的颜色方块 + 文字 */
+    calibrationTabBar->setParent(signalCard);
+    calibrationTabBar->setMinimumWidth(0);
+    calibrationTabBar->setGeometry(322, 3, 362, 36);
+    calibrationTabBar->setIconSize(QSize(20, 20));
+    calibrationTabBar->setStyleSheet(QStringLiteral(
+        "QTabBar { background: transparent; }"
+        "QTabBar::tab {"
+        "  background: transparent; border: 1px solid transparent; border-radius: 6px;"
+        "  color: #7FA6B8; font-size: 14px; padding-left: 12px; padding-right: 12px;"
+        "  margin-left: 3px; margin-right: 3px;"
+        "}"
+        "QTabBar::tab:selected {"
+        "  color: #04222E; font-weight: 700;"
+        "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1,"
+        "    stop:0 #9CF4FF, stop:1 #3FBFD8);"
+        "  border: 1px solid #BFF8FF;"
+        "}"
+        "QTabBar::tab:hover { color: #FFFFFF; }"));
+    calibrationTabBar->raise();
+
+    /* 统一网格：标签 x=18，减号 x=146/490，数值框 x=190/534，加号 x=306/650 */
+    const int nRowY[2] = { 48, 100 };
+    QLabel* rowLabels[3] = { targetLabel2, analogGainLabel2, digitalGainLabel2 };
+    for (int i = 0; i < 3; i++)
+    {
+        rowLabels[i]->setParent(signalCard);
+        rowLabels[i]->setStyleSheet("color:#DCEFF9; font-size:16px; background: transparent;");
+    }
+    targetLabel2->setGeometry(18, nRowY[0], 120, 44);
+    analogGainLabel2->setGeometry(18, nRowY[1], 120, 44);
+    digitalGainLabel2->setGeometry(362, nRowY[1], 120, 44);
+
+    /* Target Value 行 */
+    calibrationMinusBtn->setParent(signalCard);
+    calibrationPlusBtn->setParent(signalCard);
+    calibrationLcdNum->setParent(signalCard);
+    calibrationMinusBtn->setFixedSize(38, 44);
+    calibrationPlusBtn->setFixedSize(38, 44);
+    calibrationLcdNum->setFixedSize(110, 44);
+    calibrationMinusBtn->setGeometry(146, nRowY[0], 38, 44);
+    calibrationLcdNum->setGeometry(190, nRowY[0], 110, 44);
+    calibrationPlusBtn->setGeometry(306, nRowY[0], 38, 44);
+
+    /* Analog Gain 行（左列，与 Target 严格同列） */
+    anaGainMinusBtn2->setParent(signalCard);
+    anaGainPlusBtn2->setParent(signalCard);
+    anaGainLcdNum2->setParent(signalCard);
+    anaGainLcdNumD22->setParent(signalCard);
+    anaGainMinusBtn2->setFixedSize(38, 44);
+    anaGainPlusBtn2->setFixedSize(38, 44);
+    anaGainLcdNum2->setFixedSize(110, 44);
+    anaGainLcdNumD22->setFixedSize(110, 44);
+    anaGainMinusBtn2->setGeometry(146, nRowY[1], 38, 44);
+    anaGainLcdNum2->setGeometry(190, nRowY[1], 110, 44);
+    anaGainLcdNumD22->setGeometry(190, nRowY[1], 110, 44);
+    anaGainPlusBtn2->setGeometry(306, nRowY[1], 38, 44);
+
+    /* Digital Gain 行（右列，同网格） */
+    digGainUpperLabel2->setParent(signalCard);
+    digGainUpperMinusBtn2->setParent(signalCard);
+    digGainUpperPlusBtn2->setParent(signalCard);
+    digGainUpperLcdNum2->setParent(signalCard);
+    digGainUpperLabel2->hide();
+    digGainUpperMinusBtn2->setFixedSize(38, 44);
+    digGainUpperPlusBtn2->setFixedSize(38, 44);
+    digGainUpperLcdNum2->setFixedSize(110, 44);
+    digGainUpperMinusBtn2->setGeometry(490, nRowY[1], 38, 44);
+    digGainUpperLcdNum2->setGeometry(534, nRowY[1], 110, 44);
+    digGainUpperPlusBtn2->setGeometry(650, nRowY[1], 38, 44);
+
+    /* Tiny 微调行（数值区与左列对齐） */
+    digGainLowLabel2->setParent(signalCard);
+    digGainLowLabel2->setGeometry(18, 156, 120, 44);
+    digGainLowLabel2->setStyleSheet("color:#DCEFF9; font-size:16px; background: transparent;");
+    digGainValueBar2->setParent(signalCard);
+    /* 收紧内部控件，避免大宽度下元素被均匀拉开 */
+    if (QHBoxLayout* barLay = static_cast<QHBoxLayout*>(digGainValueBar2->layout()))
+    {
+        barLay->addStretch(1);
+    }
+    digGainValueBar2->setGeometry(146, 156, 380, 44);
+
+    /* ---- 底部右侧：操作列 ---- */
+    calibrationGetBtn->setFixedSize(250, 46);
+    calibrationWholeBtn->setFixedSize(250, 46);
+    calibrationBackBtn->setFixedSize(250, 42);
+
+    QVBoxLayout* rightLay = new QVBoxLayout;
+    rightLay->setSpacing(0);
+    rightLay->addWidget(calibrationGetBtn);
+    rightLay->addSpacing(10);
+    rightLay->addWidget(calibrationWholeBtn);
+    rightLay->addSpacing(36);
+    rightLay->addWidget(calibrationBackBtn);
+    rightLay->addStretch(1);
+
+    downLay->addWidget(signalCard, Qt::AlignLeft);
+    downLay->addSpacing(18);
+    downLay->addLayout(rightLay);
+
     mainLay->addWidget(calibrationAxis);
     mainLay->addLayout(downLay);
-    mainLay->addWidget(calibrationBackBtn, 0, Qt::AlignBottom | Qt::AlignRight);
 
     stackedWidget->addWidget(calibrationColorSignalWiget);
 
@@ -837,8 +880,6 @@ void setColorCamera::createDivChannelPage()
     divChannelWidget->setGeometry(0, 0, width(), height());
 
     QHBoxLayout* downLay = new QHBoxLayout;
-    QGridLayout* downRightLay = new QGridLayout;
-    downRightLay->setSpacing(5);
     QVBoxLayout* mainLay = new QVBoxLayout(divChannelWidget);
 
     divChannelAxis = new MyCurve;
@@ -935,26 +976,104 @@ void setColorCamera::createDivChannelPage()
     divChannelListResetBtn2 = new myPushButton(myLan.channel_restore, QIcon());
     divChannelListResetBtn2->setFixedSize(BTN_WIDTH, BTN_HEIGHT);
 
-    downRightLay->addWidget(autoDivChannelBtn, 0, 0, Qt::AlignRight);
-    downRightLay->addWidget(channelGroup, 1, 0, Qt::AlignRight);
-    downRightLay->addWidget(ejectorGroup, 2, 0, Qt::AlignRight);
-    downRightLay->addWidget(divChannelListBtn, 3, 0, Qt::AlignRight);
-    downRightLay->addWidget(divChannelListResetBtn2, 4, 0, Qt::AlignRight);
     divChannelListBtn->hide();
 
     //! 仅在矿石机下可设置起始及终止喷嘴
     ejectorGroup->hide();
 
+    //! 原多组表格仅保留数据刷新，界面改用底部范围卡片
+    listGroup->hide();
 
-    //    downLay->addWidget(ejectorGroup);
-    //    downLay->addWidget(channelGroup);
-    downLay->addWidget(listGroup, Qt::AlignLeft);
-    downLay->addLayout(downRightLay);
+    /* ---- 底部左侧：通道范围卡片（数值与滑条随实际通道动态刷新） ---- */
+    QWidget* rangeCard = new QWidget;
+    rangeCard->setFixedSize(720, 238);
+    rangeCard->setObjectName("divRangeCard");
+    rangeCard->setStyleSheet(
+        "QWidget#divRangeCard {"
+        "  border: 1px solid rgba(79,209,232,89); border-radius: 10px;"
+        "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1,"
+        "    stop:0 rgba(14,38,58,240), stop:1 rgba(8,22,36,245));"
+        "}"
+        "QWidget#divRangeCard QLabel { background: transparent; }");
+
+    QLabel* rangeTitle = new QLabel(QString("CHANNEL RANGE"), rangeCard);
+    rangeTitle->setGeometry(18, 12, 300, 16);
+    rangeTitle->setStyleSheet("color:#5F9FBE; font-size:11px; letter-spacing:3px;");
+
+    const QString rangeNames[4] = {
+        myLan.front_begin, myLan.front_end, myLan.rear_begin, myLan.rear_end
+    };
+    for (int i = 0; i < 4; i++)
+    {
+        QWidget* field = new QWidget(rangeCard);
+        field->setGeometry(18 + (i % 2) * 346, 38 + (i / 2) * 64, 330, 56);
+        field->setObjectName("divRangeField");
+        field->setStyleSheet(
+            "QWidget#divRangeField {"
+            "  background: rgba(9,24,38,179);"
+            "  border: 1px solid rgba(79,209,232,46);"
+            "  border-radius: 8px;"
+            "}"
+            "QLabel { background: transparent; }");
+
+        QLabel* name = new QLabel(rangeNames[i], field);
+        name->setGeometry(16, 0, 118, 56);
+        name->setStyleSheet("color:#9CC9DD; font-size:14px;");
+
+        divRangeVal[i] = new QLabel(QString("0"), field);
+        divRangeVal[i]->setGeometry(118, 0, 196, 56);
+        divRangeVal[i]->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        divRangeVal[i]->setStyleSheet("color:#FFFFFF; font-size:24px; font-weight:600; letter-spacing:1px;");
+    }
+
+    /* FRONT / REAR 动态区间条 */
+    const char* barTags[2] = { "FRONT", "REAR" };
+    for (int k = 0; k < 2; k++)
+    {
+        int y = 178 + k * 22;
+
+        QLabel* tag = new QLabel(QString(barTags[k]), rangeCard);
+        tag->setGeometry(18, y - 3, 60, 16);
+        tag->setStyleSheet("color:#5F9FBE; font-size:10px; letter-spacing:1px;");
+
+        QWidget* track = new QWidget(rangeCard);
+        track->setGeometry(82, y, 620, 10);
+        track->setStyleSheet("background: rgba(79,209,232,26); border-radius:5px;");
+
+        divRangeSpan[k] = new QFrame(track);
+        divRangeSpan[k]->setGeometry(0, 0, 0, 10);
+        divRangeSpan[k]->setStyleSheet(
+            "background: qlineargradient(x1:0, y1:0, x2:1, y2:0,"
+            "  stop:0 #2C8FB8, stop:1 #7FF0FF);"
+            "border-radius: 5px;");
+    }
+
+    /* ---- 底部右侧：操作列（AUTO / Start / End / Reset / Back） ---- */
+    autoDivChannelBtn->setFixedSize(240, 40);
+    channelGroup->setFixedSize(240, 96);
+    channelGroup->setStyleSheet(
+        "QGroupBox { border: 1px solid rgba(79,209,232,46); border-radius: 8px;"
+        "  background: rgba(9,24,38,179); }"
+        "QLabel { color: #E2F5FF; background: transparent; }");
+    beginChannelLcdNum->setFixedSize(96, 32);
+    endChannelLcdNum->setFixedSize(96, 32);
+    divChannelListResetBtn2->setFixedSize(240, 36);
+    divChannelBackBtn->setFixedSize(240, 36);
+
+    QVBoxLayout* rightLay = new QVBoxLayout;
+    rightLay->setSpacing(8);
+    rightLay->addWidget(autoDivChannelBtn);
+    rightLay->addWidget(channelGroup);
+    rightLay->addWidget(divChannelListResetBtn2);
+    rightLay->addWidget(divChannelBackBtn);
+
+    downLay->addWidget(rangeCard, Qt::AlignLeft);
+    downLay->addSpacing(12);
+    downLay->addLayout(rightLay);
+
     mainLay->addWidget(divChannelAxis);
     mainLay->addSpacing(0);
     mainLay->addLayout(downLay);
-    //    mainLay->addStretch(0);
-    mainLay->addWidget(divChannelBackBtn, 0, Qt::AlignRight);
 
     connect(divChannelBackBtn, SIGNAL(pressed()), this, SLOT(onDivChannelBackBtnClicked()));
     connect(cameraBodyBtn, SIGNAL(pressed()), this, SLOT(onCameraBodyBtnClicked()));
@@ -1940,6 +2059,47 @@ void setColorCamera::refreshDivChannelList2()
             listLabel2[j][i]->hide();
         }
     }
+
+    /* ---- 刷新底部范围卡片：当前组的 Front/Rear 实际通道范围 ---- */
+    if (!divRangeVal[0])
+    {
+        return;
+    }
+
+    int nUnitTotal = struCnfg.struLevelInfo[struGsh.nLevel].nUnitLevelTotal;
+    int nGroup = struGsh.nUnit / 2;
+    int nFrontUnit = nGroup * 2;
+    int nRearUnit = nFrontUnit + 1;
+    if (nFrontUnit >= nUnitTotal)
+    {
+        nFrontUnit = 0;
+    }
+
+    int fb = struCnfc.struLevelCamera[0].nChannelBegin[nFrontUnit];
+    int fe = struCnfc.struLevelCamera[0].nChannelEnd[nFrontUnit];
+    int rb = (nRearUnit < nUnitTotal) ? struCnfc.struLevelCamera[0].nChannelBegin[nRearUnit] : 0;
+    int re = (nRearUnit < nUnitTotal) ? struCnfc.struLevelCamera[0].nChannelEnd[nRearUnit] : 0;
+
+    divRangeVal[0]->setText(QString::number(fb));
+    divRangeVal[1]->setText(QString::number(fe));
+    divRangeVal[2]->setText(QString::number(rb));
+    divRangeVal[3]->setText(QString::number(re));
+
+    const int nMaxChannel = 1024;
+    int spans[2][2] = { { fb, fe }, { rb, re } };
+    for (int k = 0; k < 2; k++)
+    {
+        QWidget* track = divRangeSpan[k]->parentWidget();
+        int trackW = track ? track->width() : 1;
+        int begin = qBound(0, spans[k][0], nMaxChannel);
+        int end = qBound(0, spans[k][1], nMaxChannel);
+        if (end < begin)
+        {
+            end = begin;
+        }
+        divRangeSpan[k]->setGeometry(begin * trackW / nMaxChannel, 0,
+                                     (end - begin) * trackW / nMaxChannel, 10);
+    }
 }
 
 /* 刷新划分象元界面的显示内容 */
@@ -2372,6 +2532,13 @@ void setColorCamera::onCalibrationBackBtnClicked()
 {
     stackedWidget->setCurrentIndex(SET_COLOR_CAMERA_MAIN_PAGE);
     emit sCalibrationCurveStop();
+
+    //! 由底部 Camera 面板直接进入时，返回设置页
+    if (m_bPanelEntry)
+    {
+        m_bPanelEntry = false;
+        emit backToMainWindow();
+    }
 }
 
 /* 响应校准彩色信号界面中的减小按钮 */
@@ -3150,6 +3317,13 @@ void setColorCamera::onDivChannelBackBtnClicked()
     emit sDivChannelCurveStop();
 
     stackedWidget->setCurrentIndex(SET_COLOR_CAMERA_MAIN_PAGE);
+
+    //! 由底部 Camera 面板直接进入时，返回设置页
+    if (m_bPanelEntry)
+    {
+        m_bPanelEntry = false;
+        emit backToMainWindow();
+    }
 }
 
 #if 0
@@ -4209,6 +4383,13 @@ void setColorCamera::onSensorParametersBackBtnClicked()
     sensorTypeGroup->setCurrentIndex(m_nSensorType - 1);
     sensorModeGroup->setCurrentIndex(m_nSensorMode - 1);
     horizontalFreNum->display(m_fRowFre);
+
+    //! 由底部 Camera 面板直接进入时，返回设置页
+    if (m_bPanelEntry)
+    {
+        m_bPanelEntry = false;
+        emit backToMainWindow();
+    }
 }
 
 /* 响应传感器参数界面传感器类型变化的事件 */
@@ -4320,6 +4501,13 @@ void setColorCamera::onLensBackBtnClicked()
 {
     stackedWidget->setCurrentIndex(SET_COLOR_CAMERA_MAIN_PAGE);
     lensSelectBtn->setTechCheckBoxStyle(struCnfc.nLensType == 1);
+
+    //! 由底部 Camera 面板直接进入时，返回设置页
+    if (m_bPanelEntry)
+    {
+        m_bPanelEntry = false;
+        emit backToMainWindow();
+    }
 }
 
 /* 响应对位测试界面按钮 */
@@ -4704,4 +4892,44 @@ void WholeCalConfirm::setchecked(bool ischecked)
 bool WholeCalConfirm::isChecked()
 {
     return m_bIsChecked;
+}
+
+/*!
+ * \brief setColorCamera::panelOpenCalibration
+ * 供 factorySet 底部 Camera 面板调用，行为与主页面校准按钮一致
+ */
+void setColorCamera::panelOpenCalibration(void)
+{
+    m_bPanelEntry = true;
+    onCalibrationColorSignalClicked();
+}
+
+/*!
+ * \brief setColorCamera::panelOpenDivChannel
+ * 供 factorySet 底部 Camera 面板调用，行为与主页面象元划分按钮一致
+ */
+void setColorCamera::panelOpenDivChannel(void)
+{
+    m_bPanelEntry = true;
+    onDivChannelBtnClicked();
+}
+
+/*!
+ * \brief setColorCamera::panelOpenSensor
+ * 供 factorySet 底部 Camera 面板调用，行为与主页面传感器类型按钮一致
+ */
+void setColorCamera::panelOpenSensor(void)
+{
+    m_bPanelEntry = true;
+    onSensorParametersBtnClicked();
+}
+
+/*!
+ * \brief setColorCamera::panelOpenLens
+ * 供 factorySet 底部 Camera 面板调用，行为与主页面镜头按钮一致
+ */
+void setColorCamera::panelOpenLens(void)
+{
+    m_bPanelEntry = true;
+    onLensParametersBtnClicked();
 }

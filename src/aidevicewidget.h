@@ -1,10 +1,8 @@
 /*
- * @Description:
+ * @Description: 深度学习设备页面（图像采集 + AI板卡磁盘空间）
  * @version:
  * @Author: xiekai
  * @Date: 2026-09-17 19:33:07
- * @LastEditors: xiekai
- * @LastEditTime: 2026-09-18 13:44:30
  */
 #ifndef AIDEVICEWIDGET_H
 #define AIDEVICEWIDGET_H
@@ -12,15 +10,17 @@
 #include <QWidget>
 #include <QThread>
 #include <QVector>
-#include <QListWidget>
 #include <QMutex>
+#include <QListWidget>
 #include <QStackedWidget>
 #include "mylistwidget.h"
-#include "sftpworker.h"
 #include "mypushbutton.h"
+#include "sftpworker.h"
 #include "sortertypes.h"
 #include "aidiskinfowidget.h"
 #include "aiimageacquisitionwidget.h"
+
+class QLabel;
 
 class ImageDownloadDialog;
 
@@ -36,11 +36,18 @@ signals:
 
 public slots:
     /**
-     * @brief: 列表行变化槽函数
-     * @param {int} nIndex
+     * @brief: 刷新图像采集配置与 AI 板卡磁盘空间
      * @return {*}
      */
-    void onListWidgetRowChangedSlt(int nIndex);
+    void onRefresh();
+
+    /**
+     * @brief: 磁盘信息刷新完成，更新在线板卡数量
+     * @param {int} online 在线板卡数
+     * @param {int} total  板卡总数
+     * @return {*}
+     */
+    void onDiskInfoChanged(int online, int total);
 
     /**
      * @brief: 应用按钮按下槽函数
@@ -61,23 +68,28 @@ public slots:
     void onDownBtnPressed();
 
     /**
-     * @brief: 下载完成 
+     * @brief: 下载完成
      * @param {int} idx
      * @param {bool} success
      * @return {*}
-     */    
+     */
     void onDownloadFinished(int idx, bool success);
 
     /**
-     * @brief: 下载进度 
+     * @brief: 下载进度
      * @param {int} idx
      * @param {int} current
      * @param {int} total
      * @return {*}
-     */    
+     */
     void onProgressChanged(int idx, int current, int total);
 
+protected:
+    /* 页面显示时延迟刷新（磁盘查询为同步 UDP，不能在切页事件里阻塞） */
+    void showEvent(QShowEvent* event) override;
+
 private:
+    void createPage();
     void destroySftp();
 
 private:
@@ -87,8 +99,9 @@ private:
     myPushButton* downBtn;                      // 下载按钮
     myPushButton* backBtn;                      // 返回按钮
     myPushButton* applyBtn;                     // 应用按钮
-    myListWidget* listWidget;
-    QStackedWidget* stackedWidget;
+    AiImageAcquisitionWidget* m_acqCard{ nullptr };   // 图像采集卡片
+    AiDiskInfoWidget* m_diskCard{ nullptr };          // AI 板卡磁盘空间卡片
+    QLabel* m_onlineLab{ nullptr };                   // 页头：在线板卡数量
     QMutex mutex;
     DownProgressItem downProgressArr[AI_SFTP_DEV_NUM];
 };

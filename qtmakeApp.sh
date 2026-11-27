@@ -10,6 +10,10 @@ lib_base_path="$path_cur/src/3rdparty"
 
 # global param #
 PLATFORM_335X=1
+
+# 3rdparty 依赖包目录名 (opencv/openssl/libssh2/unilog/spdlog 所在子目录)
+# 默认 xinxin, 可用环境变量覆盖: FACTORY=yangchuang ./qtmakeApp.sh release 6SXZ-600G_335X
+MYFACTORY=${FACTORY:-xinxin}
 # machine type
 MACHINE_CG=15
 
@@ -161,6 +165,7 @@ MYJOBS=${MYJOBS:-$(nproc)}
 [ "$MYJOBS" -gt 12 ] && MYJOBS=12
 echo "========================================"
 echo "  VM 交叉编译: Ubuntu gcc-$GCC_VER aarch64$CCACHE_STR"
+echo "  FACTORY=$MYFACTORY"
 echo "  Sysroot=$SYSROOT"
 echo "  CC=$CC"
 echo "  并行作业=${MYJOBS}"
@@ -168,6 +173,7 @@ echo "========================================"
 
 # set global parameters for qmake (全部命令行传递, VM 交叉编译必须)
 $QMAKE \
+    FACTORY=$MYFACTORY \
     CROSS_COMPILE=1 \
     MYAPP_DIR=$APP_DIR \
     MYLCD_WID=$MYLCD_WID_TMP \
@@ -279,7 +285,8 @@ fi
 if [ "$NO_BUILD" != "1" ]; then
   for f in $APP_BACKUP/*; do
     name=$(basename "$f")
-    if [ ! -e "$APP_DIR/$name" ]; then
+    # -s: 不存在或为 0 字节都要恢复, 避免 distclean/qmake 留下的空文件进安装包
+    if [ ! -s "$APP_DIR/$name" ]; then
       echo "   恢复: $name"
       cp -rf "$f" "$APP_DIR/"
     fi
@@ -301,7 +308,7 @@ fi
 
 # ------ 第一步：把所有运行时 .so 统一复制到 $APP_DIR/lib/ ------
 # 规范: 所有 ARM .so 必须放 src/3rdparty/<name>/arm/lib/
-# 现支持: opencv / openssl / libssh2 / unilog / spdlog / libts
+# 现支持: 扁平库 libts + 工厂目录 $MYFACTORY 下的 opencv/openssl/libssh2/unilog/spdlog
 # tun.ko / fonts 等非 .so 运行时资源保持在 app/lib/ 不动
 
 echo ">> [1/3] 同步 3rdparty ARM .so -> $APP_DIR/lib/"
@@ -310,16 +317,31 @@ echo ">> [1/3] 同步 3rdparty ARM .so -> $APP_DIR/lib/"
 find $path_cur/$APP_DIR/lib -maxdepth 1 -type l -delete
 find $path_cur/$APP_DIR/lib -maxdepth 1 -name '*.so*' -type f -delete
 
-libdirs=`ls $lib_base_path`
-for lib in $libdirs
-do
-  libdir="$lib_base_path/$lib/arm/lib"
-  if [ -d "$libdir" ]; then
+# 拷贝规则 (防止同名库互相覆盖):
+#   1) 扁平库 <lib>/arm/lib        —— 如 libts, 直接拷贝
+#   2) 工厂目录 <factory>/<lib>/arm/lib —— 只展开当前 FACTORY (默认 xinxin),
+#      其他工厂目录 (如 yangchuang) 一律跳过, 避免 xinxin/yangchuang 同名 .so 覆盖
+for lib in $(ls $lib_base_path); do
+  # 情况1: 扁平库
+  if [ -d "$lib_base_path/$lib/arm/lib" ]; then
      # -L: 跟随软链拷实体, 避免断裂软链进入包
-     # 注意: libdir 里可能有 cmake/ 子目录 (opencv), 用通配符只拷文件
      echo "   - $lib"
-     cp -Lf $libdir/*.so* $path_cur/$APP_DIR/lib/ 2>/dev/null || true
+     cp -Lf $lib_base_path/$lib/arm/lib/*.so* $path_cur/$APP_DIR/lib/ 2>/dev/null || true
+     continue
   fi
+  # 情况2: 工厂目录 (子库形如 <factory>/<lib>/arm/lib)
+  OTHER_FACTORY=""
+  for sublib in "$lib_base_path/$lib"/*/arm/lib; do
+     [ -d "$sublib" ] || continue
+     if [ "$lib" = "$MYFACTORY" ]; then
+        subname=$(echo "$sublib" | awk -F/ '{print $(NF-2)}')
+        echo "   - $lib/$subname"
+        cp -Lf $sublib/*.so* $path_cur/$APP_DIR/lib/ 2>/dev/null || true
+     else
+        OTHER_FACTORY="$lib"
+     fi
+  done
+  [ -n "$OTHER_FACTORY" ] && echo "   - 跳过非当前工厂目录: $OTHER_FACTORY (MYFACTORY=$MYFACTORY)"
 done
 
 # 重建软链 (cp -L 后软链信息丢失, 必须按 SOVERSION 重建)
@@ -371,6 +393,19 @@ else
   echo "   ❌ 发现 $LINK_BAD 个断裂软链, 请检查 src/3rdparty!"
   exit 1
 fi
+
+# 校验: 关键库必须存在, 防止工厂目录配置错误打出缺库包
+MISSING_LIB=""
+for need in libopencv_core libopencv_imgproc libopencv_imgcodecs libcrypto libssl libunilog libssh2; do
+  if ! ls ${need}.so* >/dev/null 2>&1; then
+     MISSING_LIB="$MISSING_LIB $need"
+  fi
+done
+if [ -n "$MISSING_LIB" ]; then
+  echo "   ❌ 缺少关键库:$MISSING_LIB (MYFACTORY=$MYFACTORY)"
+  exit 1
+fi
+echo "   ✅ 关键库齐全"
 
 echo ">> lib 概览:"
 ls -la $path_cur/$APP_DIR/lib/ | grep -E '\.so|tun\.ko'

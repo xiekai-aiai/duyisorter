@@ -93,6 +93,12 @@ private:
     //! 相机 / AI 板矩阵（自绘）
     StateMatrixWidget* m_matrix;
 
+    //! 相机矩阵翻页
+    QLabel* m_matrixPageLab;
+    QPushButton* m_matrixPrevBtn;
+    QPushButton* m_matrixNextBtn;
+    void updateMatrixPageIndicator();
+
     //! 控制板矩阵（自绘，与相机板同一控件）
     StateMatrixWidget* m_ctrlMatrix;
 };

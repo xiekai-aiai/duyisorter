@@ -3868,7 +3868,7 @@ Only %1 bg_ images in current directory</translation>
     <message>
         <location filename="../src/params/paramslang.cpp" line="969"/>
         <source>feeder_control</source>
-        <translation>Level Contorl</translation>
+        <translation>Level Control</translation>
     </message>
     <message>
         <location filename="../src/params/paramslang.cpp" line="970"/>
@@ -3998,7 +3998,7 @@ Only %1 bg_ images in current directory</translation>
     <message>
         <location filename="../src/params/paramslang.cpp" line="1281"/>
         <source>vfd_name</source>
-        <translation type="unfinished">Variable Frequency Drive</translation>
+        <translation>Frequency Drive</translation>
     </message>
     <message>
         <location filename="../src/params/paramslang.cpp" line="1282"/>
@@ -4053,7 +4053,7 @@ Only %1 bg_ images in current directory</translation>
     <message>
         <location filename="../src/params/paramslang.cpp" line="43"/>
         <source>background_lamp</source>
-        <translation type="unfinished">BgLamp</translation>
+        <translation> BG Lamp</translation>
     </message>
     <message>
         <location filename="../src/params/paramslang.cpp" line="61"/>
@@ -4088,7 +4088,7 @@ Only %1 bg_ images in current directory</translation>
     <message>
         <location filename="../src/params/paramslang.cpp" line="538"/>
         <source>level_stat</source>
-        <translation type="unfinished"></translation>
+        <translation>Material Level</translation>
     </message>
     <message>
         <location filename="../src/params/paramslang.cpp" line="545"/>
@@ -4867,7 +4867,7 @@ Only %1 bg_ images in current directory</translation>
     <message>
         <location filename="../src/params/paramslang.cpp" line="277"/>
         <source>material_ai_alg</source>
-        <translation type="unfinished">AI Algorithms</translation>
+        <translation>Deep Learning</translation>
     </message>
     <message>
         <location filename="../src/params/paramslang.cpp" line="321"/>
@@ -5124,12 +5124,12 @@ Only %1 bg_ images in current directory</translation>
     <message>
         <location filename="../src/params/paramslang.cpp" line="504"/>
         <source>this_pressure_alarm_times</source>
-        <translation type="unfinished"></translation>
+        <translation>Pressure Alarm Times</translation>
     </message>
     <message>
         <location filename="../src/params/paramslang.cpp" line="505"/>
         <source>total_pressure_alarm</source>
-        <translation type="unfinished"></translation>
+        <translation>Total Pressure Alarm</translation>
     </message>
     <message>
         <location filename="../src/params/paramslang.cpp" line="506"/>
@@ -5174,7 +5174,7 @@ Only %1 bg_ images in current directory</translation>
     <message>
         <location filename="../src/params/paramslang.cpp" line="513"/>
         <source>pressure_not_enough</source>
-        <translation type="unfinished"></translation>
+        <translation>Pressure Low</translation>
     </message>
     <message>
         <location filename="../src/params/paramslang.cpp" line="514"/>
@@ -5401,7 +5401,7 @@ Before Calibration,Please Do Something As Follows:</translation>
     <message>
         <location filename="../src/params/paramslang.cpp" line="1158"/>
         <source>set_function</source>
-        <translation type="unfinished">Set Function</translation>
+        <translation>Algorithm</translation>
     </message>
     <message>
         <location filename="../src/params/paramslang.cpp" line="1159"/>
@@ -5446,7 +5446,7 @@ Before Calibration,Please Do Something As Follows:</translation>
     <message>
         <location filename="../src/params/paramslang.cpp" line="1169"/>
         <source>sys_set</source>
-        <translation type="unfinished">SYS Set</translation>
+        <translation>System Setting</translation>
     </message>
     <message>
         <location filename="../src/params/paramslang.cpp" line="1170"/>
@@ -5471,17 +5471,17 @@ Before Calibration,Please Do Something As Follows:</translation>
     <message>
         <location filename="../src/params/paramslang.cpp" line="1174"/>
         <source>algorithm</source>
-        <translation type="unfinished">Algorithm</translation>
+        <translation>Algorithm</translation>
     </message>
     <message>
         <location filename="../src/params/paramslang.cpp" line="1175"/>
         <source>aux_parameter</source>
-        <translation type="unfinished">AUX-parameter</translation>
+        <translation>AUX</translation>
     </message>
     <message>
         <location filename="../src/params/paramslang.cpp" line="1176"/>
         <source>set_time</source>
-        <translation type="unfinished">Set Time</translation>
+        <translation>Duration</translation>
     </message>
     <message>
         <location filename="../src/params/paramslang.cpp" line="1177"/>
@@ -5516,7 +5516,7 @@ Before Calibration,Please Do Something As Follows:</translation>
     <message>
         <location filename="../src/params/paramslang.cpp" line="1185"/>
         <source>set_machine</source>
-        <translation type="unfinished">Set Machine</translation>
+        <translation>Machine Type</translation>
     </message>
     <message>
         <location filename="../src/params/paramslang.cpp" line="1186"/>
@@ -5531,7 +5531,7 @@ Before Calibration,Please Do Something As Follows:</translation>
     <message>
         <location filename="../src/params/paramslang.cpp" line="1188"/>
         <source>set_vib_voltage</source>
-        <translation type="unfinished">Set VIB voltage</translation>
+        <translation>VIB Voltage</translation>
     </message>
     <message>
         <location filename="../src/params/paramslang.cpp" line="1189"/>
@@ -5561,7 +5561,7 @@ Before Calibration,Please Do Something As Follows:</translation>
     <message>
         <location filename="../src/params/paramslang.cpp" line="1195"/>
         <source>background_proportion</source>
-        <translation type="unfinished">background angle</translation>
+        <translation>Background Angle</translation>
     </message>
     <message>
         <location filename="../src/params/paramslang.cpp" line="1198"/>
@@ -5778,14 +5778,14 @@ Before Calibration,Please Do Something As Follows:</translation>
     <message>
         <location filename="../src/params/paramslang.cpp" line="1241"/>
         <source>acquisition_height</source>
-        <translatorcomment>Acquisition height</translatorcomment>
-        <translation type="unfinished">Acquisition height</translation>
+        <translatorcomment>Capture Height</translatorcomment>
+        <translation>Capture Height</translation>
     </message>
     <message>
         <location filename="../src/params/paramslang.cpp" line="1242"/>
         <source>reasoning_height</source>
-        <translatorcomment>Reasoning height</translatorcomment>
-        <translation type="unfinished">Reasoning height</translation>
+        <translatorcomment>Inference Height</translatorcomment>
+        <translation>Inference Height</translation>
     </message>
     <message>
         <location filename="../src/params/paramslang.cpp" line="1243"/>
@@ -6702,8 +6702,8 @@ Insufficient disk space!</translation>
     <message>
         <location filename="../src/params/paramslang.cpp" line="704"/>
         <source>color_analog_gain</source>
-        <translatorcomment>Ana Gain</translatorcomment>
-        <translation>Ana Gain</translation>
+        <translatorcomment>Analog Gain</translatorcomment>
+        <translation>Analog Gain</translation>
     </message>
     <message>
         <location filename="../src/params/paramslang.cpp" line="705"/>
@@ -7781,6 +7781,100 @@ Insufficient disk space!</translation>
         <source>AI模型</source>
         <translation>AI Model</translation>
     </message>
+    <message>
+        <location filename="../src/mainwidget.cpp" line="1568"/>
+        <source>深度学习设置</source>
+        <translation>Deep Learning</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwidget.cpp"/>
+        <source>U盘</source>
+        <translation>USB</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwidget.cpp"/>
+        <source>已插入</source>
+        <translation>Inserted</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwidget.cpp"/>
+        <source>未插入</source>
+        <translation>Not Inserted</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwidget.cpp"/>
+        <source>检测到U盘</source>
+        <translation>USB drive detected</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwidget.cpp"/>
+        <source>U盘已拔出</source>
+        <translation>USB drive removed</translation>
+    </message>
+</context>
+<context>
+    <name>factorySet</name>
+    <message>
+        <location filename="../src/rgb/factoryset.cpp" line="423"/>
+        <source>深度学习设置</source>
+        <translation>Deep Learning</translation>
+    </message>
+    <message>
+        <location filename="../src/rgb/factoryset.cpp" line="91"/>
+        <source>系统设置</source>
+        <translation>SYSTEM SETTINGS</translation>
+    </message>
+    <message>
+        <location filename="../src/rgb/factoryset.cpp" line="94"/>
+        <source>系统配置 / 参数面板</source>
+        <translation>SYSTEM CONFIGURATION / PARAMETER PANEL</translation>
+    </message>
+    <message>
+        <location filename="../src/rgb/factoryset.cpp" line="3351"/>
+        <source>产量测试</source>
+        <translation>TEST OUTPUT</translation>
+    </message>
+    <message>
+        <location filename="../src/rgb/factoryset.cpp" line="270"/>
+        <source>启用深度学习</source>
+        <translation>Enable Deep Learning</translation>
+    </message>
+    <message>
+        <location filename="../src/rgb/factoryset.cpp" line="1834"/>
+        <source>设置屏保</source>
+        <translation>Screen Saver</translation>
+    </message>
+    <message>
+        <location filename="../src/rgb/factoryset.cpp" line="1839"/>
+        <source>使能屏保</source>
+        <translation>Enable</translation>
+    </message>
+    <message>
+        <location filename="../src/rgb/factoryset.cpp" line="1860"/>
+        <source>请输入新密码</source>
+        <translation>Input New Password</translation>
+    </message>
+    <message>
+        <location filename="../src/rgb/factoryset.cpp" line="1868"/>
+        <source>请确认新密码</source>
+        <translation>Confirm New Password</translation>
+    </message>
+    <message>
+        <source>本次产量(kg)</source>
+        <translation>This Time (kg)</translation>
+    </message>
+    <message>
+        <source>总产量(kg)</source>
+        <translation>Total (kg)</translation>
+    </message>
+    <message>
+        <source>汇总产量(kg)</source>
+        <translation>Summary (kg)</translation>
+    </message>
+    <message>
+        <source>产量测试设置</source>
+        <translation>Test Settings</translation>
+    </message>
 </context>
 <context>
     <name>MergeDialog</name>
@@ -8075,6 +8169,16 @@ Output: %2</translation>
     </message>
 </context>
 <context>
+    <name>myMessageBox</name>
+    <message>
+        <location filename="../src/common/mymessagebox.cpp" line="40"/>
+        <location filename="../src/common/mymessagebox.cpp" line="168"/>
+        <location filename="../src/common/mymessagebox.cpp" line="302"/>
+        <source>系统提示</source>
+        <translation>System Tip</translation>
+    </message>
+</context>
+<context>
     <name>QObject</name>
     <message>
         <location filename="../src/qdatabase.cpp" line="86"/>
@@ -8096,6 +8200,54 @@ Output: %2</translation>
         <location filename="../src/globalflow.cpp" line="4895"/>
         <source>AI未启用</source>
         <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>PageIdentify</name>
+    <message>
+        <location filename="../src/rgb/schemeparams/arithenable.cpp"/>
+        <source>单通道颜色阈值</source>
+        <translation>Single-channel color threshold</translation>
+    </message>
+    <message>
+        <location filename="../src/rgb/schemeparams/arithenable.cpp"/>
+        <source>颜色对比</source>
+        <translation>Color contrast</translation>
+    </message>
+    <message>
+        <location filename="../src/rgb/schemeparams/arithenable.cpp"/>
+        <source>多特征叠加</source>
+        <translation>Multi-feature</translation>
+    </message>
+    <message>
+        <location filename="../src/rgb/schemeparams/arithenable.cpp"/>
+        <source>圆形轮廓匹配度</source>
+        <translation>Circular contour match</translation>
+    </message>
+    <message>
+        <location filename="../src/rgb/schemeparams/arithenable.cpp"/>
+        <source>长短分选</source>
+        <translation>Length sorting</translation>
+    </message>
+    <message>
+        <location filename="../src/rgb/schemeparams/arithenable.cpp"/>
+        <source>尺寸分选</source>
+        <translation>Size sorting</translation>
+    </message>
+    <message>
+        <location filename="../src/rgb/schemeparams/arithenable.cpp"/>
+        <source>尖端识别</source>
+        <translation>Tip detection</translation>
+    </message>
+    <message>
+        <location filename="../src/rgb/schemeparams/arithenable.cpp"/>
+        <source>神经网络</source>
+        <translation>Neural network</translation>
+    </message>
+    <message>
+        <location filename="../src/rgb/schemeparams/arithenable.cpp"/>
+        <source>支撑向量机智能分类</source>
+        <translation>SVM classification</translation>
     </message>
 </context>
 </TS>

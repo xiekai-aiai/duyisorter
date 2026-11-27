@@ -66,7 +66,7 @@ enum{
     };
 #elif(LCD_WIDTH == 1024)
     enum{
-        DISPLAY_WIDTH = 768,
+        DISPLAY_WIDTH = 1024,
         DISPLAY_HEIGHT = 500
     };
 #endif

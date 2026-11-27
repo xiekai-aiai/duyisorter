@@ -10,6 +10,7 @@
 
 #include <QTextEdit>
 #include <QStackedWidget>
+#include <QFrame>
 #include "common/mymutex.h"
 #include "common/mypushbutton.h"
 #include "common/globalconfig.h"
@@ -63,6 +64,12 @@ public:
     void calDivChannelParamsForHalf(int beginCh, int endCh);    // 半通道划象元
     int getCameraBodyID(int x, int y);
     void refreshCalDisplay(void);               // 刷新信号校正界面的显示内容
+
+    /*! 供 factorySet 底部 Camera 面板调用：保持与原四个按钮一致的行为 */
+    void panelOpenCalibration(void);            //! 校准
+    void panelOpenDivChannel(void);             //! 象元划分
+    void panelOpenSensor(void);                 //! 传感器类型
+    void panelOpenLens(void);                   //! 镜头
     void refreshBiasingDisplay(void);           // 刷新设置偏置界面的显示内容
     void refreshGainDisplay(void);              // 刷新增益界面的显示内容
     void refreshSensorDisplay(void);            // 刷新传感器参数界面的显示内容
@@ -340,6 +347,10 @@ private:
     myPushButton *divChannelListResetBtn2;
     QLabel *listLabel2[5][13];
 
+    /* 划分象元页底部范围卡片（动态显示当前组的通道范围） */
+    QLabel *divRangeVal[4] = {NULL, NULL, NULL, NULL};   //! Front Begin/End, Rear Begin/End
+    QFrame *divRangeSpan[2] = {NULL, NULL};              //! Front / Rear 滑条区间
+
     myLabel *m_pixelBeginLabel;
     myLabel *m_pixelEndLabel;
     myLineEdit *m_pixelBeginLbe;
@@ -368,6 +379,8 @@ private:
     int m_nSensorType;
     float m_fRowFre;
     int m_nSensorMode;
+
+    bool m_bPanelEntry = false;     //! 是否由 factorySet 底部 Camera 面板直接进入子页
 
     /* 定义镜头参数页面的控件 */
     QWidget *lensParametersWidget;

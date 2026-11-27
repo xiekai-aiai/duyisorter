@@ -13,7 +13,7 @@ app/lib/libts.so
 app/lib/libts.so.0
 
 # 3rdparty arm 产物
-src/3rdparty/
+# src/3rdparty/
 .DS_Store
 cp_data.sh
 UI参考/UI_RESIZE_ANALYSIS.md 

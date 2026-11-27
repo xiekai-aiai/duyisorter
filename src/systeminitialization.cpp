@@ -322,6 +322,29 @@ public:
         update();
     }
 
+    /* 分页：pageSize<=0 表示不分页 */
+    void setPageSize(int n)
+    {
+        m_pageSize = qMax(0, n);
+        m_page = 0;
+        update();
+    }
+
+    int pageCount() const
+    {
+        if (m_pageSize <= 0)
+            return 1;
+        return qMax(1, (m_rowLabels.size() + m_pageSize - 1) / m_pageSize);
+    }
+
+    int currentPage() const { return m_page; }
+
+    void setPage(int p)
+    {
+        m_page = qBound(0, p, pageCount() - 1);
+        update();
+    }
+
 protected:
     void paintEvent(QPaintEvent*)
     {
@@ -341,7 +364,11 @@ protected:
         QFont hf = font();
         hf.setPixelSize(qMax(10, basePx - 2));
 
-        const int rows = m_rowLabels.size();
+        const int totalRows = m_rowLabels.size();
+        const int firstRow = (m_pageSize > 0) ? m_page * m_pageSize : 0;
+        int rows = (m_pageSize > 0) ? qMin(m_pageSize, totalRows - firstRow) : totalRows;
+        if (rows < 0)
+            rows = 0;
         const qreal bodyTop = panel.top() + headerH + 5;
         const qreal bodyH = panel.bottom() - bodyTop - 5;
         const qreal rowH = (rows > 0) ? qMin<qreal>(58.0, bodyH / rows) : 0.0;
@@ -360,7 +387,7 @@ protected:
         {
             const QFontMetrics fm(numFont);
             for (int r = 0; r < rows; r++)
-                labelW = qMax<qreal>(labelW, fm.horizontalAdvance(m_rowLabels.value(r)));
+                labelW = qMax<qreal>(labelW, fm.horizontalAdvance(m_rowLabels.value(firstRow + r)));
         }
         const qreal chuteW = qMax<qreal>(64.0, labelW + 14.0);
         const qreal cellW = (panel.width() - chuteW - 10.0) / cols;
@@ -402,11 +429,11 @@ protected:
             p.setFont(numFont);
             p.setPen(QColor(0xE8, 0xF6, 0xFF));
             p.drawText(QRectF(rowRect.left() + 2, rowRect.top(), chuteW - 6, rowRect.height()),
-                       Qt::AlignCenter, m_rowLabels.value(r));
+                       Qt::AlignCenter, m_rowLabels.value(firstRow + r));
 
             for (int c = 0; c < cols; c++)
             {
-                const int state = m_rowStates.value(r).value(c, ST_UNUSED);
+                const int state = m_rowStates.value(firstRow + r).value(c, ST_UNUSED);
                 QRectF chip(rowRect.left() + chuteW + c * cellW + 2,
                             rowRect.top() + 4,
                             cellW - 8, rowRect.height() - 8);
@@ -477,7 +504,27 @@ private:
     QString m_txtOffline;
     QStringList m_rowLabels;
     QVector<QVector<int> > m_rowStates;
+    int m_pageSize = 0;     //! 每页行数，0 表示不分页
+    int m_page = 0;         //! 当前页索引
 };
+
+void communicationList::updateMatrixPageIndicator()
+{
+    if (!m_matrix || !m_matrixPageLab || !m_matrixPrevBtn || !m_matrixNextBtn)
+    {
+        return;
+    }
+
+    const int nPages = m_matrix->pageCount();
+    if (m_matrix->currentPage() > nPages - 1)
+    {
+        m_matrix->setPage(nPages - 1);
+    }
+    const int nCur = m_matrix->currentPage();
+    m_matrixPageLab->setText(QString("%1 / %2").arg(nCur + 1).arg(nPages));
+    m_matrixPrevBtn->setEnabled(nCur > 0);
+    m_matrixNextBtn->setEnabled(nCur < nPages - 1);
+}
 
 void communicationList::commuUpdateCtrl()
 {
@@ -516,7 +563,10 @@ void communicationList::commuUpdateCamera()
     /* 通道号 01..，每行两路相机（前视 / 后视） */
     const int unitTotal = struCnfg.struLevelInfo[0].nUnitLevelTotal;
     if (unitTotal <= 0)
+    {
+        updateMatrixPageIndicator();
         return;
+    }
 
     const int rowTotal = (unitTotal + 1) / 2;
     QVector<QVector<int> > rows(rowTotal, QVector<int>(4, ST_UNUSED));
@@ -554,6 +604,8 @@ void communicationList::commuUpdateCamera()
     {
         m_matrix->appendRow(QString("%1").arg(r + 1, 2, 10, QChar('0')), rows[r]);
     }
+
+    updateMatrixPageIndicator();
 }
 
 void communicationList::updateCommunicationResultSlt()
@@ -672,11 +724,49 @@ communicationList::communicationList(QWidget* parent) :
     matrixHdr->addWidget(matrixTitle);
     matrixHdr->addStretch();
     matrixHdr->addWidget(matrixHint);
+
+    /* 相机矩阵翻页：< 页码 > */
+    const QString pageBtnStyle =
+        "QPushButton { border:1px solid rgba(79,209,232,120); border-radius:5px;"
+        "  color:#CFE8F6; background:rgba(12,32,48,180); font-size:14px; }"
+        "QPushButton:pressed { background:rgba(79,209,232,60); color:#FFFFFF; }"
+        "QPushButton:disabled { color:#3A5A6A; border-color:rgba(79,209,232,40); }";
+
+    m_matrixPrevBtn = new QPushButton("<", matrixPanel);
+    m_matrixPrevBtn->setFixedSize(32, 24);
+    m_matrixPrevBtn->setCursor(Qt::PointingHandCursor);
+    m_matrixPrevBtn->setStyleSheet(pageBtnStyle);
+
+    m_matrixPageLab = new QLabel(QString("1 / 1"), matrixPanel);
+    m_matrixPageLab->setFixedWidth(52);
+    m_matrixPageLab->setAlignment(Qt::AlignCenter);
+    m_matrixPageLab->setStyleSheet("color:#8FB4C4; background:transparent; font-size:12px;");
+
+    m_matrixNextBtn = new QPushButton(">", matrixPanel);
+    m_matrixNextBtn->setFixedSize(32, 24);
+    m_matrixNextBtn->setCursor(Qt::PointingHandCursor);
+    m_matrixNextBtn->setStyleSheet(pageBtnStyle);
+
+    matrixHdr->addSpacing(12);
+    matrixHdr->addWidget(m_matrixPrevBtn);
+    matrixHdr->addWidget(m_matrixPageLab);
+    matrixHdr->addWidget(m_matrixNextBtn);
+
     matrixLay->addLayout(matrixHdr);
 
     m_matrix = new StateMatrixWidget;
     m_matrix->setFont(baseFont);
+    m_matrix->setPageSize(10);
     matrixLay->addWidget(m_matrix, 1);
+
+    connect(m_matrixPrevBtn, &QPushButton::clicked, this, [this]() {
+        m_matrix->setPage(m_matrix->currentPage() - 1);
+        updateMatrixPageIndicator();
+    });
+    connect(m_matrixNextBtn, &QPushButton::clicked, this, [this]() {
+        m_matrix->setPage(m_matrix->currentPage() + 1);
+        updateMatrixPageIndicator();
+    });
 
     /* ---- 右：控制板（与相机板相同的矩阵控件，并排显示） ---- */
     QFrame* ctrlPanel = new QFrame;
