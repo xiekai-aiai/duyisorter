@@ -5,17 +5,11 @@
 #include <QCoreApplication>
 #include <QFont>
 #include <QFontMetrics>
-#include <QHostAddress>
 #include <QLinearGradient>
 #include <QString>
-#include <QStringList>
 
-#include "cmdworker.h"
-#include "cmdudpmanager.h"
-#include "aihelper.h"
 #include "globalparams.h"
 #include "mylanguage.h"
-#include "sortertypes.h"
 
 /* 素材目录：状态图标在 topbar_anim2，分段条/顶栏底色在 topbar_anim */
 #define TOPBAR_ASSET_DIR2  ":/res/png2/topbar_anim2/"
@@ -33,106 +27,6 @@
 #define SEGMENT_WIDTH      14
 #define SEGMENT_LIT_LEN    8
 
-//////////////////////////////// AiStatusPollThread ////////////////////////////////
-
-AiStatusPollThread::AiStatusPollThread(QObject* parent)
-    : QThread(parent), m_stopped(true)
-{
-}
-
-void AiStatusPollThread::startPolling()
-{
-    m_stopped = false;
-    if (!isRunning())
-    {
-        start();
-    }
-}
-
-void AiStatusPollThread::stopPolling()
-{
-    m_stopped = true;
-}
-
-void AiStatusPollThread::run()
-{
-    // 每次开始工作重新建立基准，首轮查询只记录不告警
-    m_prev_discard.clear();
-    m_prev_timeout.clear();
-    m_has_prev.clear();
-
-    while (!m_stopped)
-    {
-        const int unit_total = struCnfg.struLevelInfo[struGsh.nLevel].nUnitLevelTotal;
-        const QByteArray request = cmdworker::AiStatusRequest();
-
-        if (m_prev_discard.size() != unit_total)
-        {
-            m_prev_discard.fill(0, unit_total);
-            m_prev_timeout.fill(0, unit_total);
-            m_has_prev.fill(false, unit_total);
-        }
-
-        QStringList issues;
-
-        for (int idx = 0; idx < unit_total && !m_stopped; ++idx)
-        {
-            const QString ip = ai_helper::GetAiIpByIndex(idx);
-            QByteArray response;
-
-            // 轮询用短超时，AI离线时不长时间占用UDP通道
-            if (!CmdUdpManager::instance().onSendCommand(QHostAddress(ip), AI_UPD_CMD_PORT,
-                                                         request, response, 500))
-            {
-                continue;
-            }
-
-            CmdPackage cmd_pkg;
-            if (!cmdworker::ParseCmdPkg(response, cmd_pkg))
-            {
-                continue;
-            }
-
-            const AiStatusInfo status_info = cmdworker::AiStatusResponse(cmd_pkg);
-
-            // 每块板卡与上一次查询值对比，增量超阈值判为异常
-            if (m_has_prev[idx])
-            {
-                // 计数回退视为板卡重启，只更新基准不告警
-                const quint32 discard_delta = status_info.discard_num_ >= m_prev_discard[idx]
-                                              ? status_info.discard_num_ - m_prev_discard[idx] : 0;
-                const quint32 timeout_delta = status_info.timeout_num_ >= m_prev_timeout[idx]
-                                              ? status_info.timeout_num_ - m_prev_timeout[idx] : 0;
-                const int channel = idx / 2 + 1;
-                const QString view = (idx % 2 == 0) ? QString::fromUtf8("前视")
-                                                    : QString::fromUtf8("后视");
-
-                if (discard_delta > AI_STATUS_DELTA_ALARM)
-                {
-                    issues.append(QString::fromUtf8("通道%1%2出现丢包").arg(channel).arg(view));
-                }
-                if (timeout_delta > AI_STATUS_DELTA_ALARM)
-                {
-                    issues.append(QString::fromUtf8("通道%1%2推理异常").arg(channel).arg(view));
-                }
-            }
-
-            m_prev_discard[idx] = status_info.discard_num_;
-            m_prev_timeout[idx] = status_info.timeout_num_;
-            m_has_prev[idx] = true;
-        }
-
-        emit statusUpdated(issues.isEmpty() ? QString()
-                                            : issues.join(QString::fromUtf8("，")) + QString::fromUtf8("。"));
-
-        // 2秒轮询间隔，分段休眠保证停止时能及时退出
-        for (int i = 0; i < 20 && !m_stopped; ++i)
-        {
-            msleep(100);
-        }
-    }
-}
-
 //////////////////////////////// TopBarStatusWidget ////////////////////////////////
 
 TopBarStatusWidget::TopBarStatusWidget(QWidget* parent)
@@ -141,7 +35,6 @@ TopBarStatusWidget::TopBarStatusWidget(QWidget* parent)
       m_fade(0),
       m_fade_target(0),
       m_phase(0),
-      m_poller(0),
       m_work_button(0)
 {
     setFixedHeight(TOPBAR_STATUS_HEIGHT);
@@ -155,20 +48,7 @@ TopBarStatusWidget::TopBarStatusWidget(QWidget* parent)
     m_anim_timer.setInterval(80);
     connect(&m_anim_timer, SIGNAL(timeout()), this, SLOT(onAnimTimeout()));
 
-    m_poller = new AiStatusPollThread(this);
-    connect(m_poller, SIGNAL(statusUpdated(QString)),
-            this, SLOT(onStatusUpdated(QString)), Qt::QueuedConnection);
-
     hide();
-}
-
-TopBarStatusWidget::~TopBarStatusWidget()
-{
-    if (m_poller)
-    {
-        m_poller->stopPolling();
-        m_poller->wait();
-    }
 }
 
 void TopBarStatusWidget::setWorkButton(QWidget* button)
@@ -206,17 +86,13 @@ void TopBarStatusWidget::setRunning(bool running)
             }
         }
 
-        // 每次开始工作清除上次异常描述，首轮查询仅建立基准
+        // 顶栏不再轮询 AI 板卡，异常描述恒为空，只显示正常态
         m_alarm_text.clear();
         m_phase = 0;
         m_fade = 0;
         m_fade_target = 255;
 
         m_anim_timer.start();
-        if (m_poller)
-        {
-            m_poller->startPolling();
-        }
 
         show();
         raise();
@@ -224,29 +100,9 @@ void TopBarStatusWidget::setRunning(bool running)
     }
     else
     {
-        if (m_poller)
-        {
-            m_poller->stopPolling();
-        }
         m_fade_target = 0;
         m_anim_timer.start();
     }
-}
-
-void TopBarStatusWidget::onStatusUpdated(const QString& alarm_text)
-{
-    if (!m_running)
-    {
-        return;
-    }
-
-    if (m_alarm_text == alarm_text)
-    {
-        return;
-    }
-
-    m_alarm_text = alarm_text;
-    update();
 }
 
 void TopBarStatusWidget::onAnimTimeout()
@@ -383,7 +239,7 @@ void TopBarStatusWidget::drawStatus(QPainter& painter) const
         }
     }
 
-    // 状态文字：正常“正常运行”，异常显示具体问题（通道x前视出现丢包 / 推理异常）
+    // 状态文字：顶栏只显示“正常运行”，AI 丢包/超时等明细改在 AI 状态页面按需查询
     const bool chinese = (struCnfg.nLang == LANG_CHS || struCnfg.nLang == LANG_CHT);
     const QString text = alarm ? m_alarm_text
                                : (chinese ? myLan.normal + QString::fromUtf8("运行") : myLan.normal);

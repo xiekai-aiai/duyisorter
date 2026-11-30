@@ -2,57 +2,28 @@
 #define TOPBARSTATUSWIDGET_H
 
 #include <QWidget>
-#include <QThread>
 #include <QPixmap>
 #include <QTimer>
 #include <QRect>
 #include <QString>
-#include <QVector>
 
 /* 运行态顶部状态栏高度（主界面布局按此高度让位） */
 #define TOPBAR_STATUS_HEIGHT 60
-
-/* 单次查询相比上次查询，丢包数/延迟超时数增长超过该值即判为异常 */
-#define AI_STATUS_DELTA_ALARM 10
-
-/*!
- * \brief AI实时状态轮询线程
- * 运行期间周期性读取各AI单元状态，并缓存每块板卡上一次查询值；
- * 单次查询丢包数或延迟超时数增量超过阈值时生成异常描述，交由顶部状态栏显示
- */
-class AiStatusPollThread : public QThread
-{
-    Q_OBJECT
-public:
-    explicit AiStatusPollThread(QObject* parent = 0);
-    void startPolling();
-    void stopPolling();
-
-signals:
-    /*! alarm_text 为空表示正常，否则为“通道x前视出现丢包，通道x后视推理异常”形式的描述 */
-    void statusUpdated(const QString& alarm_text);
-
-protected:
-    void run();
-
-private:
-    volatile bool m_stopped;
-    QVector<quint32> m_prev_discard;    // 各板卡上次查询的丢包数
-    QVector<quint32> m_prev_timeout;    // 各板卡上次查询的延迟超时数
-    QVector<bool> m_has_prev;           // 各板卡是否已有基准值
-};
 
 /*!
  * \brief 开始工作后的顶部实时状态显示
  * 只覆盖“开始工作”按钮左侧区域，直接显示状态图标、状态文字和绿色跑马灯；
  * “开始工作”按钮与右侧时钟继续复用主界面的真实控件，位置保持不变
+ *
+ * 注意：这里不再启动任何线程轮询 AI 板卡状态。
+ * AI 状态只在停留在「AI 状态」页面时由 StatusInfoPage 按需查询用于展示，
+ * 避免持续占用 AI 板卡（尤其是清微板卡）的通信资源。
  */
 class TopBarStatusWidget : public QWidget
 {
     Q_OBJECT
 public:
     explicit TopBarStatusWidget(QWidget* parent = 0);
-    ~TopBarStatusWidget();
 
     bool isRunning() const { return m_running; }
 
@@ -61,7 +32,6 @@ public:
 
 public slots:
     void setRunning(bool running);
-    void onStatusUpdated(const QString& alarm_text);
 
 protected:
     void paintEvent(QPaintEvent* event);
@@ -82,7 +52,6 @@ private:
     QString m_alarm_text;       // 异常描述，空表示正常
 
     QTimer m_anim_timer;        // 流光/淡入淡出动画
-    AiStatusPollThread* m_poller;
     QWidget* m_work_button;     // 主界面“开始工作”按钮，用于确定状态区右边界
 
     QPixmap m_state_normal;     // stateNormal.png    正常状态图标
