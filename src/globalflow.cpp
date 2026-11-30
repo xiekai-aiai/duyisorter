@@ -2585,13 +2585,16 @@ bool GlobalFlow::applyAiModelCls(const QString& model_id, const QString& ip, int
             ModelParam item;
             item.cls_id_ = struCnfp.struGroupIdentify[level][grpId].struAi.struAiClsPara[idi].cls_id_;
             item.threshold_ = struCnfp.struGroupIdentify[level][grpId].struAi.struAiClsPara[idi].threshold_;
+            item.area_model_ = struCnfp.struGroupIdentify[level][grpId].struAi.struAiClsPara[idi].area_model_;
+            item.area_threshold_ = struCnfp.struGroupIdentify[level][grpId].struAi.struAiClsPara[idi].area_threshold_;
             param_vec.append(item);
             LOG_INFO_STM("model cls apply, model id:" << model_id.toStdString() << ", cls id:" << (int)item.cls_id_
-                << ", threshold:" << (int)item.threshold_);
+                << ", threshold:" << (int)item.threshold_ << ", area mode:" << item.area_model_ << ", area threshold:"
+                << item.area_threshold_);
         }
     }
 
-    QByteArray request = cmdworker::ModelParamRequest(param_vec);
+    QByteArray request = cmdworker::ModelParamRequestByArea(param_vec);
     QByteArray response;
     bool ok = CmdUdpManager::instance().onSendCommand(QHostAddress(ip), AI_UPD_CMD_PORT, request,
         response, AI_RESPONSE_TIMEOUT);
@@ -4819,11 +4822,11 @@ void GlobalFlow::initAll()
 
     //! 参数文件存在但内容为空，同样视为异常
     const bool engFileEmpty = QFileInfo(CNF_ENGINEER).exists()
-            && QFileInfo(CNF_ENGINEER).size() <= 0;
+        && QFileInfo(CNF_ENGINEER).size() <= 0;
     const bool globalFileEmpty = QFileInfo(CNF_GLOBAL).exists()
-            && QFileInfo(CNF_GLOBAL).size() <= 0;
+        && QFileInfo(CNF_GLOBAL).size() <= 0;
     const bool cameraFileEmpty = QFileInfo(CNF_CAMERA).exists()
-            && QFileInfo(CNF_CAMERA).size() <= 0;
+        && QFileInfo(CNF_CAMERA).size() <= 0;
 
     getEngineer();              // 获取全局工程参数文件
 
@@ -4880,7 +4883,7 @@ void GlobalFlow::initAll()
     else
     {
         bootStage(BOOT_STAGE_CONFIG, BOOT_STATUS_ERROR,
-                  tr("异常：") + configErrors.join(tr("、")));
+            tr("异常：") + configErrors.join(tr("、")));
     }
 
     // ---------------- 组 1：串口设备 / 机型下发 ----------------
@@ -5200,7 +5203,7 @@ void GlobalFlow::startAiCollect()
             LOG_ERROR_STM("collect opr index:" << idx << " ip:" << ip.toStdString() << " send command failed! reqeust body:" << request.toHex(' ').toUpper().toStdString());
             continue;
         }
-        
+
         CmdPackage cmd_pkg;
         ok = cmdworker::ParseCmdPkg(response, cmd_pkg);
         if (!ok)

@@ -108,7 +108,8 @@ setMaterialSens::setMaterialSens(QWidget* parent) :
     {
         QFont itemFont = font();
         itemFont.setPixelSize(12);
-        for (myListWidgetItem *it : {statusListItem[0], statusListItem[1], statusListItem[2], statusListItem[4]}) {
+        for (myListWidgetItem* it : { statusListItem[0], statusListItem[1], statusListItem[2], statusListItem[4] })
+        {
             if (it) it->setFont(itemFont);
         }
     }
@@ -274,35 +275,79 @@ void setMaterialSens::createAiPage()
 
     m_sigMapper = new QSignalMapper(this);
     m_sigCheckMapper = new QSignalMapper(this);
+    m_sigAreaComBoxMapper = new QSignalMapper(this);
+    m_sigAreaLineEditMapper = new QSignalMapper(this);
 
     for (int i = 0; i < MODEL_MAX_CLS_NUM; i++)
     {
+        // 模型类别复选框
         modelNameCbx[i] = new myCustomCheckBox("", true,
             CB_STYLE_APPLY, pageAi);
         modelNameCbx[i]->setFixedSize(BTN_WIDTH + 5, BTN_HEIGHT + 10);
 
+        m_sigCheckMapper->setMapping(modelNameCbx[i], i);
+        connect(modelNameCbx[i], SIGNAL(pressed()), m_sigCheckMapper, SLOT(map()));
+
+
+        // 模型分类阈值
         thresholdLbl[i] = new myLabel(myLan.sensitivity, pageAi);
         thresholdLineEdit[i] = new myLineEdit(QString("%1").arg(""), pageAi);
         thresholdLineEdit[i]->setReadOnly(true);
-        thresholdLineEdit[i]->setFixedSize(BTN_WIDTH + 20, BTN_HEIGHT);
+        thresholdLineEdit[i]->setFixedSize(BTN_WIDTH, BTN_HEIGHT);
+
+        m_sigMapper->setMapping(thresholdLineEdit[i], i);
+        connect(thresholdLineEdit[i], SIGNAL(pressed()), m_sigMapper, SLOT(map()));
+
+        // 面积模式选择
+        areaChooseBox[i] = new MyComboBox();
+        areaChooseBox[i]->setSizePolicy(QSizePolicy(QSizePolicy::Minimum, QSizePolicy::Minimum));
+        areaChooseBox[i]->setFixedSize(BTN_WIDTH - 20, BTN_HEIGHT);
+        QString g_style1 = "background-color: #263C47;"
+            "color: #DCEEF5;"
+            "border: 1px solid #2E657C;"
+            "border-radius: 4;"
+            "padding-left: 10px;"
+            "outline: none;";
+        areaChooseBox[i]->setStyleSheet(g_style1);
+
+        areaChooseBox[i]->insertItem(EnAreaSelectMode::None, myLan.ai_area_no);
+        areaChooseBox[i]->insertItem(EnAreaSelectMode::Large, myLan.ai_area_large);
+        areaChooseBox[i]->insertItem(EnAreaSelectMode::Small, myLan.ai_area_small);
+
+        m_sigAreaComBoxMapper->setMapping(areaChooseBox[i], i);
+        connect(areaChooseBox[i], SIGNAL(activated(int)), m_sigAreaComBoxMapper, SLOT(map()));
+
+        // 面积阈值
+        areaThresholdLbl[i] = new myLabel(myLan.ai_area_msg, pageAi);
+        areaThresholdEdit[i] = new myLineEdit(QString("%1").arg(""), pageAi);
+        areaThresholdEdit[i]->setReadOnly(true);
+        areaThresholdEdit[i]->setFixedSize(BTN_WIDTH, BTN_HEIGHT);
+
+        m_sigAreaLineEditMapper->setMapping(areaThresholdEdit[i], i);
+        connect(areaThresholdEdit[i], SIGNAL(pressed()), m_sigAreaLineEditMapper, SLOT(map()));
+
         paraModelHLayout[i] = new QHBoxLayout();
         paraModelHLayout[i]->addWidget(modelNameCbx[i]);
         paraModelHLayout[i]->addStretch(1);
         paraModelHLayout[i]->addWidget(thresholdLbl[i]);
         paraModelHLayout[i]->addWidget(thresholdLineEdit[i]);
-        paraModelHLayout[i]->addSpacing(120);
+        paraModelHLayout[i]->addStretch(1);
+        paraModelHLayout[i]->addWidget(areaChooseBox[i]);
+        paraModelHLayout[i]->addStretch(1);
+        paraModelHLayout[i]->addWidget(areaThresholdLbl[i]);
+        paraModelHLayout[i]->addWidget(areaThresholdEdit[i]);
+        paraModelHLayout[i]->addSpacing(20);
         pageModelParaLayout->addLayout(paraModelHLayout[i]);
-
-        m_sigCheckMapper->setMapping(modelNameCbx[i], i);
-        connect(modelNameCbx[i], SIGNAL(pressed()), m_sigCheckMapper, SLOT(map()));
-
-        m_sigMapper->setMapping(thresholdLineEdit[i], i);
-        connect(thresholdLineEdit[i], SIGNAL(pressed()), m_sigMapper, SLOT(map()));
     }
 
-    connect(m_sigMapper, SIGNAL(mapped(int)), this, SLOT(setThresholdLineEdit(int)));
-
+    // 模型类别复选框
     connect(m_sigCheckMapper, SIGNAL(mapped(int)), this, SLOT(setModelNameCbx(int)));
+    // 模型分类阈值
+    connect(m_sigMapper, SIGNAL(mapped(int)), this, SLOT(setThresholdLineEdit(int)));
+    // 面积选择
+    connect(m_sigAreaComBoxMapper, SIGNAL(mapped(int)), this, SLOT(onAreaComboBoxChanged(int)));
+    // 面积阈值
+    connect(m_sigAreaLineEditMapper, SIGNAL(mapped(int)), this, SLOT(onAreaThresholdLineEdit(int)));
 
     updateModeParaInfo();
 }
@@ -325,6 +370,10 @@ void setMaterialSens::updateModeParaInfo()
         modelNameCbx[i]->hide();
         thresholdLbl[i]->hide();
         thresholdLineEdit[i]->hide();
+        areaChooseBox[i]->hide();
+        areaThresholdLbl[i]->hide();
+        areaThresholdEdit[i]->hide();
+
     }
 
     QVector<ModelClsParam> cls_vec;
@@ -358,8 +407,8 @@ void setMaterialSens::updateModeParaInfo()
 
     std::sort(cls_vec.begin(), cls_vec.end(),
         [](const ModelClsParam& a, const ModelClsParam& b) {
-            return a.cls_id_ < b.cls_id_;  // 从小到大
-        });
+        return a.cls_id_ < b.cls_id_;  // 从小到大
+    });
 
     modeParaCount = cls_vec.size();
     for (int i = 0; i < cls_vec.size(); i++)
@@ -370,9 +419,15 @@ void setMaterialSens::updateModeParaInfo()
         modelNameCbx[i]->setCheckBoxName(item.cls_name_);
         modelNameCbx[i]->setChecked(item.is_apply_);
         thresholdLineEdit[i]->setText(QString::number(item.threshold_));
+        areaChooseBox[i]->setCurrentIndex(item.area_model_);
+        areaThresholdEdit[i]->setText(QString::number(item.area_threshold_));
+
         modelNameCbx[i]->show();
         thresholdLbl[i]->show();
         thresholdLineEdit[i]->show();
+        areaChooseBox[i]->show();
+        areaThresholdLbl[i]->show();
+        areaThresholdEdit[i]->show();
     }
 }
 
@@ -397,6 +452,33 @@ void setMaterialSens::setThresholdLineEdit(int index)
     }
 }
 
+void setMaterialSens::onAreaComboBoxChanged(int idx)
+{
+    if (idx < 0)
+    {
+        return;
+    }
+
+    MyComboBox* box = areaChooseBox[idx];
+    LOG_INFO_STM("idx :" << idx << ", currentIdx:" << box->currentIndex() << ", text:" << box->currentText().toStdString());
+    modeParaArr[idx].area_model_ = box->currentIndex();
+    setModeParaInfo();
+}
+
+void setMaterialSens::onAreaThresholdLineEdit(int idx)
+{
+    myInputPanel inputDlg(intType, 0, 65536, areaThresholdEdit[idx]->text().toInt());
+    int ret = inputDlg.exec();
+    if (ret == QDialog::Accepted)
+    {
+        int area = inputDlg.getValue();
+        QString str = QString("%1").arg(area);
+        areaThresholdEdit[idx]->setText(str);
+        modeParaArr[idx].area_threshold_ = area;
+        setModeParaInfo();
+    }
+}
+
 void setMaterialSens::setModeParaInfo()
 {
     QString modelId = QString::fromUtf8(struCnfp.struGroupIdentify[struGsh.nLevel][currentChan].struAi.modelId);
@@ -412,13 +494,15 @@ void setMaterialSens::setModeParaInfo()
             ModelParam item;
             item.cls_id_ = modeParaArr[i].cls_id_;
             item.threshold_ = modeParaArr[i].threshold_;
+            item.area_model_ = modeParaArr[i].area_model_;
+            item.area_threshold_ = modeParaArr[i].area_threshold_;
             param_vec.append(item);
         }
     }
 
     QSet<QString> ipSet = getAiIpSet(tabBar);
     bool success = true;
-    QByteArray request = cmdworker::ModelParamRequest(param_vec);
+    QByteArray request = cmdworker::ModelParamRequestByArea(param_vec);
     for (const QString& ip : ipSet)
     {
         QByteArray response;
@@ -457,7 +541,8 @@ void setMaterialSens::setModeParaInfo()
 
     if (!success)
     {
-        QMessageBox::warning(this, myLan.app_warn, myLan.mdl_prm_app_failed);
+        myMessageBox msgBox(MSG_WARN, myLan.mdl_prm_app_failed);
+        msgBox.exec();
         return;
     }
 

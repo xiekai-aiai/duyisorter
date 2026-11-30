@@ -254,7 +254,6 @@
         <file alias="res/png/Al_Ai.png">res/png2/Al_Ai.png</file>
         <file alias="res/png/Al_General.png">res/png2/Al_General.png</file>
         <file alias="res/png/Al_Shape.png">res/png2/Al_Shape.png</file>
-        <!-- ===== 启动画面资源（loading_qt_kit）===== -->
         <file alias="res/start/loading_bg.png">res/start/loading_qt_kit/loading_bg@1024.png</file>
         <file>res/start/loading_qt_kit/brand_logo.png</file>
         <file>res/start/loading_qt_kit/seg_idle.png</file>
@@ -371,5 +370,6 @@
         <file>res/png2/state_page/signal_abnormal.png</file>
         <file>res/png2/state_page/signal_normal.png</file>
         <file>res/png2/state_page/signal_warning.png</file>
+        <file>res/png2/dialog/dlgBg2.png</file>
     </qresource>
 </RCC>

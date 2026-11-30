@@ -13,6 +13,7 @@
 #include <QSqlQuery>
 #include <QScrollArea>
 #include "common/mypushbutton.h"
+#include "common/mywid.h"
 #include "common/mylabel.h"
 #include "common/mylineedit.h"
 #include "common/mylcdnumber.h"
@@ -39,6 +40,13 @@ class setMaterialSens : public QWidget
     Q_OBJECT
 public:
     explicit setMaterialSens(QWidget* parent = 0);
+
+    enum  EnAreaSelectMode
+    {
+        None = 0,   // 不选
+        Large = 1,  // 选大
+        Small = 2   // 选小
+    };
 
 signals:
     void goToHomePageSig();         // 返回主界面
@@ -104,6 +112,18 @@ public slots:
     void setModelNameCbx(int);
     void updateModeParaInfo();
     void setModeParaInfo();
+
+    /**
+     * @brief: 面积选择框槽函数
+     * @return {*}
+     */
+    void onAreaComboBoxChanged(int);
+
+    /**
+     * @brief: 面积阈值槽函数
+     * @return {*}
+     */
+    void onAreaThresholdLineEdit(int);
 
 private:
     enum
@@ -245,11 +265,16 @@ private:
     QHBoxLayout* paraModelHLayout[MODEL_MAX_CLS_NUM];
     QVBoxLayout* pageModelParaLayout;
     ModelClsParam   modeParaArr[MODEL_MAX_CLS_NUM];
-    myCustomCheckBox* modelNameCbx[MODEL_MAX_CLS_NUM];
-    myLabel* thresholdLbl[MODEL_MAX_CLS_NUM];
-    myLineEdit* thresholdLineEdit[MODEL_MAX_CLS_NUM];
+    myCustomCheckBox* modelNameCbx[MODEL_MAX_CLS_NUM];        // 模型类别复选框
+    myLabel* thresholdLbl[MODEL_MAX_CLS_NUM];                 // 模型分类阈值标签
+    myLineEdit* thresholdLineEdit[MODEL_MAX_CLS_NUM];         // 模型分类阈值
+    MyComboBox* areaChooseBox[MODEL_MAX_CLS_NUM];             // 是否启用面接选择
+    myLabel* areaThresholdLbl[MODEL_MAX_CLS_NUM];             // 面积阈值标签
+    myLineEdit* areaThresholdEdit[MODEL_MAX_CLS_NUM];         // 面积输入框
     QSignalMapper* m_sigMapper;
     QSignalMapper* m_sigCheckMapper;
+    QSignalMapper* m_sigAreaComBoxMapper;
+    QSignalMapper* m_sigAreaLineEditMapper;
     int modeParaCount;
 };
 

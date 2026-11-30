@@ -4,7 +4,7 @@
  * @Author: xiekai
  * @Date: 2026-09-11 15:26:28
  * @LastEditors: xiekai
- * @LastEditTime: 2026-11-17 18:45:41
+ * @LastEditTime: 2026-11-17 20:06:46
  */
 #ifndef SORTERTYPES_H
 #define SORTERTYPES_H
@@ -129,6 +129,7 @@
 #define CMD_LEN_DISK_SPACE 0                  // 磁盘空间命令
 #define CMD_LEN_INFER 1                       // 推理命令
 #define CMD_LEN_MODEL_PARAM 2                 // 模型参数
+#define CMD_LEN_MODEL_PARAM_AREA 5            // 带面积的模型参数
 #define CMD_LEN_IMG_PARAM 10                  // 图像参数命令
 #define CMD_LEN_JETS_PARAM 6                  // 喷阀参数命令
 #define CMD_LEN_START_FIXED 4                 // 启动定检
@@ -206,6 +207,8 @@ typedef struct __model_param_
 {
     quint8 cls_id_;                            // 模型分类ID
     quint8 threshold_;                         // 阈值, 取值范围0~100
+    quint8 area_model_;                        // 面积模式
+    quint16 area_threshold_;                   // 面积阈值
 } ModelParam;
 
 // 模型应用

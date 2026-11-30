@@ -4,14 +4,14 @@
 <context>
     <name>AIMainWidget</name>
     <message>
-        <location filename="../src/rgb/aimainwidget.cpp" line="5065"/>
-        <location filename="../src/rgb/aimainwidget.cpp" line="5140"/>
+        <location filename="../src/rgb/aimainwidget.cpp" line="5105"/>
+        <location filename="../src/rgb/aimainwidget.cpp" line="5180"/>
         <source>( </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/rgb/aimainwidget.cpp" line="5065"/>
-        <location filename="../src/rgb/aimainwidget.cpp" line="5140"/>
+        <location filename="../src/rgb/aimainwidget.cpp" line="5105"/>
+        <location filename="../src/rgb/aimainwidget.cpp" line="5180"/>
         <source> )</source>
         <translation type="unfinished"></translation>
     </message>
@@ -21,14 +21,6 @@
     <message>
         <location filename="../src/rgb/aipreviewwidget.cpp" line="198"/>
         <source>前景显示</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>AiDeviceWidget</name>
-    <message>
-        <location filename="../src/aidevicewidget.cpp" line="370"/>
-        <source>Image Downing... %1%</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -126,8 +118,8 @@
     </message>
     <message>
         <location filename="../aimodelset.ui" line="842"/>
-        <location filename="../src/aimodelset.cpp" line="4712"/>
-        <location filename="../src/aimodelset.cpp" line="4740"/>
+        <location filename="../src/aimodelset.cpp" line="5051"/>
+        <location filename="../src/aimodelset.cpp" line="5079"/>
         <source>新建模型</source>
         <translation type="unfinished"></translation>
     </message>
@@ -148,13 +140,13 @@
     </message>
     <message>
         <location filename="../aimodelset.ui" line="968"/>
-        <location filename="../src/aimodelset.cpp" line="457"/>
+        <location filename="../src/aimodelset.cpp" line="654"/>
         <source>面积阈值</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../aimodelset.ui" line="993"/>
-        <location filename="../src/aimodelset.cpp" line="460"/>
+        <location filename="../src/aimodelset.cpp" line="657"/>
         <source>色差阈值</source>
         <translation type="unfinished"></translation>
     </message>
@@ -179,1159 +171,1203 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2588"/>
+        <location filename="../src/aimodelset.cpp" line="2884"/>
         <source>模型删除</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2589"/>
+        <location filename="../src/aimodelset.cpp" line="2885"/>
         <source>模型导出</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2590"/>
+        <location filename="../src/aimodelset.cpp" line="2886"/>
         <source>模型导入</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2595"/>
-        <location filename="../src/aimodelset.cpp" line="2759"/>
-        <location filename="../src/aimodelset.cpp" line="4848"/>
-        <location filename="../src/aimodelset.cpp" line="5157"/>
+        <location filename="../src/aimodelset.cpp" line="2891"/>
+        <location filename="../src/aimodelset.cpp" line="3055"/>
+        <location filename="../src/aimodelset.cpp" line="5187"/>
+        <location filename="../src/aimodelset.cpp" line="5497"/>
         <source>确定</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2596"/>
-        <location filename="../src/aimodelset.cpp" line="2760"/>
-        <location filename="../src/aimodelset.cpp" line="3027"/>
-        <location filename="../src/aimodelset.cpp" line="3097"/>
-        <location filename="../src/aimodelset.cpp" line="4849"/>
-        <location filename="../src/aimodelset.cpp" line="5158"/>
+        <location filename="../src/aimodelset.cpp" line="2892"/>
+        <location filename="../src/aimodelset.cpp" line="3056"/>
+        <location filename="../src/aimodelset.cpp" line="3327"/>
+        <location filename="../src/aimodelset.cpp" line="3424"/>
+        <location filename="../src/aimodelset.cpp" line="5188"/>
+        <location filename="../src/aimodelset.cpp" line="5498"/>
         <source>取消</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2580"/>
-        <location filename="../src/aimodelset.cpp" line="2627"/>
+        <location filename="../src/aimodelset.cpp" line="2876"/>
+        <location filename="../src/aimodelset.cpp" line="2923"/>
         <source>(该目录下没有 .bin 模型文件)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="374"/>
+        <location filename="../src/aimodelset.cpp" line="571"/>
         <source>跳转页码</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="662"/>
+        <location filename="../src/aimodelset.cpp" line="886"/>
         <source>训练服务连接波动（%1/3）：%2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="666"/>
+        <location filename="../src/aimodelset.cpp" line="890"/>
         <source>训练服务连接连续失败 3 次，已停止轮询</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="680"/>
+        <location filename="../src/aimodelset.cpp" line="904"/>
         <source>训练启动失败：%1（错误码：%2）</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="684"/>
+        <location filename="../src/aimodelset.cpp" line="908"/>
         <source>训练任务已提交，开始查询进度...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="696"/>
+        <location filename="../src/aimodelset.cpp" line="920"/>
         <source>模型下载中：%1%（%2/%3）</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="713"/>
+        <location filename="../src/aimodelset.cpp" line="937"/>
         <source>硬件架构：%1，先下载 JSON：%2.json</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="723"/>
+        <location filename="../src/aimodelset.cpp" line="947"/>
         <source>JSON 下载失败：%1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="758"/>
+        <location filename="../src/aimodelset.cpp" line="982"/>
         <source>JSON 已下载，开始下载模型：%1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="767"/>
+        <location filename="../src/aimodelset.cpp" line="991"/>
         <source>模型下载失败：%1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="788"/>
+        <location filename="../src/aimodelset.cpp" line="1023"/>
         <source>✗ 模型 MD5 校验失败！expected=%1 actual=%2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="795"/>
+        <location filename="../src/aimodelset.cpp" line="1037"/>
         <source>模型下载完成</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="885"/>
+        <location filename="../src/aimodelset.cpp" line="1129"/>
         <source>创建远程目录失败：%1（错误码：%2）</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="889"/>
+        <location filename="../src/aimodelset.cpp" line="1133"/>
         <source>远程目录已创建，准备 SFTP 上传...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="913"/>
+        <location filename="../src/aimodelset.cpp" line="1157"/>
         <source>图片上传</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="914"/>
+        <location filename="../src/aimodelset.cpp" line="1158"/>
         <source>标签上传</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="915"/>
+        <location filename="../src/aimodelset.cpp" line="1159"/>
         <source>classes 上传</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="922"/>
+        <location filename="../src/aimodelset.cpp" line="1166"/>
         <source>上传失败: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="926"/>
+        <location filename="../src/aimodelset.cpp" line="1170"/>
         <source>SFTP 错误：%1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="936"/>
+        <location filename="../src/aimodelset.cpp" line="1180"/>
         <source>SFTP connect 失败：%1:%2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="940"/>
+        <location filename="../src/aimodelset.cpp" line="1184"/>
         <source>SFTP 已连接，开始上传训练数据...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="969"/>
+        <location filename="../src/aimodelset.cpp" line="1213"/>
         <source>SFTP 上传出现错误，继续验证...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="982"/>
-        <location filename="../src/aimodelset.cpp" line="1041"/>
+        <location filename="../src/aimodelset.cpp" line="1226"/>
+        <location filename="../src/aimodelset.cpp" line="1285"/>
         <source>图片</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="988"/>
-        <location filename="../src/aimodelset.cpp" line="1042"/>
+        <location filename="../src/aimodelset.cpp" line="1232"/>
+        <location filename="../src/aimodelset.cpp" line="1286"/>
         <source>标签</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1009"/>
+        <location filename="../src/aimodelset.cpp" line="1253"/>
         <source>%1上传完成，正在验证...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1017"/>
+        <location filename="../src/aimodelset.cpp" line="1261"/>
         <source>训练数据上传验证通过，正在启动远程训练...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1051"/>
+        <location filename="../src/aimodelset.cpp" line="1295"/>
         <source>%1验证通过（%2/%3）</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1061"/>
+        <location filename="../src/aimodelset.cpp" line="1305"/>
         <source>%1验证失败（远程%2 &lt; 本地%3），重试上传 (%4/3)...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1076"/>
+        <location filename="../src/aimodelset.cpp" line="1320"/>
         <source>%1上传验证失败（远程%2 &lt; 本地%3），重试 3 次仍不通过，终止训练</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1164"/>
+        <location filename="../src/aimodelset.cpp" line="1436"/>
         <source>训练服务错误：%1（错误码：%2）</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1172"/>
+        <location filename="../src/aimodelset.cpp" line="1444"/>
         <source>排队中（前面还有 %1 个任务）</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1174"/>
+        <location filename="../src/aimodelset.cpp" line="747"/>
+        <location filename="../src/aimodelset.cpp" line="1446"/>
         <source>训练完成</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1176"/>
+        <location filename="../src/aimodelset.cpp" line="746"/>
+        <location filename="../src/aimodelset.cpp" line="1448"/>
         <source>数据准备中</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1178"/>
+        <location filename="../src/aimodelset.cpp" line="746"/>
+        <location filename="../src/aimodelset.cpp" line="1450"/>
         <source>模型转换中</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1180"/>
+        <location filename="../src/aimodelset.cpp" line="746"/>
+        <location filename="../src/aimodelset.cpp" line="1452"/>
         <source>训练中</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1184"/>
+        <location filename="../src/aimodelset.cpp" line="1456"/>
         <source>训练进度：%1% | %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1197"/>
+        <location filename="../src/aimodelset.cpp" line="1477"/>
         <source>训练完成！开始下载模型：%1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1333"/>
+        <location filename="../src/aimodelset.cpp" line="1613"/>
         <source>当前标注类型：%1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1412"/>
-        <location filename="../src/aimodelset.cpp" line="1774"/>
+        <location filename="../src/aimodelset.cpp" line="1694"/>
+        <location filename="../src/aimodelset.cpp" line="2056"/>
         <source>请先选一个类别 checkbox</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1420"/>
+        <location filename="../src/aimodelset.cpp" line="1702"/>
         <source>未检测到前景框，无法一键标注</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1434"/>
+        <location filename="../src/aimodelset.cpp" line="1716"/>
         <source>一键标注完成，共 %1 个框（类别 %2）</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1447"/>
-        <location filename="../src/aimodelset.cpp" line="1462"/>
-        <location filename="../src/aimodelset.cpp" line="1719"/>
-        <location filename="../src/aimodelset.cpp" line="3872"/>
+        <location filename="../src/aimodelset.cpp" line="1729"/>
+        <location filename="../src/aimodelset.cpp" line="1744"/>
+        <location filename="../src/aimodelset.cpp" line="2001"/>
+        <location filename="../src/aimodelset.cpp" line="4201"/>
         <source>请先选择类别 checkbox</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1452"/>
+        <location filename="../src/aimodelset.cpp" line="1734"/>
         <source>点击前景框 → 标记为当前类别</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1467"/>
+        <location filename="../src/aimodelset.cpp" line="1749"/>
         <source>按住鼠标左键拖动 → 手动画框</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1574"/>
+        <location filename="../src/aimodelset.cpp" line="1856"/>
         <source>请先选中标注</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1661"/>
+        <location filename="../src/aimodelset.cpp" line="1943"/>
         <source>未知类型</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1662"/>
+        <location filename="../src/aimodelset.cpp" line="1944"/>
         <source>类型%1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="322"/>
-        <location filename="../src/aimodelset.cpp" line="1697"/>
+        <location filename="../src/aimodelset.cpp" line="519"/>
+        <location filename="../src/aimodelset.cpp" line="1979"/>
         <source>请先选择图片</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="323"/>
+        <location filename="../src/aimodelset.cpp" line="520"/>
         <source>从训练资源列表选择图片，或导入新的图片资源</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1709"/>
+        <location filename="../src/aimodelset.cpp" line="747"/>
+        <source>数据准备完成</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/aimodelset.cpp" line="747"/>
+        <source>模型转换完成</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/aimodelset.cpp" line="1011"/>
+        <source>✗ 模型文件读取失败，无法校验 MD5：%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/aimodelset.cpp" line="1012"/>
+        <location filename="../src/aimodelset.cpp" line="1025"/>
+        <source>模型校验失败</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/aimodelset.cpp" line="1013"/>
+        <source>模型文件无法读取，MD5 校验失败！
+
+文件：%1
+请检查文件权限或存储空间后重新训练/下载。</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/aimodelset.cpp" line="1026"/>
+        <source>模型文件的 MD5 与 JSON 中记录的不一致，文件可能已损坏！
+
+模型文件：%1
+JSON 中的 md5：%2
+实际计算的 md5：%3
+
+本次下载的模型不可用，请重新训练/下载。</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/aimodelset.cpp" line="1991"/>
         <source>请在图片内操作</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1733"/>
+        <location filename="../src/aimodelset.cpp" line="2015"/>
         <source>选中标注 %1: x=%2 y=%3 w=%4 h=%5</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1736"/>
+        <location filename="../src/aimodelset.cpp" line="2018"/>
         <source>已改为类别 %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1742"/>
+        <location filename="../src/aimodelset.cpp" line="2024"/>
         <source>请先点「前景目标」显示自动标注框</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1753"/>
+        <location filename="../src/aimodelset.cpp" line="2035"/>
         <source>请点击一个前景框或已有标注</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1765"/>
+        <location filename="../src/aimodelset.cpp" line="2047"/>
         <source>点击标注：类别 %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1781"/>
-        <location filename="../src/aimodelset.cpp" line="1799"/>
+        <location filename="../src/aimodelset.cpp" line="2063"/>
+        <location filename="../src/aimodelset.cpp" line="2081"/>
         <source>选中标注：%1  x=%2 y=%3 w=%4 h=%5</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1832"/>
+        <location filename="../src/aimodelset.cpp" line="2114"/>
         <source>标注[%1] 前景像素=%2 %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1834"/>
-        <location filename="../src/aimodelset.cpp" line="1848"/>
-        <location filename="../src/aimodelset.cpp" line="1865"/>
+        <location filename="../src/aimodelset.cpp" line="2116"/>
+        <location filename="../src/aimodelset.cpp" line="2130"/>
+        <location filename="../src/aimodelset.cpp" line="2147"/>
         <source>≥阈值 ✓</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1834"/>
-        <location filename="../src/aimodelset.cpp" line="1848"/>
-        <location filename="../src/aimodelset.cpp" line="1865"/>
+        <location filename="../src/aimodelset.cpp" line="2116"/>
+        <location filename="../src/aimodelset.cpp" line="2130"/>
+        <location filename="../src/aimodelset.cpp" line="2147"/>
         <source>&lt;阈值 ✗</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1846"/>
+        <location filename="../src/aimodelset.cpp" line="2128"/>
         <source>前景框[%1] 前景像素=%2 %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1863"/>
+        <location filename="../src/aimodelset.cpp" line="2145"/>
         <source>预测框[%1] 前景像素=%2 %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1913"/>
+        <location filename="../src/aimodelset.cpp" line="2195"/>
         <source>标注矩形过小，请重新绘制</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="1930"/>
+        <location filename="../src/aimodelset.cpp" line="2212"/>
         <source>标注完成：类型：%1; 边框：x=%2, y=%3, 宽=%4, 高=%5; 中心：x=%6, y=%7</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2097"/>
+        <location filename="../src/aimodelset.cpp" line="2379"/>
         <source>绘制中...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2371"/>
-        <location filename="../src/aimodelset.cpp" line="3865"/>
-        <location filename="../src/aimodelset.cpp" line="3896"/>
-        <location filename="../src/aimodelset.cpp" line="4300"/>
+        <location filename="../src/aimodelset.cpp" line="2653"/>
+        <location filename="../src/aimodelset.cpp" line="4194"/>
+        <location filename="../src/aimodelset.cpp" line="4225"/>
+        <location filename="../src/aimodelset.cpp" line="4629"/>
         <source>请先加载图片</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2398"/>
+        <location filename="../src/aimodelset.cpp" line="2680"/>
         <source>训练集已为空</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2407"/>
+        <location filename="../src/aimodelset.cpp" line="2689"/>
         <source>已从训练集移除 %1 张图片</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2414"/>
+        <location filename="../src/aimodelset.cpp" line="2696"/>
         <source>请先导入图片</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2441"/>
+        <location filename="../src/aimodelset.cpp" line="2723"/>
         <source>批量添加完成：新增 %1 张，跳过 %2 张</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2549"/>
+        <location filename="../src/aimodelset.cpp" line="2831"/>
         <source>加载模型</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2636"/>
-        <location filename="../src/aimodelset.cpp" line="2664"/>
-        <location filename="../src/aimodelset.cpp" line="2683"/>
-        <location filename="../src/aimodelset.cpp" line="2689"/>
-        <location filename="../src/aimodelset.cpp" line="2701"/>
-        <location filename="../src/aimodelset.cpp" line="2722"/>
-        <location filename="../src/aimodelset.cpp" line="2734"/>
-        <location filename="../src/aimodelset.cpp" line="2742"/>
-        <location filename="../src/aimodelset.cpp" line="2776"/>
-        <location filename="../src/aimodelset.cpp" line="2850"/>
-        <location filename="../src/aimodelset.cpp" line="2928"/>
-        <location filename="../src/aimodelset.cpp" line="2934"/>
+        <location filename="../src/aimodelset.cpp" line="2932"/>
+        <location filename="../src/aimodelset.cpp" line="2960"/>
+        <location filename="../src/aimodelset.cpp" line="2979"/>
+        <location filename="../src/aimodelset.cpp" line="2985"/>
         <location filename="../src/aimodelset.cpp" line="2997"/>
-        <location filename="../src/aimodelset.cpp" line="3002"/>
-        <location filename="../src/aimodelset.cpp" line="3008"/>
-        <location filename="../src/aimodelset.cpp" line="3017"/>
-        <location filename="../src/aimodelset.cpp" line="3042"/>
-        <location filename="../src/aimodelset.cpp" line="3044"/>
-        <location filename="../src/aimodelset.cpp" line="3113"/>
-        <location filename="../src/aimodelset.cpp" line="4292"/>
-        <location filename="../src/aimodelset.cpp" line="4363"/>
-        <location filename="../src/aimodelset.cpp" line="4602"/>
-        <location filename="../src/aimodelset.cpp" line="4991"/>
+        <location filename="../src/aimodelset.cpp" line="3018"/>
+        <location filename="../src/aimodelset.cpp" line="3030"/>
+        <location filename="../src/aimodelset.cpp" line="3038"/>
+        <location filename="../src/aimodelset.cpp" line="3074"/>
+        <location filename="../src/aimodelset.cpp" line="3148"/>
+        <location filename="../src/aimodelset.cpp" line="3228"/>
+        <location filename="../src/aimodelset.cpp" line="3234"/>
+        <location filename="../src/aimodelset.cpp" line="3297"/>
+        <location filename="../src/aimodelset.cpp" line="3302"/>
+        <location filename="../src/aimodelset.cpp" line="3308"/>
+        <location filename="../src/aimodelset.cpp" line="3317"/>
+        <location filename="../src/aimodelset.cpp" line="3342"/>
+        <location filename="../src/aimodelset.cpp" line="3344"/>
+        <location filename="../src/aimodelset.cpp" line="3440"/>
+        <location filename="../src/aimodelset.cpp" line="4621"/>
+        <location filename="../src/aimodelset.cpp" line="4692"/>
+        <location filename="../src/aimodelset.cpp" line="4931"/>
+        <location filename="../src/aimodelset.cpp" line="5331"/>
         <source>提示</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2636"/>
-        <location filename="../src/aimodelset.cpp" line="2683"/>
+        <location filename="../src/aimodelset.cpp" line="2932"/>
+        <location filename="../src/aimodelset.cpp" line="2979"/>
         <source>请先选择一个模型</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2640"/>
+        <location filename="../src/aimodelset.cpp" line="2936"/>
         <source>删除模型</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2641"/>
+        <location filename="../src/aimodelset.cpp" line="2937"/>
         <source>确定删除模型 %1 吗？
 将同时删除 .bin 和 .json 文件，此操作不可恢复！</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2661"/>
+        <location filename="../src/aimodelset.cpp" line="2957"/>
         <source>(bin 删除失败)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2662"/>
+        <location filename="../src/aimodelset.cpp" line="2958"/>
         <source>(json 不存在)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2663"/>
+        <location filename="../src/aimodelset.cpp" line="2959"/>
         <source>(数据库已清除)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2663"/>
+        <location filename="../src/aimodelset.cpp" line="2959"/>
         <source>(数据库清除失败)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2664"/>
+        <location filename="../src/aimodelset.cpp" line="2960"/>
         <source>已删除: %1
 %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2675"/>
-        <location filename="../src/aimodelset.cpp" line="2950"/>
+        <location filename="../src/aimodelset.cpp" line="2971"/>
+        <location filename="../src/aimodelset.cpp" line="3250"/>
         <source>删除失败</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2675"/>
+        <location filename="../src/aimodelset.cpp" line="2971"/>
         <source>无法删除模型文件</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2690"/>
+        <location filename="../src/aimodelset.cpp" line="2986"/>
         <source>模型 %1 缺少 .json 文件，是否仍要导出 .bin？</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2698"/>
-        <location filename="../src/aimodelset.cpp" line="2732"/>
-        <location filename="../src/aimodelset.cpp" line="3000"/>
+        <location filename="../src/aimodelset.cpp" line="2994"/>
+        <location filename="../src/aimodelset.cpp" line="3028"/>
+        <location filename="../src/aimodelset.cpp" line="3300"/>
         <source>检测U盘...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2701"/>
-        <location filename="../src/aimodelset.cpp" line="2734"/>
-        <location filename="../src/aimodelset.cpp" line="3003"/>
+        <location filename="../src/aimodelset.cpp" line="2997"/>
+        <location filename="../src/aimodelset.cpp" line="3030"/>
+        <location filename="../src/aimodelset.cpp" line="3303"/>
         <source>未检测到U盘！
 请插上U盘后再试。</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2706"/>
+        <location filename="../src/aimodelset.cpp" line="3002"/>
         <source>正在拷贝 %1.bin ...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2713"/>
+        <location filename="../src/aimodelset.cpp" line="3009"/>
         <source>正在拷贝 %1.json ...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2721"/>
+        <location filename="../src/aimodelset.cpp" line="3017"/>
         <source>模型导出完成</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2723"/>
+        <location filename="../src/aimodelset.cpp" line="3019"/>
         <source>导出完成！
 已拷贝到 /udisk/%1/</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2725"/>
+        <location filename="../src/aimodelset.cpp" line="3021"/>
         <source>模型导出失败</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2726"/>
+        <location filename="../src/aimodelset.cpp" line="3022"/>
         <source>导出失败</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2726"/>
+        <location filename="../src/aimodelset.cpp" line="3022"/>
         <source>U盘写入失败</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2742"/>
+        <location filename="../src/aimodelset.cpp" line="3038"/>
         <source>U 盘里没有 .bin 模型文件</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2747"/>
+        <location filename="../src/aimodelset.cpp" line="3043"/>
         <source>从U盘导入模型</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2777"/>
+        <location filename="../src/aimodelset.cpp" line="3075"/>
         <source>本地已存在 %1，是否覆盖？</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2851"/>
+        <location filename="../src/aimodelset.cpp" line="3149"/>
         <source>导入完成：%1
 %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2853"/>
+        <location filename="../src/aimodelset.cpp" line="3151"/>
         <source>(无 json 文件)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2856"/>
+        <location filename="../src/aimodelset.cpp" line="3154"/>
         <source>导入失败</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2856"/>
+        <location filename="../src/aimodelset.cpp" line="3154"/>
         <source>拷贝 .bin 失败</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2904"/>
+        <location filename="../src/aimodelset.cpp" line="3204"/>
         <source>加载模型: %1  (%2 类)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2910"/>
+        <location filename="../src/aimodelset.cpp" line="3210"/>
         <source>加载模型: %1 (json 读取失败, 默认 1 类)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2929"/>
+        <location filename="../src/aimodelset.cpp" line="3229"/>
         <source>请先在列表中选择要删除的目录</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2935"/>
+        <location filename="../src/aimodelset.cpp" line="3235"/>
         <source>不能删除图片根目录：
 %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2938"/>
+        <location filename="../src/aimodelset.cpp" line="3238"/>
         <source>删除目录</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2939"/>
+        <location filename="../src/aimodelset.cpp" line="3239"/>
         <source>确定删除该目录及其全部内容吗？此操作不可恢复！
 
 %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2951"/>
+        <location filename="../src/aimodelset.cpp" line="3251"/>
         <source>无法删除目录：
 %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="2997"/>
+        <location filename="../src/aimodelset.cpp" line="3297"/>
         <source>源目录不存在！</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3008"/>
+        <location filename="../src/aimodelset.cpp" line="3308"/>
         <source>U盘挂载失败（/udisk 不存在）</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3017"/>
+        <location filename="../src/aimodelset.cpp" line="3317"/>
         <source>目录为空，无需导出</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3021"/>
+        <location filename="../src/aimodelset.cpp" line="3321"/>
         <source>导出到U盘</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3026"/>
+        <location filename="../src/aimodelset.cpp" line="3326"/>
         <source>准备中...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3042"/>
+        <location filename="../src/aimodelset.cpp" line="3342"/>
         <source>已取消</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3045"/>
+        <location filename="../src/aimodelset.cpp" line="3345"/>
         <source>导出完成！
 已拷贝到 %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3068"/>
+        <location filename="../src/aimodelset.cpp" line="3369"/>
         <source>选择图片文件夹</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3093"/>
+        <location filename="../src/aimodelset.cpp" line="3420"/>
         <source>选择</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3104"/>
+        <location filename="../src/aimodelset.cpp" line="3431"/>
         <source>删除</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3105"/>
+        <location filename="../src/aimodelset.cpp" line="3432"/>
         <source>导出</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3113"/>
+        <location filename="../src/aimodelset.cpp" line="3440"/>
         <source>请先选择要导出的目录！</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3125"/>
+        <location filename="../src/aimodelset.cpp" line="3454"/>
         <source>扫描中...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3139"/>
+        <location filename="../src/aimodelset.cpp" line="3468"/>
         <source>扫描中：已找到 %1 张</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3251"/>
+        <location filename="../src/aimodelset.cpp" line="3580"/>
         <source>导入目录必须包含 2 张以上 bg_ 开头的背景图像（当前 %1 张）</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3252"/>
+        <location filename="../src/aimodelset.cpp" line="3581"/>
         <source>警告</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3253"/>
+        <location filename="../src/aimodelset.cpp" line="3582"/>
         <source>导入目录必须包含 2 张以上 bg_ 开头的背景图像
 当前目录仅有 %1 张 bg_ 图片</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3257"/>
+        <location filename="../src/aimodelset.cpp" line="3586"/>
         <source>bg_ 图片不足，导入取消</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3302"/>
+        <location filename="../src/aimodelset.cpp" line="3631"/>
         <source>未找到支持的图片文件</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3308"/>
+        <location filename="../src/aimodelset.cpp" line="3637"/>
         <source>共找到 %1 张图片</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3359"/>
+        <location filename="../src/aimodelset.cpp" line="3688"/>
         <source> (加载失败)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3433"/>
+        <location filename="../src/aimodelset.cpp" line="3762"/>
         <source>第%1页/共%2页 | 当前第%3张/共%4张</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3483"/>
+        <location filename="../src/aimodelset.cpp" line="3812"/>
         <source>请输入有效页码</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3488"/>
+        <location filename="../src/aimodelset.cpp" line="3817"/>
         <source>暂无图片，无法跳转</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3510"/>
+        <location filename="../src/aimodelset.cpp" line="3839"/>
         <source>保存标注失败：无法打开文件 %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3531"/>
+        <location filename="../src/aimodelset.cpp" line="3860"/>
         <source>标注已保存：%1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3548"/>
+        <location filename="../src/aimodelset.cpp" line="3877"/>
         <source>标注文件不存在：%1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3553"/>
+        <location filename="../src/aimodelset.cpp" line="3882"/>
         <source>无法打开标注文件：%1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3586"/>
+        <location filename="../src/aimodelset.cpp" line="3915"/>
         <source>标注已加载：%1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3612"/>
+        <location filename="../src/aimodelset.cpp" line="3941"/>
         <source>图片路径无效</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3619"/>
+        <location filename="../src/aimodelset.cpp" line="3948"/>
         <source>图片加载失败</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3830"/>
+        <location filename="../src/aimodelset.cpp" line="4159"/>
         <source>当前模型类别数为 %1（0 ~ %2），但标注中扫描到的类别不匹配：
 
 </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3835"/>
+        <location filename="../src/aimodelset.cpp" line="4164"/>
         <source>❌ 缺少类别：%1
 </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3837"/>
+        <location filename="../src/aimodelset.cpp" line="4166"/>
         <source>⚠️  存在超范围类别：%1
 </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3839"/>
+        <location filename="../src/aimodelset.cpp" line="4168"/>
         <source>类别不匹配，无法提交训练</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3840"/>
+        <location filename="../src/aimodelset.cpp" line="4169"/>
         <source>类别不匹配，请检查标注文件后重试</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3879"/>
+        <location filename="../src/aimodelset.cpp" line="4208"/>
         <source>前景目标显示中（%1 个框）</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="3906"/>
+        <location filename="../src/aimodelset.cpp" line="4235"/>
         <source>前景像素过滤开启（%1 个框已统计）</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4054"/>
+        <location filename="../src/aimodelset.cpp" line="4383"/>
         <source>本地模型文件不存在: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4058"/>
+        <location filename="../src/aimodelset.cpp" line="4387"/>
         <source>连接板卡上传模型 %1 ...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4065"/>
-        <location filename="../src/aimodelset.cpp" line="4120"/>
-        <location filename="../src/aimodelset.cpp" line="4423"/>
+        <location filename="../src/aimodelset.cpp" line="4394"/>
+        <location filename="../src/aimodelset.cpp" line="4449"/>
+        <location filename="../src/aimodelset.cpp" line="4752"/>
         <source>板卡 SFTP 连接失败 %1:22</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4070"/>
+        <location filename="../src/aimodelset.cpp" line="4399"/>
         <source>板卡创建目录失败 %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4089"/>
+        <location filename="../src/aimodelset.cpp" line="4418"/>
         <source>板卡模型 %1 上传失败</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4094"/>
+        <location filename="../src/aimodelset.cpp" line="4423"/>
         <source>板卡模型 %1 上传完成</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4111"/>
+        <location filename="../src/aimodelset.cpp" line="4440"/>
         <source>上传图片到板卡：%1 → %2 ...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4135"/>
+        <location filename="../src/aimodelset.cpp" line="4464"/>
         <source>图片上传到板卡失败：%1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4158"/>
+        <location filename="../src/aimodelset.cpp" line="4487"/>
         <source>仿真中：model=%1, img=%2 ...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4170"/>
+        <location filename="../src/aimodelset.cpp" line="4499"/>
         <source>仿真通信失败：板卡 %1:%2 无响应</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4178"/>
+        <location filename="../src/aimodelset.cpp" line="4507"/>
         <source>仿真响应解析失败</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4184"/>
+        <location filename="../src/aimodelset.cpp" line="4513"/>
         <source>仿真执行失败（板卡返回 code=%1，可能图片/模型路径问题）</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4191"/>
+        <location filename="../src/aimodelset.cpp" line="4520"/>
         <source>仿真完成：检测到 %1 个目标</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4268"/>
+        <location filename="../src/aimodelset.cpp" line="4597"/>
         <source>仿真查看已关闭</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4292"/>
-        <location filename="../src/aimodelset.cpp" line="4363"/>
+        <location filename="../src/aimodelset.cpp" line="4621"/>
+        <location filename="../src/aimodelset.cpp" line="4692"/>
         <source>请先在模型加载中选择仿真模型！</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4308"/>
+        <location filename="../src/aimodelset.cpp" line="4637"/>
         <source>仿真查看（从缓存加载，%1 个目标）</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4371"/>
+        <location filename="../src/aimodelset.cpp" line="4700"/>
         <source>图片列表为空，请先导入图片目录</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4395"/>
+        <location filename="../src/aimodelset.cpp" line="4724"/>
         <source>批量仿真已完成（从缓存加载，共 %1 张）</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4473"/>
+        <location filename="../src/aimodelset.cpp" line="4802"/>
         <source>批量仿真 %1/%2（%3%）%4 [已缓存]</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4480"/>
+        <location filename="../src/aimodelset.cpp" line="4809"/>
         <source>批量仿真 %1/%2（%3%） %4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4548"/>
+        <location filename="../src/aimodelset.cpp" line="4877"/>
         <source>批量仿真完成：成功 %1 / 总计 %2（失败 %3）</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4549"/>
+        <location filename="../src/aimodelset.cpp" line="4878"/>
         <source>   [仿真查看模式：%1 按钮开启中]</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4583"/>
+        <location filename="../src/aimodelset.cpp" line="4912"/>
         <source>筛选错标图片中...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4592"/>
+        <location filename="../src/aimodelset.cpp" line="4921"/>
         <source>筛选错标图片中... %1/%2（%3 张错标）</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4597"/>
+        <location filename="../src/aimodelset.cpp" line="4926"/>
         <source>筛选完成：%1 张图片有错标 / 总计 %2 张</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4603"/>
+        <location filename="../src/aimodelset.cpp" line="4932"/>
         <source>全部 %1 张图片标注和仿真结果一致，没有错标！</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4629"/>
+        <location filename="../src/aimodelset.cpp" line="4958"/>
         <source>正在训练，查询最新进度...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4632"/>
+        <location filename="../src/aimodelset.cpp" line="4961"/>
         <source>训练流程正在进行中，请等待完成</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4639"/>
+        <location filename="../src/aimodelset.cpp" line="4968"/>
         <source>训练集为空，请先添加训练图片</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4643"/>
+        <location filename="../src/aimodelset.cpp" line="4972"/>
         <source>训练图片数量不足（当前 %1 张，需超过 20 张，不含背景图）</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4647"/>
+        <location filename="../src/aimodelset.cpp" line="4976"/>
         <source>模型名为空，请先创建或加载模型</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4652"/>
+        <location filename="../src/aimodelset.cpp" line="4981"/>
         <source>准备训练数据（%1 张图片）...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4663"/>
+        <location filename="../src/aimodelset.cpp" line="4992"/>
         <source>prepareTrain 失败：tmp/image 为空，请检查训练图片路径</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4666"/>
+        <location filename="../src/aimodelset.cpp" line="4995"/>
         <source>训练数据准备完成：%1 张图片 + %2 个标签</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4690"/>
+        <location filename="../src/aimodelset.cpp" line="5021"/>
         <source>正在创建远程训练任务目录... 任务ID：%1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4720"/>
+        <location filename="../src/aimodelset.cpp" line="5059"/>
         <source>模型名称:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4722"/>
+        <location filename="../src/aimodelset.cpp" line="5061"/>
         <source>仅允许英文字母、数字、下划线 _</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4754"/>
+        <location filename="../src/aimodelset.cpp" line="5093"/>
         <source>类别列表:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4799"/>
-        <location filename="../src/aimodelset.cpp" line="4801"/>
-        <location filename="../src/aimodelset.cpp" line="4871"/>
+        <location filename="../src/aimodelset.cpp" line="5138"/>
+        <location filename="../src/aimodelset.cpp" line="5140"/>
+        <location filename="../src/aimodelset.cpp" line="5211"/>
         <source>类别%1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4806"/>
+        <location filename="../src/aimodelset.cpp" line="5145"/>
         <source>删除此类</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4837"/>
+        <location filename="../src/aimodelset.cpp" line="5176"/>
         <source>+ 新增类别</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4882"/>
+        <location filename="../src/aimodelset.cpp" line="5222"/>
         <source>新建模型: %1, 类别数: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="4992"/>
+        <location filename="../src/aimodelset.cpp" line="5332"/>
         <source>训练服务器尚未配置，请先配置训练服务器参数</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5003"/>
+        <location filename="../src/aimodelset.cpp" line="5343"/>
         <source>训练服务器配置</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5042"/>
+        <location filename="../src/aimodelset.cpp" line="5382"/>
         <source>训练服务器 IP</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5043"/>
+        <location filename="../src/aimodelset.cpp" line="5383"/>
         <source>HTTP 端口</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5044"/>
+        <location filename="../src/aimodelset.cpp" line="5384"/>
         <source>SFTP 端口</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5045"/>
+        <location filename="../src/aimodelset.cpp" line="5385"/>
         <source>SFTP 用户名</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5046"/>
+        <location filename="../src/aimodelset.cpp" line="5386"/>
         <source>SFTP 密码</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5058"/>
+        <location filename="../src/aimodelset.cpp" line="5398"/>
         <source>服务器 IP:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5059"/>
+        <location filename="../src/aimodelset.cpp" line="5399"/>
         <source>HTTP 端口:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5060"/>
+        <location filename="../src/aimodelset.cpp" line="5400"/>
         <source>SFTP 端口:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5061"/>
+        <location filename="../src/aimodelset.cpp" line="5401"/>
         <source>SFTP 用户名:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5062"/>
+        <location filename="../src/aimodelset.cpp" line="5402"/>
         <source>SFTP 密码:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5067"/>
+        <location filename="../src/aimodelset.cpp" line="5407"/>
         <source>测试 HTTP 连接</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5068"/>
+        <location filename="../src/aimodelset.cpp" line="5408"/>
         <source>测试 SFTP 连接</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5084"/>
+        <location filename="../src/aimodelset.cpp" line="5424"/>
         <source>请先填写有效的 IP 和 HTTP 端口</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5090"/>
+        <location filename="../src/aimodelset.cpp" line="5430"/>
         <source>正在测试 HTTP 连接 %1:%2 ...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5113"/>
+        <location filename="../src/aimodelset.cpp" line="5453"/>
         <source>HTTP 连接失败：5 秒超时（%1:%2）</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5116"/>
+        <location filename="../src/aimodelset.cpp" line="5456"/>
         <source>HTTP 连接失败：%1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5120"/>
+        <location filename="../src/aimodelset.cpp" line="5460"/>
         <source>HTTP 连接成功（HTTP %1）</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5133"/>
+        <location filename="../src/aimodelset.cpp" line="5473"/>
         <source>请先填写有效的 IP 和 SFTP 端口</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5139"/>
+        <location filename="../src/aimodelset.cpp" line="5479"/>
         <source>正在测试 SFTP 连接 %1:%2 ...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5146"/>
+        <location filename="../src/aimodelset.cpp" line="5486"/>
         <source>SFTP 连接成功（%1@%2:%3）</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5149"/>
+        <location filename="../src/aimodelset.cpp" line="5489"/>
         <source>SFTP 连接失败：%1:%2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5169"/>
+        <location filename="../src/aimodelset.cpp" line="5509"/>
         <source>输入错误</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5169"/>
+        <location filename="../src/aimodelset.cpp" line="5509"/>
         <source>请填写有效的 IP 和端口</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5192"/>
+        <location filename="../src/aimodelset.cpp" line="5533"/>
         <source>训练服务器已更新：HTTP %1，SFTP %2:%3</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4006,6 +4042,26 @@
     <message>
         <location filename="../src/params/paramslang.cpp" line="1283"/>
         <source>vfd_frequency</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/params/paramslang.cpp" line="1286"/>
+        <source>ai_area_no</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/params/paramslang.cpp" line="1287"/>
+        <source>ai_area_large</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/params/paramslang.cpp" line="1288"/>
+        <source>ai_area_small</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/params/paramslang.cpp" line="1289"/>
+        <source>ai_area_msg</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7095,243 +7151,312 @@
         <translation>تمام طرح ها</translation>
     </message>
     <message>
-        <location filename="../src/globalflow.cpp" line="4791"/>
-        <location filename="../src/globalflow.cpp" line="4829"/>
+        <location filename="../src/globalflow.cpp" line="4792"/>
+        <location filename="../src/globalflow.cpp" line="4848"/>
         <source>工程参数文件异常</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/globalflow.cpp" line="4793"/>
-        <location filename="../src/globalflow.cpp" line="4833"/>
+        <location filename="../src/globalflow.cpp" line="4794"/>
+        <location filename="../src/globalflow.cpp" line="4852"/>
         <source>全局参数文件异常</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/globalflow.cpp" line="4795"/>
-        <location filename="../src/globalflow.cpp" line="4837"/>
+        <location filename="../src/globalflow.cpp" line="4796"/>
+        <location filename="../src/globalflow.cpp" line="4856"/>
         <source>相机参数文件异常</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/globalflow.cpp" line="4797"/>
+        <location filename="../src/globalflow.cpp" line="4798"/>
         <source>方案参数文件异常</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/globalflow.cpp" line="4807"/>
+        <location filename="../src/globalflow.cpp" line="4808"/>
         <source>正在读取系统配置…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/globalflow.cpp" line="4814"/>
+        <location filename="../src/globalflow.cpp" line="4837"/>
         <source>系统配置文件缺失</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/globalflow.cpp" line="4865"/>
+        <location filename="../src/globalflow.cpp" line="4878"/>
         <source>系统配置正常</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/globalflow.cpp" line="4870"/>
+        <location filename="../src/globalflow.cpp" line="4883"/>
         <source>异常：</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/globalflow.cpp" line="4870"/>
-        <location filename="../src/globalflow.cpp" line="4912"/>
+        <location filename="../src/globalflow.cpp" line="4883"/>
+        <location filename="../src/globalflow.cpp" line="4928"/>
         <source>、</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/globalflow.cpp" line="4874"/>
+        <location filename="../src/globalflow.cpp" line="4887"/>
         <source>正在检测串口设备…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/globalflow.cpp" line="4881"/>
+        <location filename="../src/globalflow.cpp" line="4894"/>
         <source>串口设备正常</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/globalflow.cpp" line="4885"/>
+        <location filename="../src/globalflow.cpp" line="4898"/>
         <source>串口设备打开失败</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/globalflow.cpp" line="4891"/>
+        <location filename="../src/globalflow.cpp" line="4905"/>
         <source>AI检测未启用</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/globalflow.cpp" line="4895"/>
+        <location filename="../src/globalflow.cpp" line="4909"/>
         <source>AI未启用</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/globalflow.cpp" line="4899"/>
+        <location filename="../src/globalflow.cpp" line="4913"/>
         <source>正在下发AI参数…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/globalflow.cpp" line="4907"/>
+        <location filename="../src/globalflow.cpp" line="4923"/>
         <source>AI功能模块正常</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/globalflow.cpp" line="4912"/>
+        <location filename="../src/globalflow.cpp" line="4928"/>
         <source>AI设备异常：</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/globalflow.cpp" line="4917"/>
+        <location filename="../src/globalflow.cpp" line="4933"/>
         <source>正在初始化界面与数据表…</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ImageDownloadDialog</name>
+    <message>
+        <location filename="../src/aidevicewidget.cpp" line="58"/>
+        <source>图像下载</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/aidevicewidget.cpp" line="84"/>
+        <source>总进度</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/aidevicewidget.cpp" line="126"/>
+        <location filename="../src/aidevicewidget.cpp" line="178"/>
+        <location filename="../src/aidevicewidget.cpp" line="204"/>
+        <source>等待中</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/aidevicewidget.cpp" line="157"/>
+        <location filename="../src/aidevicewidget.cpp" line="182"/>
+        <source>正在从 AI 板卡下载图像…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/aidevicewidget.cpp" line="159"/>
+        <source>关闭</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/aidevicewidget.cpp" line="203"/>
+        <source>%1/%2 张</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/aidevicewidget.cpp" line="222"/>
+        <source>完成</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/aidevicewidget.cpp" line="222"/>
+        <source>失败</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/aidevicewidget.cpp" line="231"/>
+        <source>Download Finished!</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/aidevicewidget.cpp" line="231"/>
+        <source>Download Failed!</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/aidevicewidget.cpp" line="236"/>
+        <source>对话框将在 3 秒后自动关闭</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>LoadingWindow</name>
+    <message>
+        <location filename="../src/loadingwindow.cpp" line="377"/>
+        <source>AI色选机</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>MainWidget</name>
     <message>
-        <location filename="../src/mainwidget.cpp" line="1489"/>
-        <source>AI设置</source>
+        <location filename="../src/mainwidget.cpp" line="1544"/>
+        <source>深度学习设置</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/mainwidget.cpp" line="1493"/>
+        <location filename="../src/mainwidget.cpp" line="1548"/>
         <source>实时产量</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/mainwidget.cpp" line="1495"/>
-        <source>AI模型</source>
+        <location filename="../src/mainwidget.cpp" line="1550"/>
+        <source>深度学习模型</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>MergeDialog</name>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="62"/>
+        <location filename="../src/merge_dialog.cpp" line="118"/>
         <source>合并标注目录</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="70"/>
+        <location filename="../src/merge_dialog.cpp" line="126"/>
         <source>源目录（最多 10 个）</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="86"/>
+        <location filename="../src/merge_dialog.cpp" line="142"/>
         <source>+ 添加源目录</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="94"/>
+        <location filename="../src/merge_dialog.cpp" line="150"/>
         <source>合并输出目录</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="97"/>
+        <location filename="../src/merge_dialog.cpp" line="153"/>
         <source>输出路径：</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="99"/>
+        <location filename="../src/merge_dialog.cpp" line="155"/>
         <source>请选择或等待自动生成...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="119"/>
+        <location filename="../src/merge_dialog.cpp" line="175"/>
         <source>输出路径</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="122"/>
+        <location filename="../src/merge_dialog.cpp" line="178"/>
         <source>浏览...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="129"/>
+        <location filename="../src/merge_dialog.cpp" line="185"/>
         <source>拷贝模式</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="131"/>
+        <location filename="../src/merge_dialog.cpp" line="187"/>
         <source>拷贝全部图片（bg_ 无标注也拷）</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="132"/>
+        <location filename="../src/merge_dialog.cpp" line="188"/>
         <source>仅拷贝有标注的图片（txt 配对成功的）</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="154"/>
+        <location filename="../src/merge_dialog.cpp" line="210"/>
         <source>执行合并</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="158"/>
+        <location filename="../src/merge_dialog.cpp" line="214"/>
         <source>关闭</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="183"/>
+        <location filename="../src/merge_dialog.cpp" line="239"/>
         <source>请选择源目录...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="203"/>
+        <location filename="../src/merge_dialog.cpp" line="259"/>
         <source>源目录路径</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="207"/>
+        <location filename="../src/merge_dialog.cpp" line="263"/>
         <source>浏览</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="213"/>
+        <location filename="../src/merge_dialog.cpp" line="269"/>
         <source>移除</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="238"/>
+        <location filename="../src/merge_dialog.cpp" line="293"/>
         <source>选择源目录</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="273"/>
+        <location filename="../src/merge_dialog.cpp" line="324"/>
         <source>选择输出目录</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="318"/>
-        <location filename="../src/merge_dialog.cpp" line="324"/>
+        <location filename="../src/merge_dialog.cpp" line="366"/>
+        <location filename="../src/merge_dialog.cpp" line="372"/>
         <source>警告</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="318"/>
+        <location filename="../src/merge_dialog.cpp" line="366"/>
         <source>请先添加至少一个有效源目录</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="324"/>
+        <location filename="../src/merge_dialog.cpp" line="372"/>
         <source>请指定合并输出目录</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="333"/>
+        <location filename="../src/merge_dialog.cpp" line="381"/>
         <source>提示</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="333"/>
+        <location filename="../src/merge_dialog.cpp" line="381"/>
         <source>未收集到任何图片，请检查源目录</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="338"/>
+        <location filename="../src/merge_dialog.cpp" line="386"/>
         <source>源目录：%1 个
 收集图片：%2 张
 配对成功 txt：%3 个
@@ -7339,7 +7464,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="349"/>
+        <location filename="../src/merge_dialog.cpp" line="397"/>
         <source>
 
 ⚠️ 发现 %1 张图片尺寸与参考 %2x%3 不一致：
@@ -7347,87 +7472,87 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="353"/>
+        <location filename="../src/merge_dialog.cpp" line="401"/>
         <source>  · </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="355"/>
+        <location filename="../src/merge_dialog.cpp" line="403"/>
         <source>  ... 还有 %1 张未列出
 </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="356"/>
+        <location filename="../src/merge_dialog.cpp" line="404"/>
         <source>
 是否继续合并？</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="357"/>
+        <location filename="../src/merge_dialog.cpp" line="405"/>
         <source>尺寸不一致警告</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="361"/>
+        <location filename="../src/merge_dialog.cpp" line="409"/>
         <source>确认合并</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="361"/>
+        <location filename="../src/merge_dialog.cpp" line="409"/>
         <source>
 
 开始合并？</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="368"/>
+        <location filename="../src/merge_dialog.cpp" line="416"/>
         <source>开始合并：
 </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="370"/>
+        <location filename="../src/merge_dialog.cpp" line="418"/>
         <source>  目录%1(%2): 0 / %3
 </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="401"/>
+        <location filename="../src/merge_dialog.cpp" line="449"/>
         <source>正在拷贝：
 </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="405"/>
-        <location filename="../src/merge_dialog.cpp" line="435"/>
+        <location filename="../src/merge_dialog.cpp" line="453"/>
+        <location filename="../src/merge_dialog.cpp" line="483"/>
         <source>  目录%1(%2): %3 / %4
 </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="433"/>
+        <location filename="../src/merge_dialog.cpp" line="481"/>
         <source>完成！
 </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="442"/>
+        <location filename="../src/merge_dialog.cpp" line="490"/>
         <source>错误</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="442"/>
+        <location filename="../src/merge_dialog.cpp" line="490"/>
         <source>合并失败：%1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="444"/>
+        <location filename="../src/merge_dialog.cpp" line="492"/>
         <source>完成</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/merge_dialog.cpp" line="445"/>
+        <location filename="../src/merge_dialog.cpp" line="493"/>
         <source>合并完成！
 成功拷贝 %1 张图片。
 输出目录：%2</source>
@@ -7437,47 +7562,47 @@
 <context>
     <name>ModelApi</name>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5256"/>
-        <location filename="../src/aimodelset.cpp" line="5291"/>
-        <location filename="../src/aimodelset.cpp" line="5322"/>
+        <location filename="../src/aimodelset.cpp" line="5597"/>
+        <location filename="../src/aimodelset.cpp" line="5632"/>
+        <location filename="../src/aimodelset.cpp" line="5663"/>
         <source>任务 ID 不能为空</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5368"/>
+        <location filename="../src/aimodelset.cpp" line="5709"/>
         <source>模型名称不能为空</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5372"/>
-        <location filename="../src/aimodelset.cpp" line="5395"/>
+        <location filename="../src/aimodelset.cpp" line="5713"/>
+        <location filename="../src/aimodelset.cpp" line="5736"/>
         <source>保存路径不能为空</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5391"/>
+        <location filename="../src/aimodelset.cpp" line="5732"/>
         <source>模型Json不能为空</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5426"/>
+        <location filename="../src/aimodelset.cpp" line="5767"/>
         <source>HTTP 状态码异常：%1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5477"/>
+        <location filename="../src/aimodelset.cpp" line="5818"/>
         <source>[HTTP 失败] 错误码=%1，错误信息=%2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5502"/>
-        <location filename="../src/aimodelset.cpp" line="5524"/>
+        <location filename="../src/aimodelset.cpp" line="5843"/>
+        <location filename="../src/aimodelset.cpp" line="5865"/>
         <source>响应解析失败：%1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/aimodelset.cpp" line="5509"/>
-        <location filename="../src/aimodelset.cpp" line="5534"/>
+        <location filename="../src/aimodelset.cpp" line="5850"/>
+        <location filename="../src/aimodelset.cpp" line="5875"/>
         <source>未知错误</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7487,6 +7612,183 @@
     <message>
         <location filename="../src/qdatabase.cpp" line="86"/>
         <source>Table Create failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>Throughput</name>
+    <message>
+        <location filename="../src/rgb/throughput.cpp" line="287"/>
+        <source>产量测试设置</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>communication</name>
+    <message>
+        <location filename="../src/systeminitialization.cpp" line="35"/>
+        <source>接口板%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/systeminitialization.cpp" line="45"/>
+        <source>控制板%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/systeminitialization.cpp" line="57"/>
+        <source>相机板%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/systeminitialization.cpp" line="63"/>
+        <location filename="../src/systeminitialization.cpp" line="134"/>
+        <location filename="../src/systeminitialization.cpp" line="136"/>
+        <source>、</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/systeminitialization.cpp" line="90"/>
+        <source>正在校验加密授权…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/systeminitialization.cpp" line="105"/>
+        <source>UI加密正常</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/systeminitialization.cpp" line="109"/>
+        <source>加密授权未通过</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/systeminitialization.cpp" line="119"/>
+        <source>正在执行设备自检…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/systeminitialization.cpp" line="141"/>
+        <source>硬件工作正常</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/systeminitialization.cpp" line="147"/>
+        <source>设备通信异常（详见自检列表）</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/systeminitialization.cpp" line="149"/>
+        <source>硬件异常：</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>communicationList</name>
+    <message>
+        <location filename="../src/systeminitialization.cpp" line="498"/>
+        <location filename="../src/systeminitialization.cpp" line="513"/>
+        <source>Normal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/systeminitialization.cpp" line="498"/>
+        <location filename="../src/systeminitialization.cpp" line="513"/>
+        <source>Abnormal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/systeminitialization.cpp" line="498"/>
+        <location filename="../src/systeminitialization.cpp" line="513"/>
+        <source>Warning</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/systeminitialization.cpp" line="498"/>
+        <location filename="../src/systeminitialization.cpp" line="513"/>
+        <source>Offline</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/systeminitialization.cpp" line="499"/>
+        <source>Status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/systeminitialization.cpp" line="641"/>
+        <source>CHUTES</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/systeminitialization.cpp" line="641"/>
+        <source>CAMERAS</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/systeminitialization.cpp" line="641"/>
+        <source>AI LINK</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/systeminitialization.cpp" line="641"/>
+        <source>ALARMS</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/systeminitialization.cpp" line="664"/>
+        <source>CAMERA / AI MATRIX</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/systeminitialization.cpp" line="669"/>
+        <source>Chute matrix · live</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/systeminitialization.cpp" line="691"/>
+        <source>CONTROL BOARD</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/systeminitialization.cpp" line="694"/>
+        <source>Communication status</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>factorySet</name>
+    <message>
+        <location filename="../src/rgb/factoryset.cpp" line="175"/>
+        <source>启用深度学习</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/rgb/factoryset.cpp" line="423"/>
+        <source>深度学习设置</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>myAIInfoWidget</name>
+    <message>
+        <location filename="../src/common/mymessagebox.cpp" line="302"/>
+        <source>系统提示</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>myInfoWidget</name>
+    <message>
+        <location filename="../src/common/mymessagebox.cpp" line="168"/>
+        <source>系统提示</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>myMessageBox</name>
+    <message>
+        <location filename="../src/common/mymessagebox.cpp" line="40"/>
+        <source>系统提示</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

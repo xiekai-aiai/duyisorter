@@ -4,7 +4,7 @@
  * @Author: xiekai
  * @Date: 2026-09-11 15:23:37
  * @LastEditors: xiekai
- * @LastEditTime: 2026-11-17 18:42:18
+ * @LastEditTime: 2026-11-27 10:03:27
  */
 #ifndef CMDWORKER_H
 #define CMDWORKER_H
@@ -49,6 +49,9 @@ namespace cmdworker
 
     // 模型参数
     QByteArray ModelParamRequest(const QVector<ModelParam>& info);
+
+    // 模型参数带面积
+    QByteArray ModelParamRequestByArea(const QVector<ModelParam>& info);
 
     // 图像推理
     QByteArray ImgInferRequest(const ImgInferParam& info);

@@ -33,7 +33,7 @@
 #define SEGMENT_WIDTH      14
 #define SEGMENT_LIT_LEN    8
 
-//////////////////////////////// AiStatusPollThread ////////////////////////////////
+   //////////////////////////////// AiStatusPollThread ////////////////////////////////
 
 AiStatusPollThread::AiStatusPollThread(QObject* parent)
     : QThread(parent), m_stopped(true)
@@ -82,7 +82,7 @@ void AiStatusPollThread::run()
 
             // 轮询用短超时，AI离线时不长时间占用UDP通道
             if (!CmdUdpManager::instance().onSendCommand(QHostAddress(ip), AI_UPD_CMD_PORT,
-                                                         request, response, 500))
+                request, response, 500))
             {
                 continue;
             }
@@ -100,12 +100,12 @@ void AiStatusPollThread::run()
             {
                 // 计数回退视为板卡重启，只更新基准不告警
                 const quint32 discard_delta = status_info.discard_num_ >= m_prev_discard[idx]
-                                              ? status_info.discard_num_ - m_prev_discard[idx] : 0;
+                    ? status_info.discard_num_ - m_prev_discard[idx] : 0;
                 const quint32 timeout_delta = status_info.timeout_num_ >= m_prev_timeout[idx]
-                                              ? status_info.timeout_num_ - m_prev_timeout[idx] : 0;
+                    ? status_info.timeout_num_ - m_prev_timeout[idx] : 0;
                 const int channel = idx / 2 + 1;
                 const QString view = (idx % 2 == 0) ? QString::fromUtf8("前视")
-                                                    : QString::fromUtf8("后视");
+                    : QString::fromUtf8("后视");
 
                 if (discard_delta > AI_STATUS_DELTA_ALARM)
                 {
@@ -123,7 +123,7 @@ void AiStatusPollThread::run()
         }
 
         emit statusUpdated(issues.isEmpty() ? QString()
-                                            : issues.join(QString::fromUtf8("，")) + QString::fromUtf8("。"));
+            : issues.join(QString::fromUtf8("，")) + QString::fromUtf8("。"));
 
         // 2秒轮询间隔，分段休眠保证停止时能及时退出
         for (int i = 0; i < 20 && !m_stopped; ++i)
@@ -137,27 +137,27 @@ void AiStatusPollThread::run()
 
 TopBarStatusWidget::TopBarStatusWidget(QWidget* parent)
     : QWidget(parent),
-      m_running(false),
-      m_fade(0),
-      m_fade_target(0),
-      m_phase(0),
-      m_poller(0),
-      m_work_button(0)
+    m_running(false),
+    m_fade(0),
+    m_fade_target(0),
+    m_phase(0),
+    m_poller(0),
+    m_work_button(0)
 {
     setFixedHeight(TOPBAR_STATUS_HEIGHT);
 
-    m_state_normal  = loadAsset(TOPBAR_ASSET_DIR2, "stateNormal.png");
-    m_state_alarm   = loadAsset(TOPBAR_ASSET_DIR2, "stateAlarm.png");
-    m_seg_on        = loadAsset(TOPBAR_ASSET_DIR, "segOn.png");
-    m_seg_off       = loadAsset(TOPBAR_ASSET_DIR, "segOff.png");
-    m_topbar_bg     = loadAsset(TOPBAR_ASSET_DIR, "topbarBg.png");
+    m_state_normal = loadAsset(TOPBAR_ASSET_DIR2, "stateNormal.png");
+    m_state_alarm = loadAsset(TOPBAR_ASSET_DIR2, "stateAlarm.png");
+    m_seg_on = loadAsset(TOPBAR_ASSET_DIR, "segOn.png");
+    m_seg_off = loadAsset(TOPBAR_ASSET_DIR, "segOff.png");
+    m_topbar_bg = loadAsset(TOPBAR_ASSET_DIR, "topbarBg.png");
 
     m_anim_timer.setInterval(80);
     connect(&m_anim_timer, SIGNAL(timeout()), this, SLOT(onAnimTimeout()));
 
     m_poller = new AiStatusPollThread(this);
     connect(m_poller, SIGNAL(statusUpdated(QString)),
-            this, SLOT(onStatusUpdated(QString)), Qt::QueuedConnection);
+        this, SLOT(onStatusUpdated(QString)), Qt::QueuedConnection);
 
     hide();
 }
@@ -202,7 +202,7 @@ void TopBarStatusWidget::setRunning(bool running)
                     right = row_pos.x() + STATUS_FALLBACK_W;
                 }
                 setGeometry(row_pos.x(), row_pos.y(),
-                            right - row_pos.x(), row->height());
+                    right - row_pos.x(), row->height());
             }
         }
 
@@ -293,7 +293,7 @@ QPixmap TopBarStatusWidget::loadAsset(const QString& dir, const QString& name) c
 
     // 兼容素材未打进qrc时，从可执行文件同级的res目录读取
     const QString disk_path = QCoreApplication::applicationDirPath()
-                              + "/res/png2/" + dir.section('/', -2, -2) + "/" + name;
+        + "/res/png2/" + dir.section('/', -2, -2) + "/" + name;
     if (QFile::exists(disk_path))
     {
         return QPixmap(disk_path);
@@ -319,7 +319,7 @@ void TopBarStatusWidget::paintEvent(QPaintEvent*)
     if (parentWidget() != 0)
     {
         const QPixmap parent_bg = parentWidget()->palette()
-                                  .brush(parentWidget()->backgroundRole()).texture();
+            .brush(parentWidget()->backgroundRole()).texture();
         if (!parent_bg.isNull() && parent_bg.size() == parentWidget()->size())
         {
             painter.drawPixmap(rect(), parent_bg, geometry());
@@ -354,7 +354,7 @@ void TopBarStatusWidget::drawStatus(QPainter& painter) const
     // 状态图标与文字整体在高度上居中，与“开始工作”按钮中心对齐
     const int center_y = height() / 2;
     const QRect icon_rect(STATUS_LEFT, center_y - STATUS_ICON_SIZE / 2,
-                          STATUS_ICON_SIZE, STATUS_ICON_SIZE);
+        STATUS_ICON_SIZE, STATUS_ICON_SIZE);
     const QPixmap& icon = alarm ? m_state_alarm : m_state_normal;
     if (!icon.isNull())
     {
@@ -369,7 +369,7 @@ void TopBarStatusWidget::drawStatus(QPainter& painter) const
         if (alarm)
         {
             painter.drawLine(icon_rect.center().x(), icon_rect.top() + 7,
-                             icon_rect.center().x(), icon_rect.bottom() - 11);
+                icon_rect.center().x(), icon_rect.bottom() - 11);
             painter.setBrush(accent);
             painter.setPen(Qt::NoPen);
             painter.drawEllipse(QPointF(icon_rect.center().x(), icon_rect.bottom() - 6), 1.6, 1.6);
@@ -377,16 +377,16 @@ void TopBarStatusWidget::drawStatus(QPainter& painter) const
         else
         {
             painter.drawLine(icon_rect.left() + 7, icon_rect.center().y(),
-                             icon_rect.center().x() - 1, icon_rect.bottom() - 8);
+                icon_rect.center().x() - 1, icon_rect.bottom() - 8);
             painter.drawLine(icon_rect.center().x() - 1, icon_rect.bottom() - 8,
-                             icon_rect.right() - 6, icon_rect.top() + 8);
+                icon_rect.right() - 6, icon_rect.top() + 8);
         }
     }
 
     // 状态文字：正常“正常运行”，异常显示具体问题（通道x前视出现丢包 / 推理异常）
     const bool chinese = (struCnfg.nLang == LANG_CHS || struCnfg.nLang == LANG_CHT);
     const QString text = alarm ? m_alarm_text
-                               : (chinese ? myLan.normal + QString::fromUtf8("运行") : myLan.normal);
+        : (chinese ? myLan.normal + QString::fromUtf8("运行") : myLan.normal);
 
     const int text_left = icon_rect.right() + 1 + STATUS_ICON_GAP;
     const int text_width = qMax(0, width() - text_left - STATUS_RIGHT_GAP);
@@ -407,8 +407,8 @@ void TopBarStatusWidget::drawStatus(QPainter& painter) const
     painter.setFont(text_font);
     painter.setPen(accent);
     painter.drawText(QRect(text_left, center_y - 15, text_width, 30),
-                     Qt::AlignLeft | Qt::AlignVCenter,
-                     text_metrics.elidedText(text, Qt::ElideRight, text_width));
+        Qt::AlignLeft | Qt::AlignVCenter,
+        text_metrics.elidedText(text, Qt::ElideRight, text_width));
 }
 
 void TopBarStatusWidget::drawSegments(QPainter& painter) const

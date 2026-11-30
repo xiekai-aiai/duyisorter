@@ -9,7 +9,7 @@
 #include <QFrame>
 #include <QLabel>
 
-myMessageBox::myMessageBox(int style, QString text,QWidget *parent) :
+myMessageBox::myMessageBox(int style, QString text, QWidget* parent) :
     QDialog(parent)
 {
     const int dlgW = 600;
@@ -20,14 +20,14 @@ myMessageBox::myMessageBox(int style, QString text,QWidget *parent) :
     this->setWindowModality(Qt::ApplicationModal);
     setWindowFlags(Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint);
     setFixedSize(dlgW, dlgH);
-    setGeometry((LCD_WIDTH - dlgW)/2, (LCD_HEIGHT - dlgH)/2, dlgW, dlgH);
+    setGeometry((LCD_WIDTH - dlgW) / 2, (LCD_HEIGHT - dlgH) / 2, dlgW, dlgH);
 
     /* 科技风深色背景 */
     QPalette palette;
-    QPixmap pixmap1(":/res/png2/dialog/dlgBg.png");
+    QPixmap pixmap1(":/res/png2/dialog/dlgBg2.png");
     pixmap1 = pixmap1.scaled(dlgW, dlgH, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
 
-    palette.setBrush(backgroundRole(),QBrush(pixmap1));
+    palette.setBrush(backgroundRole(), QBrush(pixmap1));
     setPalette(palette);
     setAutoFillBackground(true);
 
@@ -37,20 +37,20 @@ myMessageBox::myMessageBox(int style, QString text,QWidget *parent) :
     textFont.setPixelSize(20);
 
     /* 标题栏 */
-    QLabel *titleLabel = new QLabel(tr("系统提示"), this);
+    QLabel* titleLabel = new QLabel(tr("系统提示"), this);
     titleLabel->setGeometry(QRect(24, 9, 260, 28));
     titleLabel->setFont(titleFont);
     titleLabel->setStyleSheet("color: #CFEFF5; background: transparent;");
 
-    QFrame *titleLine = new QFrame(this);
+    QFrame* titleLine = new QFrame(this);
     titleLine->setGeometry(QRect(0, 46, dlgW, 1));
     titleLine->setStyleSheet("background-color: #143C4C; border: none;");
 
-    iconLabel   = new myLabel("", this);
-    iconLabel->setGeometry(QRect((dlgW - 48)/2, 78, 48, 48));
+    iconLabel = new myLabel("", this);
+    iconLabel->setGeometry(QRect((dlgW - 48) / 2, 78, 48, 48));
     iconLabel->setScaledContents(true);
 
-    textLabel   = new myLabel(text, this);
+    textLabel = new myLabel(text, this);
     textLabel->setGeometry(QRect(40, 156, dlgW - 80, 100));
     textLabel->setAlignment(Qt::AlignHCenter | Qt::AlignVCenter);
     textLabel->setWordWrap(true);
@@ -74,17 +74,18 @@ myMessageBox::myMessageBox(int style, QString text,QWidget *parent) :
         "  border-color: #2AB5C4;"
         "}");
 
-    okBtn      =  new myPushButton(myLan.ok, QIcon(), this);
+    okBtn = new myPushButton(myLan.ok, QIcon(), this);
     okBtn->setGeometry(QRect(dlgW - btnW - 24, dlgH - btnH - 16, btnW, btnH));
     okBtn->setStyleSheet(btnStyle);
 
-    cancelBtn  =  new myPushButton(myLan.cancel, QIcon(), this);
+    cancelBtn = new myPushButton(myLan.cancel, QIcon(), this);
     cancelBtn->setGeometry(QRect(24, dlgH - btnH - 16, btnW, btnH));
     cancelBtn->setStyleSheet(btnStyle);
 
     QPixmap pixmap;
 
-    switch(style) {
+    switch (style)
+    {
     case MSG_QUES:
         pixmap = QPixmap(":/res/png2/dialog/ico_info.png");
         break;
@@ -110,13 +111,14 @@ myMessageBox::myMessageBox(int style, QString text,QWidget *parent) :
     }
     iconLabel->setPixmap(pixmap);
 
-    connect(okBtn    ,   SIGNAL(pressed()), this,   SLOT(onOkBtnClicked()));
-    connect(cancelBtn,  SIGNAL(pressed()),  this,   SLOT(onCancelBtnClicked()));
+    connect(okBtn, SIGNAL(pressed()), this, SLOT(onOkBtnClicked()));
+    connect(cancelBtn, SIGNAL(pressed()), this, SLOT(onCancelBtnClicked()));
 
-    if (style == MSG_INFO) {
-      QTimer *timer=new QTimer(this);
-      connect(timer,SIGNAL(timeout()),this,SLOT(close()));
-      timer->start(3000);
+    if (style == MSG_INFO)
+    {
+        QTimer* timer = new QTimer(this);
+        connect(timer, SIGNAL(timeout()), this, SLOT(close()));
+        timer->start(3000);
     }
 }
 
@@ -137,7 +139,7 @@ void myMessageBox::setText(QString text)
     textLabel->setText(text);
 }
 
-myInfoWidget::myInfoWidget(QWidget *parent) :
+myInfoWidget::myInfoWidget(QWidget* parent) :
     QWidget(parent)
 {
     setGeometry(0, 0, LCD_WIDTH, LCD_HEIGHT);
@@ -145,8 +147,8 @@ myInfoWidget::myInfoWidget(QWidget *parent) :
 
     const int dlgW = 600;
     const int dlgH = 340;
-    const int dlgX = (LCD_WIDTH - dlgW)/2;
-    const int dlgY = (LCD_HEIGHT - dlgH)/2;
+    const int dlgX = (LCD_WIDTH - dlgW) / 2;
+    const int dlgY = (LCD_HEIGHT - dlgH) / 2;
 
     widget = new QWidget(this);
     widget->setGeometry(dlgX, dlgY, dlgW, dlgH);
@@ -156,7 +158,7 @@ myInfoWidget::myInfoWidget(QWidget *parent) :
     QPixmap pixmap1(":/res/png2/dialog/dlgBg.png");
     pixmap1 = pixmap1.scaled(dlgW, dlgH, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
 
-    palette.setBrush(backgroundRole(),QBrush(pixmap1));
+    palette.setBrush(backgroundRole(), QBrush(pixmap1));
     widget->setPalette(palette);
     widget->setAutoFillBackground(true);
 
@@ -165,17 +167,17 @@ myInfoWidget::myInfoWidget(QWidget *parent) :
     QFont msgFont = config->getFont();
     msgFont.setPixelSize(20);
 
-    QLabel *titleLabel = new QLabel(tr("系统提示"), widget);
+    QLabel* titleLabel = new QLabel(tr("系统提示"), widget);
     titleLabel->setGeometry(QRect(24, 9, 260, 28));
     titleLabel->setFont(titleFont);
     titleLabel->setStyleSheet("color: #CFEFF5; background: transparent;");
 
-    QFrame *titleLine = new QFrame(widget);
+    QFrame* titleLine = new QFrame(widget);
     titleLine->setGeometry(QRect(0, 46, dlgW, 1));
     titleLine->setStyleSheet("background-color: #143C4C; border: none;");
 
     iconLabel = new QLabel(widget);
-    iconLabel->setGeometry(QRect((dlgW - 48)/2, 78, 48, 48));
+    iconLabel->setGeometry(QRect((dlgW - 48) / 2, 78, 48, 48));
     iconLabel->setScaledContents(true);
     iconLabel->setPixmap(QPixmap(":/res/png2/dialog/ico_info.png"));
 
@@ -201,7 +203,7 @@ myInfoWidget::myInfoWidget(QWidget *parent) :
         "QPushButton:pressed { background-color: #071B26; border-color: #2AB5C4; }");
     cancelBtn->hide();
 
-    connect(cancelBtn,SIGNAL(pressed()),this,SLOT(onCancelBtnClicked()));
+    connect(cancelBtn, SIGNAL(pressed()), this, SLOT(onCancelBtnClicked()));
 }
 
 /* 析构函数*/
@@ -211,9 +213,12 @@ myInfoWidget::~myInfoWidget()
 
 void myInfoWidget::setVisableCancelBtn(bool isShow)
 {
-    if (isShow) {
+    if (isShow)
+    {
         cancelBtn->show();
-    } else {
+    }
+    else
+    {
         cancelBtn->hide();
     }
 }
@@ -236,9 +241,9 @@ void myInfoWidget::delayShow()
 {
     this->show();
     QTime dieTime = QTime::currentTime().addMSecs(10);
-    while(QTime::currentTime() < dieTime)
+    while (QTime::currentTime() < dieTime)
     {
-        QCoreApplication::processEvents(QEventLoop::AllEvents,100);
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
     }
 }
 
@@ -253,9 +258,9 @@ void myInfoWidget::showSecs(int secs)
 {
     this->show();
     QTime dieTime = QTime::currentTime().addSecs(secs);
-    while(QTime::currentTime() < dieTime)
+    while (QTime::currentTime() < dieTime)
     {
-        QCoreApplication::processEvents(QEventLoop::AllEvents,100);
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
     }
     this->hide();
 }
@@ -264,14 +269,14 @@ void myInfoWidget::showSecs(int secs)
 void myInfoWidget::delayHide()
 {
     QTime dieTime = QTime::currentTime().addSecs(1);
-    while(QTime::currentTime() < dieTime)
+    while (QTime::currentTime() < dieTime)
     {
-        QCoreApplication::processEvents(QEventLoop::AllEvents,100);
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
     }
     this->hide();
 }
 
-myAIInfoWidget::myAIInfoWidget(QWidget *parent) :
+myAIInfoWidget::myAIInfoWidget(QWidget* parent) :
     QWidget(parent)
 {
     setGeometry(0, 0, LCD_WIDTH, LCD_HEIGHT);
@@ -279,8 +284,8 @@ myAIInfoWidget::myAIInfoWidget(QWidget *parent) :
 
     const int dlgW = 600;
     const int dlgH = 340;
-    const int dlgX = (LCD_WIDTH - dlgW)/2;
-    const int dlgY = (LCD_HEIGHT - dlgH)/2;
+    const int dlgX = (LCD_WIDTH - dlgW) / 2;
+    const int dlgY = (LCD_HEIGHT - dlgH) / 2;
 
     widget = new QWidget(this);
     widget->setGeometry(dlgX, dlgY, dlgW, dlgH);
@@ -290,7 +295,7 @@ myAIInfoWidget::myAIInfoWidget(QWidget *parent) :
     QPixmap pixmap1(":/res/png2/dialog/dlgBg.png");
     pixmap1 = pixmap1.scaled(dlgW, dlgH, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
 
-    palette.setBrush(backgroundRole(),QBrush(pixmap1));
+    palette.setBrush(backgroundRole(), QBrush(pixmap1));
     widget->setPalette(palette);
     widget->setAutoFillBackground(true);
 
@@ -299,17 +304,17 @@ myAIInfoWidget::myAIInfoWidget(QWidget *parent) :
     QFont msgFont = config->getFont();
     msgFont.setPixelSize(20);
 
-    QLabel *titleLabel = new QLabel(tr("系统提示"), widget);
+    QLabel* titleLabel = new QLabel(tr("系统提示"), widget);
     titleLabel->setGeometry(QRect(24, 9, 260, 28));
     titleLabel->setFont(titleFont);
     titleLabel->setStyleSheet("color: #CFEFF5; background: transparent;");
 
-    QFrame *titleLine = new QFrame(widget);
+    QFrame* titleLine = new QFrame(widget);
     titleLine->setGeometry(QRect(0, 46, dlgW, 1));
     titleLine->setStyleSheet("background-color: #143C4C; border: none;");
 
     iconLabel = new QLabel(widget);
-    iconLabel->setGeometry(QRect((dlgW - 48)/2, 78, 48, 48));
+    iconLabel->setGeometry(QRect((dlgW - 48) / 2, 78, 48, 48));
     iconLabel->setScaledContents(true);
     iconLabel->setPixmap(QPixmap(":/res/png2/dialog/ico_info.png"));
 
@@ -335,15 +340,16 @@ myAIInfoWidget::myAIInfoWidget(QWidget *parent) :
         "QPushButton:pressed { background-color: #071B26; border-color: #2AB5C4; }");
     cancelBtn->hide();
 
-    connect(cancelBtn,SIGNAL(pressed()),this,SLOT(onCancelBtnClicked()));
-} 
+    connect(cancelBtn, SIGNAL(pressed()), this, SLOT(onCancelBtnClicked()));
+}
 
 /* 析构函数*/
 myAIInfoWidget::~myAIInfoWidget()
 {
 }
 
-void myAIInfoWidget::setMsgHeightRatio(int ratio){
+void myAIInfoWidget::setMsgHeightRatio(int ratio)
+{
     /* 新版弹窗固定文本区域，ratio 仅保留接口兼容 */
     Q_UNUSED(ratio);
     warnningLabel->setGeometry(40, 146, widget->width() - 80, 130);
@@ -351,9 +357,12 @@ void myAIInfoWidget::setMsgHeightRatio(int ratio){
 
 void myAIInfoWidget::setVisableCancelBtn(bool isShow)
 {
-    if (isShow) {
+    if (isShow)
+    {
         cancelBtn->show();
-    } else {
+    }
+    else
+    {
         cancelBtn->hide();
     }
 }
@@ -376,9 +385,9 @@ void myAIInfoWidget::delayShow()
 {
     this->show();
     QTime dieTime = QTime::currentTime().addMSecs(10);
-    while(QTime::currentTime() < dieTime)
+    while (QTime::currentTime() < dieTime)
     {
-        QCoreApplication::processEvents(QEventLoop::AllEvents,100);
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
     }
 }
 
@@ -393,9 +402,9 @@ void myAIInfoWidget::showSecs(int secs)
 {
     this->show();
     QTime dieTime = QTime::currentTime().addSecs(secs);
-    while(QTime::currentTime() < dieTime)
+    while (QTime::currentTime() < dieTime)
     {
-        QCoreApplication::processEvents(QEventLoop::AllEvents,100);
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
     }
     this->hide();
 }
@@ -404,24 +413,24 @@ void myAIInfoWidget::showSecs(int secs)
 void myAIInfoWidget::delayHide()
 {
     QTime dieTime = QTime::currentTime().addSecs(1);
-    while(QTime::currentTime() < dieTime)
+    while (QTime::currentTime() < dieTime)
     {
-        QCoreApplication::processEvents(QEventLoop::AllEvents,100);
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
     }
     this->hide();
 }
 
-myInfoListWidget::myInfoListWidget(QString text,QWidget *parent) :
+myInfoListWidget::myInfoListWidget(QString text, QWidget* parent) :
     QWidget(parent)
 {
     config = g_Config::getInstance();
-    this->setGeometry(LCD_WIDTH/2,LCD_HEIGHT/2-LCD_STATUS_HEIGHT+100,LCD_WIDTH/2,LCD_HEIGHT/2-100);
-//    this->setStyleSheet(g_style1);
+    this->setGeometry(LCD_WIDTH / 2, LCD_HEIGHT / 2 - LCD_STATUS_HEIGHT + 100, LCD_WIDTH / 2, LCD_HEIGHT / 2 - 100);
+    //    this->setStyleSheet(g_style1);
     QPalette palette;
     QPixmap pixmap1(":/res/png/messageBack.png");
-    pixmap1 = pixmap1.scaled(LCD_WIDTH/2+5,LCD_HEIGHT/2-95);
+    pixmap1 = pixmap1.scaled(LCD_WIDTH / 2 + 5, LCD_HEIGHT / 2 - 95);
 
-    palette.setBrush(backgroundRole(),QBrush(pixmap1));
+    palette.setBrush(backgroundRole(), QBrush(pixmap1));
     setPalette(palette);
     setAutoFillBackground(true);
 
@@ -430,28 +439,28 @@ myInfoListWidget::myInfoListWidget(QString text,QWidget *parent) :
     QFont fontStatusInfo;
     fontStatusInfo.setPixelSize(20);
 
-    okBtn  =  new myPushButton(myLan.ok, QIcon(), this);
+    okBtn = new myPushButton(myLan.ok, QIcon(), this);
     okBtn->setMaximumHeight(BTN_HEIGHT);
     okBtn->setFixedWidth(DEFAULT_BTN_WIDTH);
-    okBtn->setIconSize(QSize(25,25));
+    okBtn->setIconSize(QSize(25, 25));
     okBtn->setFont(config->getFont(FONT_SIZE_16));
     QString g_style1 = "background-color: rgb(124, 186, 224);""outline: none;""border-radius: 8;";
 
     okBtn->setStyleSheet(g_style1);
-    connect(okBtn,  SIGNAL(pressed()),  this,   SLOT(onOkBtnClicked()));
+    connect(okBtn, SIGNAL(pressed()), this, SLOT(onOkBtnClicked()));
 
     m_listWidget = new QListWidget(this);
     m_listWidget->setFont(fontStatusInfo);
-    m_listWidget->setGridSize(QSize(m_listWidget->width(),40));
-    m_listWidget->setIconSize(QSize(30,30));
+    m_listWidget->setGridSize(QSize(m_listWidget->width(), 40));
+    m_listWidget->setIconSize(QSize(30, 30));
     m_listWidget->setFrameShape(QListWidget::NoFrame);
 
-    QGridLayout *layout = new QGridLayout(this);
-    layout->setContentsMargins(20,20,20,10);
-    layout->setRowStretch(0,5);
-    layout->setRowStretch(1,1);
-    layout->addWidget(m_listWidget,0,0,1,3);
-    layout->addWidget(okBtn,1,2,1,1,Qt::AlignRight);
+    QGridLayout* layout = new QGridLayout(this);
+    layout->setContentsMargins(20, 20, 20, 10);
+    layout->setRowStretch(0, 5);
+    layout->setRowStretch(1, 1);
+    layout->addWidget(m_listWidget, 0, 0, 1, 3);
+    layout->addWidget(okBtn, 1, 2, 1, 1, Qt::AlignRight);
     this->setLayout(layout);
 }
 
@@ -461,14 +470,16 @@ myInfoListWidget::~myInfoListWidget()
 }
 
 //设置提示信息，text为标红信息段
-void myInfoListWidget::setlistInfoText(QStringList infoList, QString text){
+void myInfoListWidget::setlistInfoText(QStringList infoList, QString text)
+{
     m_listWidget->clear();
-    QListWidgetItem *item = new QListWidgetItem(QIcon(":/res/png/Message_Warning_red.png"),text);
-    item->setTextColor(QColor(255,0,0));
+    QListWidgetItem* item = new QListWidgetItem(QIcon(":/res/png/Message_Warning_red.png"), text);
+    item->setTextColor(QColor(255, 0, 0));
     m_listWidget->addItem(item);
 
-    for(int i=0; i<infoList.length(); i++){
-        QListWidgetItem *item = new QListWidgetItem(QIcon(),infoList.at(i));
+    for (int i = 0; i < infoList.length(); i++)
+    {
+        QListWidgetItem* item = new QListWidgetItem(QIcon(), infoList.at(i));
         m_listWidget->addItem(item);
     }
     m_listWidget->scrollToTop();
@@ -481,7 +492,7 @@ void myInfoListWidget::onOkBtnClicked()
 
 }
 
-myInfoListWidget *infoList;
-myInfoWidget *infoWidget;
-myAIInfoWidget *aiInfoWidget;
-QLabel *titleLabel;
+myInfoListWidget* infoList;
+myInfoWidget* infoWidget;
+myAIInfoWidget* aiInfoWidget;
+QLabel* titleLabel;
