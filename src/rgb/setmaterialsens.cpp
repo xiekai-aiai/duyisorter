@@ -746,13 +746,17 @@ void setMaterialSens::setModeParaInfo()
             ModelParam item;
             item.cls_id_ = modeParaArr[i].cls_id_;
             item.threshold_ = modeParaArr[i].threshold_;
+            /* 面积选择：不启用/选大/选小 + 面积阈值，需随参数一起下发板卡 */
+            item.area_model_ = modeParaArr[i].area_model_;
+            item.area_threshold_ = modeParaArr[i].area_threshold_;
             param_vec.append(item);
         }
     }
 
     QSet<QString> ipSet = getAiIpSet(tabBar);
     bool success = true;
-    QByteArray request = cmdworker::ModelParamRequest(param_vec);
+    /* 带面积字段的参数包（5 字节/类别：类别+阈值+面积阈值+面积模式） */
+    QByteArray request = cmdworker::ModelParamRequestByArea(param_vec);
     for (const QString& ip : ipSet)
     {
         QByteArray response;

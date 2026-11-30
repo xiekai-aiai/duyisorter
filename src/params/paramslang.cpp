@@ -1282,6 +1282,12 @@ void GlobalFlow::initLan()
     myLan.vfd_enable = tr("vfd_enable");
     myLan.vfd_frequency = tr("vfd_frequency");
 
+    // 面积
+    myLan.ai_area_no = tr("ai_area_no");
+    myLan.ai_area_large = tr("ai_area_large");
+    myLan.ai_area_small = tr("ai_area_small");
+    myLan.ai_area_msg = tr("ai_area_msg");
+
 }
 
 /* 设置界面语言 */

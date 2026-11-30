@@ -1270,6 +1270,10 @@ public:
   QString ai_front_delay_num;                      // 前视延迟数
   QString ai_rear_delay_num;                       // 后视延迟数
   QString ai_status_info;                          // AI状态信息
+  QString ai_area_no;                              // 不选
+  QString ai_area_large;                           // 选大
+  QString ai_area_small;                           // 选小
+  QString ai_area_msg;                             // 面积
   QString app_warn;                                // 应用告警
   QString mdl_prm_app_failed;                      // 模型参数应用失败
   QString mdl_upload_failed;                       // 模型上传失败

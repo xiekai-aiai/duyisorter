@@ -176,7 +176,7 @@ MainWidget::MainWidget(QWidget* parent)
     // 不要用 X11BypassWindowManagerHint：窗口变成 override-redirect 后
     // 输入焦点/事件分发异常，实测会导致按钮失效、无法触屏。
     setWindowFlags(Qt::Window | Qt::FramelessWindowHint
-                   | Qt::WindowStaysOnTopHint);
+        | Qt::WindowStaysOnTopHint);
     // 隐藏鼠标指针：仅 ARM 板卡（现场只有触摸屏，不需要鼠标光标）。
     // x86_64 调试版必须保留鼠标指针，否则开发时看不到光标、无法用鼠标调试。
     // 注意：触摸事件是由 eGTouchD 模拟成鼠标事件送进 Qt 的，这里只隐藏光标，
@@ -188,7 +188,7 @@ MainWidget::MainWidget(QWidget* parent)
 
         //! 初始化图标
     myIcon.init();
-    
+
     //! 运行态顶部状态栏（构造尾部创建，先置空防止页面切换提前访问）
     topBarStatus = 0;
 
@@ -314,9 +314,6 @@ MainWidget::MainWidget(QWidget* parent)
     const char* topToolBtnStyle =
         "QToolButton {"
         "  background-color:transparent; border:none; color:white;"
-        "}"
-        "QToolButton:pressed, QToolButton:checked {"
-        "  color:black;"
         "}";
 
     videoBtn = new QToolButton(this);
@@ -329,7 +326,7 @@ MainWidget::MainWidget(QWidget* parent)
     videoBtn->setStyleSheet(topToolBtnStyle);
     videoBtn->setFont(config->getFont(DEFAULT_FONT_SIZE));
     videoBtn->setAutoRaise(true);
-    
+
     systemHaltBtn = new QToolButton(this);
     systemHaltBtn->setText(myLan.halt);
     systemHaltBtn->setIconSize(QSize(48, 48));
@@ -635,7 +632,7 @@ MainWidget::MainWidget(QWidget* parent)
     topBarStatus = new TopBarStatusWidget(this);
     topBarStatus->setWorkButton(feedSwitchBtn);
 
-      // 警示框
+    // 警示框
     infoWidget = new myInfoWidget(this);
     infoWidget->raise();
     infoWidget->hide();
@@ -2748,7 +2745,7 @@ void MainWidget::TimeOutSlt()
         topBarStatus->setRunning(running);
         //! 按钮图标随运行态同步：开始工作后为 workStop，停止后还原 workStart
         feedSwitchBtn->setIcon(QIcon(running ? ":/res/png2/topbar/workStop.png"
-                                             : ":/res/png2/topbar/workStart.png"));
+            : ":/res/png2/topbar/workStart.png"));
     }
     if ((struCnfg.nAlarmEnable[ALARM_ID_PRESSURE] == 1 && ((struGsh.bAlarmPressure & 0x03) != 0))
         || (struCnfg.nAlarmEnable[ALARM_ID_BLOWER] == 1 && struGsh.bAlarmBlower == 1)
@@ -4801,9 +4798,9 @@ void MainWidget::onStackedWidgetIndexChangedSlt(int index)
     if (topBarStatus != 0 && topBarStatus->isRunning())
     {
         const bool full_screen = (index == SM_AI_PAGE
-                                  || index == SM_VIDEO_PAGE
-                                  || index == SM_AI_MODEL_SET_PAGE
-                                  || index == SM_AUTO_ANALYSIS_PAGE);
+            || index == SM_VIDEO_PAGE
+            || index == SM_AI_MODEL_SET_PAGE
+            || index == SM_AUTO_ANALYSIS_PAGE);
         topBarStatus->setVisible(!full_screen);
     }
 }

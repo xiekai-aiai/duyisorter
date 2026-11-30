@@ -392,6 +392,49 @@ namespace cmdworker
         return request;
     }
 
+    QByteArray ModelParamRequestByArea(const QVector<ModelParam>& info)
+    {
+        QByteArray request;
+        // 2个字节的包头
+        request.append(PKGA_HEAD0);
+        request.append(PKGA_HEAD1);
+        // 2个字节的模块地址
+        quint16 addr = 0;
+        quint16 netAddr = qToBigEndian(addr);
+        request.append(reinterpret_cast<const char*>(&netAddr), sizeof(netAddr));
+        // 2个字节的命令编码
+        quint16 cmd = CMD_CODE_MODEL_PARAM;
+        quint16 netCmd = qToBigEndian(cmd);
+        request.append(reinterpret_cast<const char*>(&netCmd), sizeof(netCmd));
+        // 2个字节的命令长度
+        quint16 len = CMD_LEN_MODEL_PARAM_AREA * info.size();
+        quint16 netLen = qToBigEndian(len);
+        request.append(reinterpret_cast<const char*>(&netLen), sizeof(netLen));
+
+        // 模型参数
+        for (const ModelParam& item : info)
+        {
+            // 1个字节的类别
+            request.append(item.cls_id_);
+            // 1个字节的阈值
+            request.append(item.threshold_);
+            // 2个字节的面积
+            quint16 netArea = qToBigEndian(item.area_threshold_);
+            request.append(reinterpret_cast<const char*>(&netArea), sizeof(netArea));
+            // 1个字节的面积模式
+            request.append(item.area_model_);
+        }
+
+        // 2个字节的crc
+        quint16 crc = XMODEM_CRC16(request.mid(2, request.length() - 2));
+        quint16 netCrc = qToBigEndian(crc);
+        request.append(reinterpret_cast<const char*>(&netCrc), sizeof(netCrc));
+        // 2个字节的包尾
+        request.append(PKGA_TAIL0);
+        request.append(PKGA_TAIL1);
+        return request;
+    }
+
     // 图像推理
     QByteArray ImgInferRequest(const ImgInferParam& info)
     {
