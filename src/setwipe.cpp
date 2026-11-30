@@ -8,6 +8,60 @@
  */
 #include "setwipe.h"
 #include <QFontMetrics>
+#include <QFrame>
+#include <QHBoxLayout>
+#include <QVBoxLayout>
+
+/* ---------------- 清灰设置页样式（科技风） ---------------- */
+
+/*! 页面外层卡片 */
+static QString wipeCardStyle()
+{
+    return QString("QFrame#wipeCard{"
+                   "background:qlineargradient(x1:0,y1:0,x2:1,y2:1,"
+                   "stop:0 rgba(22,58,82,199),stop:1 rgba(9,26,40,240));"
+                   "border:1px solid rgba(79,209,232,77);border-radius:8px;}");
+}
+
+/*! 参数行底板 */
+static QString wipeRowStyle()
+{
+    return QString("QFrame#wipeRow{"
+                   "background:qlineargradient(x1:0,y1:0,x2:1,y2:0,"
+                   "stop:0 rgba(19,52,72,140),stop:1 rgba(9,24,36,89));"
+                   "border:1px solid rgba(79,209,232,41);border-radius:6px;}");
+}
+
+/*! 参数名称 */
+static QString wipeNameStyle()
+{
+    return QString("QLabel{background:transparent;border:none;"
+                   "font-size:19px;color:#D6EEF9;}");
+}
+
+/*! 数值框：点击可修改 */
+static QString wipeValueStyle()
+{
+    return QString("QLineEdit{color:#7FF0FF;font-size:34px;font-weight:bold;"
+                   "font-family:\"DejaVu Sans Mono\",monospace;"
+                   "background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                   "stop:0 rgba(27,110,140,87),stop:1 #04131D);"
+                   "border:1px solid rgba(79,233,255,87);border-radius:8px;"
+                   "padding:0 16px;selection-background-color:#1B6E8C;}");
+}
+
+/*! 手动清灰按钮 */
+static QString wipeManualBtnStyle()
+{
+    return QString("QPushButton{color:#04222E;font-size:20px;font-weight:bold;"
+                   "text-align:center;"
+                   "background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                   "stop:0 #C8FAFF,stop:1 #4FD1E8);"
+                   "border:1px solid #C8FAFF;border-radius:6px;padding:0;}"
+                   "QPushButton:hover{border:1px solid #EFFFFF;}"
+                   "QPushButton:pressed{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                   "stop:0 #8CF3FF,stop:1 #2AB5D2);}");
+}
 
 /****************************************************************************
 **
@@ -48,8 +102,13 @@ WipeBrushWidget::WipeBrushWidget(QWidget *parent) :
     wipeBrushDuration2Lbe->setReadOnly(true);
     wipeBrushDelayLbe->setReadOnly(true);
 
-    wipeBrushDurationLbe->setMaximumSize(BTN_WIDTH, BTN_HEIGHT);
-    wipeBrushIntervalLbe->setMaximumSize(BTN_WIDTH, BTN_HEIGHT);
+    /* 数值框：大号等宽青色数字，点击弹出输入面板修改 */
+    wipeBrushDurationLbe->setFixedSize(250, 68);
+    wipeBrushIntervalLbe->setFixedSize(250, 68);
+    wipeBrushDurationLbe->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    wipeBrushIntervalLbe->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    wipeBrushDurationLbe->setStyleSheet(wipeValueStyle());
+    wipeBrushIntervalLbe->setStyleSheet(wipeValueStyle());
     wipeBrushDuration2Lbe->setMaximumSize(BTN_WIDTH, BTN_HEIGHT);
     wipeBrushDelayLbe->setMaximumSize(BTN_WIDTH, BTN_HEIGHT);
 
@@ -68,39 +127,85 @@ WipeBrushWidget::WipeBrushWidget(QWidget *parent) :
     wipeBrushDelayLbe->hide();
     enableWipeBrushBtn = new myCustomCheckBox(myLan.wipe_enable, bFlagWipeEnable);
     enableWipeBrushBtn->hide();
-    manualWipeBrushBtn = new myPushButton(myLan.wipe_manual,QIcon(":/res/png2/new_icon/Action_clean.png"));
-    //! 字号缩小一档，宽度按"图标 + 文字"精确计算，恰好放下不留多余空白
-    manualWipeBrushBtn->setButtonFont(g_Config::getInstance()->getFont(FONT_SIZE_16));
+    manualWipeBrushBtn = new myPushButton(myLan.wipe_manual,QIcon(""));
+    manualWipeBrushBtn->setFixedSize(320, 64);
+    manualWipeBrushBtn->setStyleSheet(wipeManualBtnStyle());
+
+    // 页面布局：外层科技卡片 + 两行参数 + 手动清灰，内容垂直居中
+    QVBoxLayout* pageLay = new QVBoxLayout(this);
+    pageLay->setContentsMargins(20, 14, 20, 14);
+
+    QFrame* card = new QFrame(this);
+    card->setObjectName("wipeCard");
+    card->setStyleSheet(wipeCardStyle());
+    pageLay->addWidget(card);
+
+    QHBoxLayout* cardLay = new QHBoxLayout(card);
+    cardLay->setContentsMargins(0, 16, 0, 16);
+    cardLay->setSpacing(0);
+
+    /* 左侧竖向渐隐光条 */
+    QFrame* bar = new QFrame(card);
+    bar->setFixedWidth(3);
+    bar->setStyleSheet("QFrame{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                       "stop:0 rgba(127,240,255,0),stop:0.5 rgba(127,240,255,128),"
+                       "stop:1 rgba(127,240,255,0));border:none;}");
+    cardLay->addWidget(bar);
+
+    QWidget* inner = new QWidget(card);
+    cardLay->addWidget(inner, 1);
+
+    QVBoxLayout* mainLay = new QVBoxLayout(inner);
+    mainLay->setContentsMargins(24, 10, 30, 10);
+    mainLay->setSpacing(26);
+    mainLay->addStretch(1);
+
+    /* 清灰时间 */
+    QFrame* durRow = new QFrame(inner);
+    durRow->setObjectName("wipeRow");
+    durRow->setStyleSheet(wipeRowStyle());
+    durRow->setFixedHeight(104);
     {
-        const int wipeIconW = BTN_HEIGHT - 4;   // 与 setIconSize 一致
-        const int wipeTextW = QFontMetrics(manualWipeBrushBtn->font())
-                .horizontalAdvance(manualWipeBrushBtn->text());
-        manualWipeBrushBtn->setFixedSize(wipeIconW + wipeTextW + 34, BTN_HEIGHT);
+        QHBoxLayout* rowLay = new QHBoxLayout(durRow);
+        rowLay->setContentsMargins(22, 0, 22, 0);
+        rowLay->setSpacing(20);
+
+        wipeBrushDurationLabel->setStyleSheet(wipeNameStyle());
+        rowLay->addWidget(wipeBrushDurationLabel);
+
+        QFrame* line = new QFrame(durRow);
+        line->setFixedHeight(1);
+        line->setStyleSheet("border:none;border-top:1px dashed rgba(79,209,232,90);");
+        rowLay->addWidget(line, 1);
+
+        rowLay->addWidget(wipeBrushDurationLbe);
     }
-    /* 去掉内边距白边，图标与文字整体居中 */
-    manualWipeBrushBtn->setStyleSheet(manualWipeBrushBtn->styleSheet()
-                                      + "QPushButton { padding: 0px; text-align: center; }");
-    manualWipeBrushBtn->setIconSize(QSize(BTN_HEIGHT - 4, BTN_HEIGHT - 4));
+    mainLay->addWidget(durRow);
 
-    // 页面布局
-    wipeBrushPageGridLayout = new QGridLayout(this);
-    wipeBrushPageGridLayout->setContentsMargins(30,20,10,10);
-    wipeBrushPageGridLayout->setHorizontalSpacing(50);
-    wipeBrushPageGridLayout->addWidget(wipeBrushDurationLabel, 0, 0, Qt::AlignRight);
-    wipeBrushPageGridLayout->addWidget(wipeBrushDurationLbe  , 0, 1, Qt::AlignLeft);
-//    wipeBrushPageGridLayout->addWidget(wipeBrushDuration2Label, 2, 0, Qt::AlignRight);
-//    wipeBrushPageGridLayout->addWidget(wipeBrushDuration2Lbe  , 2, 1, Qt::AlignLeft);
-    wipeBrushPageGridLayout->addWidget(wipeBrushIntervalLabel, 1, 0, Qt::AlignRight);
-    wipeBrushPageGridLayout->addWidget(wipeBrushIntervalLbe  , 1, 1, Qt::AlignLeft);
-//    wipeBrushPageGridLayout->addWidget(wipeBrushDelayLabel, 3, 0, Qt::AlignRight);
-//    wipeBrushPageGridLayout->addWidget(wipeBrushDelayLbe, 3, 1, Qt::AlignLeft);
+    /* 清灰间隔 */
+    QFrame* intervalRow = new QFrame(inner);
+    intervalRow->setObjectName("wipeRow");
+    intervalRow->setStyleSheet(wipeRowStyle());
+    intervalRow->setFixedHeight(104);
+    {
+        QHBoxLayout* rowLay = new QHBoxLayout(intervalRow);
+        rowLay->setContentsMargins(22, 0, 22, 0);
+        rowLay->setSpacing(20);
 
-//    wipeBrushPageGridLayout->addWidget(liftTimeBeforeWipeLabel, 3, 0, Qt::AlignRight);
-//    wipeBrushPageGridLayout->addWidget(liftTimeBeforeWipeLbe  , 3, 1, Qt::AlignLeft);
-//    wipeBrushPageGridLayout->addWidget(liftTimeAfterWipeLabel, 4, 0, Qt::AlignRight);
-//    wipeBrushPageGridLayout->addWidget(liftTimeAfterWipeLbe  , 4, 1, Qt::AlignLeft);
+        wipeBrushIntervalLabel->setStyleSheet(wipeNameStyle());
+        rowLay->addWidget(wipeBrushIntervalLabel);
 
-    wipeBrushPageGridLayout->addWidget(manualWipeBrushBtn    , 2, 0,1,2, Qt::AlignCenter);
+        QFrame* line = new QFrame(intervalRow);
+        line->setFixedHeight(1);
+        line->setStyleSheet("border:none;border-top:1px dashed rgba(79,209,232,90);");
+        rowLay->addWidget(line, 1);
+
+        rowLay->addWidget(wipeBrushIntervalLbe);
+    }
+    mainLay->addWidget(intervalRow);
+
+    mainLay->addWidget(manualWipeBrushBtn, 0, Qt::AlignHCenter);
+    mainLay->addStretch(1);
 
     // 槽函数
     connect(manualWipeBrushBtn, SIGNAL(pressed()), this, SLOT(onManualWipeBrushBtnClickedSlt()));

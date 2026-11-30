@@ -18,6 +18,9 @@
 #include "feedctrl.h"
 #include "common/mono_shared/sortparams/paramsetalone.h"
 
+class QFrame;
+class QSlider;
+
 /*!
  * \brief 黑白机型设置供料量界面类
  */
@@ -55,7 +58,10 @@ private slots:
     void onBackBtnPressed(void);        // 点击返回按钮
     void onStakedWidgetIndexChangedSlt(int nIndex);     // 切换页索引变化
     void onWaitTimePressed(void);       // 检测等待时间变化
-
+    void onFeedMinusClickedSlt(int index);  // 单路供料量 -1
+    void onFeedPlusClickedSlt(int index);   // 单路供料量 +1
+    void onPassMinusClickedSlt(int index);  // 按次供料量 -1
+    void onPassPlusClickedSlt(int index);   // 按次供料量 +1
 private:
     enum{
         FEED_SEPARATE_PAGE,     // 供料量独立设置页面
@@ -72,6 +78,19 @@ private:
     FeedCtrl        *m_feedCtrlPage;
     paramSetAlone   *m_feedSetPage;
 
+    int  separateFeedTotal() const;                     // 当前机型的实际供料器数量
+    void changeSeparateValue(int index, int nValue);    // 写入并下发单路供料量（0~100）
+    void refreshSeparateCard(int index);                // 刷新单张卡片的数值与滑条
+    void setSeparateCardEnabled(int index, bool on);    // 未接入的供料器整卡置灰
+    void onSeparateSliderChanged(int index, int value); // 拖动滑条时实时刷新数值
+    void commitSeparateSlider(int index);               // 松开滑条后写入并下发
+    int  passTotal() const;                             // 当前机型的供料次数（1~4）
+    void changePassValue(int index, int nValue);        // 按次写入并下发供料量（0~100）
+    void refreshPassCard(int index);                    // 刷新按次卡片数值与滑条
+    void setPassCardEnabled(int index, bool on);        // 未使用的次数整卡置灰
+    void onPassSliderChanged(int index, int value);     // 拖动按次滑条
+    void commitPassSlider(int index);                   // 松开按次滑条后下发
+
     // 设置供料控件
     myPushButton    *feedEnableBtn;
     myPushButton    *feedEnableAllBtn;
@@ -83,6 +102,14 @@ private:
     myLineEdit      *feedLbeRS[4];
     myLabel         *feedNameSeparateRS[12];
     myLineEdit      *feedLbeSeparateRS[12];
+    QFrame          *m_feedCard[MAX_FEED];         // 供料卡片
+    QSlider         *m_feedSlider[MAX_FEED];       // 供料量滑条（可拖动）
+    myPushButton    *m_feedMinusBtn[MAX_FEED];     // -1 按钮
+    myPushButton    *m_feedPlusBtn[MAX_FEED];      // +1 按钮
+    QFrame          *m_passCard[4];                // 按次供料卡片
+    QSlider         *m_passSlider[4];              // 按次供料量滑条
+    myPushButton    *m_passMinusBtn[4];            // 按次 -1
+    myPushButton    *m_passPlusBtn[4];             // 按次 +1
     myPushButton    *m_feedCtrlBtn;
     myPushButton    *m_feedSetBtn;
     myPushButton    *m_backBtn;

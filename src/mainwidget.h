@@ -46,6 +46,7 @@
 #include "rgb/aimainwidget.h"
 #endif
 #include "setwipe.h"
+#include "customermodepage.h"
 #include "globalparams.h"
 #include "mythread.h"
 #include "globalflow.h"
@@ -64,6 +65,9 @@
 #include "src/qdatabase.h"
 #include "aidevicewidget.h"
 #include "src/aimodelset.h"
+
+class QGraphicsOpacityEffect;
+class QPropertyAnimation;
 
 #ifdef Q_OS_UNIX
 #include "common/myusb/myusb.h"
@@ -126,8 +130,8 @@ typedef enum
     HOME_ALGO_PAGE_INDEX,                     // 算法设置页面索引号
     HOME_OPRLVL_PAGE_INDEX,                   // 操作级别页面索引号
     HIGH_SET_OPR_PAGE_INDEX,                   // 高级设置页面索引号
-    HIGH_SET_AI_PAGE_INDEX                    // 高级设置AI页面索引号
-
+    HIGH_SET_AI_PAGE_INDEX,                    // 高级设置AI页面索引号
+    HOME_CUSTOMER_PAGE_INDEX                   // 客户模式工作台页面索引号
 
 }homePageIndex;
 
@@ -180,6 +184,11 @@ public:
     void CreatePageOprTypeWidget(void);
     void updateHomeOverview(void);          // 更新操作级别主页运行概览与状态条
     void checkUsbHotplug(void);             // U盘插拔检测（插入/拔出提示）
+
+    /* 喷阀检测页辅助 */
+    void updateEjectRunState(bool bRun);    // 就绪/检测中状态与呼吸灯
+    void refreshEjectValueLabel(void);      // 刷新数字框与标题行小号喷阀号
+    void refreshSpeedBtnStyle(void);        // 高速/低速单选外观
 
 
 protected:
@@ -294,10 +303,11 @@ private slots:
     void onMinusBtnClickedSlt();
     void onAddBtnClickedSlt();
     void onStartStopBtnClickedSlt();
-    void onLoopCbxClickedSlt();
+    void onLoopBtnToggledSlt(bool checked);
     void onLayerBtnClickedSlt();
-    void onHighSpeedCbxClickedSlt();
-    void onLowSpeedCbxClickedSlt();
+    void onEjectLcdNumberClickedSlt();     // 点击数字框直接输入喷阀号
+    void onHighSpeedBtnClickedSlt();
+    void onLowSpeedBtnClickedSlt();
     void updateLayerBtnSlt();
     void onCancelTestEjectBtnClickedSlt();
     void ejectPageThreadStartSlt();
@@ -441,6 +451,7 @@ private:
     SensBias* PageSensBias;
     MyVideo* pageVideo;
     AiDeviceWidget* pageAiSet;
+    CustomerModePage* pageCustomer;         //! 客户模式工作台
     Throughput* pageThroughput;
     UnsupervisedAIMainWidget* pageUnsupervisedAIWidget;
     setSorterConsistenceWidget* pageConsistenceWidget;
@@ -511,17 +522,26 @@ private:
     // 喷阀自检页面
     myLCDNumber* lcdNumber;
     mySlider* ejectorSlider;
-    myLabel* currentLabel;
     myPushButton* minusBtn;
     myPushButton* addBtn;
 
-    myCustomCheckBox* loopCbx;
+    myPushButton* loopBtn;          //! 连续喷阀：按下=开启（可选中按钮）
     myPushButton* layerBtn;
     myPushButton* startBtn;
     myPushButton* stopBtn;
     myPushButton* cancelTestEjectBtn;
-    myCustomCheckBox* highSpeedCbx;
-    myCustomCheckBox* lowSpeedCbx;
+    myPushButton* highSpeedBtn;     //! 高速（与低速互斥，单选外观）
+    myPushButton* lowSpeedBtn;
+
+    /* 喷阀检测页版面（科技风卡片） */
+    QFrame*      ejectSetupCard;    //! 第一行设置卡
+    QFrame*      ejectCounterCard;  //! 第二行喷阀序号 + 喷阀条
+    QFrame*      ejectRunState;     //! 运行状态胶囊
+    QLabel*      ejectRunDot;       //! 状态灯（检测中呼吸）
+    QLabel*      ejectRunText;      //! 就绪 / 检测中
+    QLabel*      ejectCurNumLab;    //! 标题行右侧的小号当前喷阀号
+    QGraphicsOpacityEffect* ejectDotEffect;
+    QPropertyAnimation*     ejectDotAnim;
 
     bool        bFlagLoop;
     int         nDisplayNum;
@@ -531,23 +551,6 @@ private:
     int         aiEjectDelayTime;
 
     TestEjectThread* threadStart;
-
-    QGridLayout* ejectPageGridLayout;
-    QHBoxLayout* ejectPageHBlayout1;
-    QHBoxLayout* ejectPageHBlayout2;
-    QHBoxLayout* ejectPageHBlayout3;
-    QHBoxLayout* ejectPageHBlayout4;
-    QHBoxLayout* ejectPageHBlayout5;
-    QHBoxLayout* ejectPageHBlayout6;
-    QSpacerItem* horizontalSpacer_3;
-    QSpacerItem* horizontalSpacer_4;
-    QSpacerItem* horizontalSpacer_5;
-    QSpacerItem* horizontalSpacer_6;
-    QSpacerItem* horizontalSpacer_7;
-    QSpacerItem* horizontalSpacer_8;
-
-    QSpacerItem* horizontalSpacer_10;
-    QSpacerItem* horizontalSpacer_11;
 
     // 权限设置
     myPushButton* userOperatorBtn;

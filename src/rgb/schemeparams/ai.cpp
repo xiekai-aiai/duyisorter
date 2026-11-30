@@ -11,6 +11,13 @@
 #include <QScrollArea>
 #include <QCheckBox>
 #include <QPushButton>
+#include <QStyledItemDelegate>
+#include <QStyleOptionViewItem>
+#include <QPainter>
+#include <QFontMetrics>
+#include <QAbstractItemView>
+#include <QStyle>
+#include <QFrame>
 #include <QLabel>
 #include <QFile>
 #include <QFileInfo>
@@ -643,6 +650,133 @@ void muRunUpload(ModelUploadDialog* dlg, QString binPath, QString jsonPath, QStr
     });
 }
 
+/* 模型列表每页条数（与设计稿 doc/AI模型列表_布局重设计_定稿.html 一致） */
+const int AI_MODEL_PAGE_SIZE = 4;
+
+/* 模型行绘制：序号 / 文件名 / 大小·时间 / 已应用标签，选中为亮青光带 */
+class AiModelRowDelegate : public QStyledItemDelegate
+{
+public:
+    explicit AiModelRowDelegate(QObject* parent = nullptr) : QStyledItemDelegate(parent) {}
+
+    QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override
+    {
+        Q_UNUSED(option);
+        Q_UNUSED(index);
+        return QSize(100, 58);
+    }
+
+    void paint(QPainter* p, const QStyleOptionViewItem& opt, const QModelIndex& idx) const override
+    {
+        if (!idx.isValid())
+        {
+            return;
+        }
+
+        p->save();
+        p->setRenderHint(QPainter::Antialiasing, true);
+
+        const bool sel = opt.state & QStyle::State_Selected;
+        const bool hov = opt.state & QStyle::State_MouseOver;
+        const QRect r = opt.rect.adjusted(0, 0, -1, -1);
+
+        /* ── 行背景 ── */
+        if (sel)
+        {
+            QLinearGradient g(r.left(), 0, r.right(), 0);
+            g.setColorAt(0.00, QColor(7, 26, 38, 90));
+            g.setColorAt(0.04, QColor(111, 230, 250));
+            g.setColorAt(0.48, QColor(185, 247, 255));
+            g.setColorAt(0.96, QColor(95, 216, 240));
+            g.setColorAt(1.00, QColor(7, 26, 38, 90));
+            p->setPen(Qt::NoPen);
+            p->setBrush(g);
+            p->drawRoundedRect(r, 6, 6);
+        }
+        else
+        {
+            QLinearGradient g(0, r.top(), 0, r.bottom());
+            g.setColorAt(0, QColor(14, 38, 54, 140));
+            g.setColorAt(1, QColor(8, 22, 34, 140));
+            p->setPen(QPen(hov ? QColor(127, 240, 255, 128) : QColor(79, 209, 232, 31), 1));
+            p->setBrush(g);
+            p->drawRoundedRect(r, 6, 6);
+        }
+
+        /* ── 数据 ── */
+        const QString name    = idx.data(Qt::DisplayRole).toString();
+        const QString meta    = idx.data(Qt::UserRole + 1).toString();
+        const QString tag     = idx.data(Qt::UserRole + 2).toString();
+        const bool    applied = idx.data(Qt::UserRole + 3).toBool();
+        const int     seq     = idx.data(Qt::UserRole + 4).toInt();
+
+        const QColor cIdx  = sel ? QColor("#0A4453") : QColor("#5C8CA1");
+        const QColor cName = sel ? QColor("#04222C") : QColor("#DDF4FF");
+        const QColor cMeta = sel ? QColor("#0D4D5D") : QColor("#6E9CB0");
+
+        QRect rc = r.adjusted(14, 0, -14, 0);
+        QRect idxRect(rc.left(), rc.top(), 42, rc.height());
+        QRect tagRect(rc.right() - 76, rc.top(), 76, rc.height());
+        QRect metaRect(tagRect.left() - 214, rc.top(), 200, rc.height());
+        QRect nameRect(idxRect.right() + 16, rc.top(),
+                       qMax(40, metaRect.left() - idxRect.right() - 30), rc.height());
+
+        QFont f = opt.font;
+
+        /* 序号 */
+        f.setFamily("DejaVu Sans Mono");
+        f.setPixelSize(13);
+        p->setFont(f);
+        p->setPen(cIdx);
+        p->drawText(idxRect, Qt::AlignVCenter | Qt::AlignLeft,
+                    QString("%1").arg(seq, 2, 10, QChar('0')));
+
+        /* 文件名 */
+        f.setPixelSize(16);
+        f.setBold(sel);
+        p->setFont(f);
+        p->setPen(cName);
+        const QFontMetrics fm(f);
+        p->drawText(nameRect, Qt::AlignVCenter | Qt::AlignLeft,
+                    fm.elidedText(name, Qt::ElideMiddle, nameRect.width()));
+
+        /* 大小 · 时间 */
+        f.setFamily(opt.font.family());
+        f.setPixelSize(13);
+        f.setBold(false);
+        p->setFont(f);
+        p->setPen(cMeta);
+        p->drawText(metaRect, Qt::AlignVCenter | Qt::AlignRight, meta);
+
+        /* 已应用 / 未应用 */
+        QRect chip = tagRect.adjusted(0, (tagRect.height() - 24) / 2, 0, -(tagRect.height() - 24) / 2);
+        QColor chipText, chipBorder, chipBg;
+        if (sel)
+        {
+            chipText   = applied ? QColor("#B9F7FF") : QColor("#06333F");
+            chipBorder = QColor(4, 34, 44, 90);
+            chipBg     = applied ? QColor("#0B3F4C") : QColor(11, 63, 76, 40);
+        }
+        else
+        {
+            chipText   = applied ? QColor("#04303A") : QColor("#7FB3C7");
+            chipBorder = QColor(79, 209, 232, 51);
+            chipBg     = applied ? QColor("#4FD1B8") : QColor(0, 0, 0, 0);
+        }
+        p->setPen(applied ? QPen(Qt::NoPen) : QPen(chipBorder, 1));
+        p->setBrush(applied ? QBrush(chipBg) : QBrush(Qt::NoBrush));
+        p->drawRoundedRect(chip, 4, 4);
+
+        f.setFamily(opt.font.family());
+        f.setPixelSize(12);
+        p->setFont(f);
+        p->setPen(chipText);
+        p->drawText(chip, Qt::AlignCenter, tag);
+
+        p->restore();
+    }
+};
+
 } // namespace
 
 /* 构造智能参数固化页面 */
@@ -817,48 +951,135 @@ void PageAi::resetIntelParams()
 /* 初始化智能参数固化页面 */
 void PageAi::createPage()
 {
-
-    /* tab：套用与 1st Front/1st Rear 单选按钮组（MyButtonGroup）一致的外观 */
+    /* ── 识别组页签：科技风线框按钮（常态线框 / 悬停提亮 / 选中亮青描边） ── */
     tabBar = new MyTabBar();
     tabBar->setExpanding(false);
-    tabBar->setDrawBase(false);   //! 去掉 QTabBar 底部绘制的基线（1st Rear 下方白线）
+    tabBar->setDrawBase(false);
     tabBar->setStyleSheet(
         "QTabBar { background: transparent; }"
         "QTabBar::tab {"
-        "  min-height: 30px; min-width: 120px;"
-        "  margin-right: 12px;"
-        "  border-width: 8px 10px 8px 10px; border-style: solid; border-color: transparent;"
-        "  border-image: url(:/res/png2/radio/radio_row.png) 8 10 8 10 stretch stretch;"
-        "  color: #9FD0E0; font-size: 18px; padding: 0px;"
-        "}"
-        "QTabBar::tab:selected {"
-        "  border-image: url(:/res/png2/radio/radio_row_checked.png) 8 10 8 10 stretch stretch;"
-        "  color: #FFFFFF;"
+        "  min-width: 120px; min-height: 34px;"
+        "  padding: 0 20px; margin-right: 10px;"
+        "  font-size: 18px; color: #B8D8E4;"
+        "  border: 1px solid rgba(79,209,232,77); border-radius: 5px;"
+        "  background: qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+        "      stop:0 rgba(15,40,56,140), stop:1 rgba(8,22,33,140));"
         "}"
         "QTabBar::tab:hover {"
-        "  border-image: url(:/res/png2/radio/radio_row_hover.png) 8 10 8 10 stretch stretch;"
-        "  color: #FFFFFF;"
+        "  color: #FFFFFF; border-color: rgba(127,240,255,158);"
+        "  background: qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+        "      stop:0 rgba(24,66,90,184), stop:1 rgba(10,30,44,184));"
+        "}"
+        "QTabBar::tab:selected {"
+        "  color: #F2FEFF; border: 2px solid #7FF0FF;"
+        "  background: qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+        "      stop:0 rgba(21,60,86,242), stop:1 rgba(8,28,42,242));"
         "}");
+
+    /* ── 模型卡片：头部（识别组徽标 / 说明 / 数量 / 分页） + 列表 ── */
+    modelCard = new QFrame(this);
+    modelCard->setObjectName("aiModelCard");
+    modelCard->setStyleSheet(
+        "QFrame#aiModelCard {"
+        "  border: 1px solid rgba(79,209,232,36);"
+        "  border-radius: 8px;"
+        "  background: qlineargradient(x1:0,y1:0,x2:1,y2:1,"
+        "      stop:0 rgba(22,58,82,184), stop:1 rgba(7,22,34,220));"
+        "}");
+
+    QWidget* head = new QWidget(modelCard);
+    head->setFixedHeight(48);
+    QHBoxLayout* headLay = new QHBoxLayout(head);
+    headLay->setContentsMargins(16, 0, 12, 0);
+    headLay->setSpacing(12);
+
+    groupChip = new QLabel(head);
+    groupChip->setFixedHeight(26);
+    groupChip->setAlignment(Qt::AlignCenter);
+    groupChip->setStyleSheet(
+        "QLabel {"
+        "  color: #0A2029; font-size: 14px; padding: 0 12px;"
+        "  border-radius: 13px;"
+        "  background: qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+        "      stop:0 #9BF3FF, stop:1 #4FD1E8);"
+        "}");
+
+    QLabel* subLabel = new QLabel(tr("识别组模型"), head);
+    subLabel->setStyleSheet("QLabel{color:#8FB6C9;font-size:14px;background:transparent;}");
+
+    countLabel = new QLabel(head);
+    countLabel->setStyleSheet(
+        "QLabel{color:#7FB3C7;font-size:14px;background:transparent;"
+        "font-family:\"DejaVu Sans Mono\",monospace;}");
+
+    prevPageBtn = new QPushButton(tr("上一页"), head);
+    nextPageBtn = new QPushButton(tr("下一页"), head);
+    pageLabel   = new QLabel(head);
+    pageLabel->setAlignment(Qt::AlignCenter);
+    pageLabel->setMinimumWidth(58);
+    pageLabel->setStyleSheet(
+        "QLabel{color:#9FD0E0;font-size:14px;background:transparent;"
+        "font-family:\"DejaVu Sans Mono\",monospace;}");
+    const QString pagerStyle =
+        "QPushButton{min-width:86px;height:30px;font-size:14px;color:#BCDDEB;"
+        "  border:1px solid rgba(79,209,232,56);border-radius:4px;"
+        "  background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+        "      stop:0 rgba(16,42,60,217),stop:1 rgba(7,22,34,217));}"
+        "QPushButton:hover{color:#FFFFFF;border-color:rgba(127,240,255,158);}"
+        "QPushButton:disabled{color:#3E5A68;border-color:rgba(79,209,232,26);"
+        "  background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+        "      stop:0 rgba(11,28,38,153),stop:1 rgba(6,16,24,153));}";
+    prevPageBtn->setStyleSheet(pagerStyle);
+    nextPageBtn->setStyleSheet(pagerStyle);
+
+    headLay->addWidget(groupChip);
+    headLay->addWidget(subLabel);
+    headLay->addStretch(1);
+    headLay->addWidget(countLabel);
+    headLay->addSpacing(8);
+    headLay->addWidget(prevPageBtn);
+    headLay->addWidget(pageLabel);
+    headLay->addWidget(nextPageBtn);
+
+    /* ── 模型列表 ── */
     modelListWidget = new myListWidget(QSize(ICON_WID, ICON_HEI), this);
-    modelListWidget->setFixedWidth(800);
-    modelListWidget->setFixedHeight(440);
-    modelListWidget->setStyleSheet("background-color:transparent");
-    modelListWidget->setFrameStyle(QFrame::Panel);
+    modelListWidget->setStyleSheet(
+        "QListWidget{background:transparent;border:none;}"
+        "QListWidget::item{background:transparent;border:none;}");
+    modelListWidget->setFrameStyle(QFrame::NoFrame);
+    modelListWidget->setSpacing(6);
+    modelListWidget->setMouseTracking(true);
+    modelListWidget->setSelectionMode(QAbstractItemView::SingleSelection);
+    modelListWidget->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    modelListWidget->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    modelListWidget->setItemDelegate(new AiModelRowDelegate(modelListWidget));
 
-    QHBoxLayout* upLayout = new QHBoxLayout;
-    upLayout->addWidget(tabBar, 0, Qt::AlignCenter);
+    /* ── 空分组提示 ── */
+    emptyLabel = new QLabel(tr("该识别组暂无模型，请先上传"), modelCard);
+    emptyLabel->setAlignment(Qt::AlignCenter);
+    emptyLabel->setStyleSheet("QLabel{color:#4A6C7E;font-size:15px;background:transparent;}");
+    emptyLabel->hide();
 
-    QHBoxLayout* downLayout = new QHBoxLayout;
-    downLayout->addWidget(modelListWidget);
+    QVBoxLayout* cardLay = new QVBoxLayout(modelCard);
+    cardLay->setContentsMargins(0, 0, 0, 10);
+    cardLay->setSpacing(0);
+    cardLay->addWidget(head);
+    cardLay->addWidget(modelListWidget, 1);
+    cardLay->addWidget(emptyLabel, 1);
 
     QGridLayout* mainLayout = new QGridLayout;
-    mainLayout->addLayout(upLayout, 0, 0);
-    mainLayout->addLayout(downLayout, 1, 0);
+    mainLayout->setContentsMargins(0, 0, 0, 0);
+    mainLayout->setVerticalSpacing(10);
+    mainLayout->addWidget(tabBar, 0, 0, Qt::AlignHCenter);
+    mainLayout->addWidget(modelCard, 1, 0);
+    mainLayout->setRowStretch(1, 1);
 
     setLayout(mainLayout);
 
     connect(modelListWidget, SIGNAL(currentRowChanged(int)), this, SLOT(onCurrentRowChanged(int)));
     connect(tabBar, SIGNAL(currentChanged(int)), this, SLOT(changeCurrentSlt(int)));
+    connect(prevPageBtn, SIGNAL(clicked()), this, SLOT(onPrevPageClicked()));
+    connect(nextPageBtn, SIGNAL(clicked()), this, SLOT(onNextPageClicked()));
     connect(this, SIGNAL(pageUpdated()), this, SLOT(updatePage()));
 }
 
@@ -893,51 +1114,160 @@ void PageAi::onCurrentRowChanged(int index)
 void PageAi::updateListWidget()
 {
     LOG_INFO_STM("AI updateListWidget: currentIndex:" << tabBar->currentIndex());
-    if (tabBar->currentIndex() < 0)
+    const int tabIndex = tabBar->currentIndex();
+    if (tabIndex < 0)
     {
         return;
     }
-
-    modelListWidget->clear();
 
     QVector<ModelInfo> model_infos;
     if (!SQLiteMgr::Instance().LoadAllModeInfo(model_infos))
     {
+        model_infos.clear();
+    }
+    m_modelTotal = model_infos.size();
+
+    /* 页码收敛：删除/上传后可能超出范围 */
+    const int pageTotal = qMax(1, (m_modelTotal + AI_MODEL_PAGE_SIZE - 1) / AI_MODEL_PAGE_SIZE);
+    if (m_pageIndex > pageTotal - 1) m_pageIndex = pageTotal - 1;
+    if (m_pageIndex < 0) m_pageIndex = 0;
+
+    const QString appliedId =
+        QString::fromUtf8(struCnfp.struGroupIdentify[struGsh.nLevel][tabIndex].struAi.modelId);
+
+    int selRow = -1;
+    {
+        /* 填充期间屏蔽 currentRowChanged，避免清空与逐条插入时的中间态触发空列表提示 */
+        QSignalBlocker blocker(modelListWidget);
+        modelListWidget->clear();
+
+        const int start = m_pageIndex * AI_MODEL_PAGE_SIZE;
+        for (int idx = start; idx < m_modelTotal && idx < start + AI_MODEL_PAGE_SIZE; idx++)
+        {
+            const ModelInfo item = model_infos.at(idx);
+            auto* row = new myListWidgetItem(QString(), QIcon(), QSize(100, 54));
+            row->setData(Qt::UserRole, item.model_id_);
+            row->setData(Qt::DisplayRole, item.model_name_);
+
+            /* 文件大小与修改时间：模型文件位于 AI 模型根目录 */
+            QString meta;
+            QFileInfo fi(ai_helper::GetModelRootPath() + "/" + item.model_name_);
+            if (fi.exists())
+            {
+                meta = QString("%1 MB · %2")
+                    .arg(fi.size() / 1024.0 / 1024.0, 0, 'f', 1)
+                    .arg(fi.lastModified().toString("yyyy-MM-dd HH:mm"));
+            }
+            const bool applied = (item.model_id_ == appliedId);
+            row->setData(Qt::UserRole + 1, meta);
+            row->setData(Qt::UserRole + 2, applied ? tr("已应用") : tr("未应用"));
+            row->setData(Qt::UserRole + 3, applied);
+            row->setData(Qt::UserRole + 4, idx + 1);      // 组内全局序号
+
+            modelListWidget->addItem(row);
+            if (applied)
+            {
+                selRow = modelListWidget->count() - 1;
+            }
+        }
+
+        /* 默认选中已应用模型；没有则选中第一条 */
+        if (selRow < 0 && modelListWidget->count() > 0)
+        {
+            selRow = 0;
+        }
+        modelListWidget->setCurrentRow(selRow);
+    }
+
+    refreshCardHeader();
+}
+
+/*!
+ * \brief 刷新卡片头部：识别组徽标 / 数量 / 页码 / 翻页按钮使能
+ */
+void PageAi::refreshCardHeader()
+{
+    if (groupChip == NULL)
+    {
         return;
     }
 
-    int tarCurIdx = tabBar->currentIndex();
-    for (int idx = 0; idx < model_infos.size(); idx++)
-    {
-        ModelInfo item = model_infos.at(idx);
-        myListWidgetItem* modelListItem = new myListWidgetItem(item.model_name_, QIcon(), QSize(602, 50));
-        modelListItem->setData(Qt::UserRole, item.model_id_);
-        modelListItem->setTextAlignment(Qt::AlignCenter);
-        QPixmap pixmap(":/res/png/material.png");
-        pixmap = pixmap.scaled(QSize(800, 50), Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
-        modelListItem->setBackground(QBrush(pixmap));
-        modelListWidget->addItem(modelListItem);
-        modelListWidget->setSpacing(1);
+    const int tabIndex = tabBar ? tabBar->currentIndex() : -1;
+    groupChip->setText(tabIndex >= 0 ? tabBar->tabText(tabIndex) : QString());
 
-        if (item.model_id_ == QString::fromUtf8(struCnfp.struGroupIdentify[struGsh.nLevel][tarCurIdx].struAi.modelId))
-        {
-            LOG_INFO_STM("current level:" << struGsh.nLevel << ", current tar idx:" << tarCurIdx << ", model id:" << item.model_id_.toStdString());
-            modelListWidget->setCurrentRow(idx);
-        }
+    if (countLabel)
+    {
+        countLabel->setText(tr("共 %1 个").arg(m_modelTotal));
     }
+
+    const int pageTotal = qMax(1, (m_modelTotal + AI_MODEL_PAGE_SIZE - 1) / AI_MODEL_PAGE_SIZE);
+    const bool isEmpty = (m_modelTotal == 0);
+
+    if (pageLabel)
+    {
+        pageLabel->setText(isEmpty ? QString("0 / 0")
+                                   : QString("%1 / %2").arg(m_pageIndex + 1).arg(pageTotal));
+    }
+    if (prevPageBtn)
+    {
+        prevPageBtn->setEnabled(!isEmpty && m_pageIndex > 0);
+    }
+    if (nextPageBtn)
+    {
+        nextPageBtn->setEnabled(!isEmpty && m_pageIndex < pageTotal - 1);
+    }
+    if (emptyLabel)
+    {
+        emptyLabel->setVisible(isEmpty);
+    }
+    if (modelListWidget)
+    {
+        modelListWidget->setVisible(!isEmpty);
+    }
+}
+
+/*!
+ * \brief 上一页
+ */
+void PageAi::onPrevPageClicked()
+{
+    if (m_pageIndex <= 0)
+    {
+        return;
+    }
+    m_pageIndex--;
+    updateListWidget();
+}
+
+/*!
+ * \brief 下一页
+ */
+void PageAi::onNextPageClicked()
+{
+    const int pageTotal = qMax(1, (m_modelTotal + AI_MODEL_PAGE_SIZE - 1) / AI_MODEL_PAGE_SIZE);
+    if (m_pageIndex >= pageTotal - 1)
+    {
+        return;
+    }
+    m_pageIndex++;
+    updateListWidget();
 }
 
 /* 更新智能参数固化页面 */
 void PageAi::updatePage()
 {
-    /* update tab widget page */
+    /* update tab widget page：重建页签会触发 currentChanged，这里保留刷新前的页码 */
+    const int keepPage = m_pageIndex;
     updateTabBar(tabBar, true, false);
+    m_pageIndex = keepPage;
     updateListWidget();
 }
 
 /* 响应智能参数固化页面tab切换 */
 void PageAi::changeCurrentSlt(int index)
 {
+    Q_UNUSED(index);
+    m_pageIndex = 0;        // 切换识别组回到第 1 页
     updateListWidget();
 }
 
@@ -950,6 +1280,14 @@ void PageAi::layoutPage()
 
 bool PageAi::modelUpload(const ModelInfo& info)
 {
+#if (defined(Q_PROCESSOR_X86_64) || defined(__x86_64__)) && !defined(QT_NO_DEBUG)
+    /* x86_64 Debug（PC 端调试）：没有真实 AI 板卡，模型上传直接视为成功，
+       保证「上传 / 应用」界面流程可以走通；aarch64 真机 Release 仍走下面的完整校验 */
+    LOG_INFO_STM("x86_64 debug build: skip model upload to board, model:"
+        << info.model_name_.toStdString() << ", return true");
+    return true;
+#endif
+
     if (info.is_upload_)
     {
         LOG_INFO_STM("model:" << info.model_id_.toStdString() << ", model name:" << info.model_name_.toStdString()
@@ -1071,6 +1409,16 @@ bool PageAi::modelDelete(const ModelInfo& info)
 bool PageAi::modelApply(const ModelInfo& info)
 {
     LOG_INFO_STM("model apply:" << info.model_name_.toStdString());
+    /*
+        x86_64 调用模型应用，永远都成功
+    */
+    #if (defined(Q_PROCESSOR_X86_64) || defined(__x86_64__)) && !defined(QT_NO_DEBUG)
+        /* x86_64 Debug（PC 端调试）：没有真实 AI 板卡，模型上传直接视为成功，
+        保证「上传 / 应用」界面流程可以走通；aarch64 真机 Release 仍走下面的完整校验 */
+        LOG_INFO_STM("x86_64 debug build: skip model apply to board, model:"
+            << info.model_name_.toStdString() << ", return true");
+        return true;
+    #endif
 
     ModelApply model_apply;
     model_apply.model_name_ = info.model_name_;

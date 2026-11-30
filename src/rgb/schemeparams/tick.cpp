@@ -500,6 +500,26 @@ void PageTick::createPage()
     if (LCD_WIDTH == 640) {
         tabBar->setMaximumHeight(BTN_HEIGHT-12);
     }
+    /* 科技风线框页签：常态暗色线框 / 悬停实心高亮 / 选中亮青描边（与算法设置页一致） */
+    tabBar->setExpanding(false);
+    tabBar->setDrawBase(false);
+    tabBar->setStyleSheet(
+        "QTabBar { background: transparent; }"
+        "QTabBar::tab {"
+        "  min-width: 100; min-height: 40;"
+        "  border-width: 8px 14px 8px 14px; border-style: solid; border-color: transparent;"
+        "  border-image: url(:/res/png2/sidelist/btn_line_normal.png) 8 14 8 14 stretch stretch;"
+        "  color: #B8D8E4; padding: 0px;"
+        "}"
+        "QTabBar::tab:hover {"
+        "  border-width: 8px 16px 8px 16px; border-color: transparent;"
+        "  border-image: url(:/res/png2/button/btn_pressed.png) 8 16 8 16 stretch stretch;"
+        "  color: #FFFFFF;"
+        "}"
+        "QTabBar::tab:selected {"
+        "  border-image: url(:/res/png2/sidelist/btn_line_active.png) 8 14 8 14 stretch stretch;"
+        "  color: #FFFFFF;"
+        "}");
     /* huff mode group */
     QStringList huffModeList = QStringList() << myLan.fixed_mode
                                              << myLan.extended_mode;
@@ -738,7 +758,8 @@ void PageTick::layoutPage()
 
     /* main layout */
     QVBoxLayout *mainLayout = new QVBoxLayout;
-    mainLayout->addWidget(tabBar);
+    /* 页签为定宽按钮块，水平居中排布（与算法设置页一致） */
+    mainLayout->addWidget(tabBar, 0, Qt::AlignHCenter);
     mainLayout->addLayout(tickLayout);
     setLayout(mainLayout);
 }

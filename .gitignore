@@ -19,3 +19,12 @@ cp_data.sh
 UI参考/UI_RESIZE_ANALYSIS.md 
 fix_ui.sh
 tar_app/
+
+# 本地构建 / 调试临时产物（不入库）
+build-DuySorter-*/
+build_x86-Debug/
+debug/
+test_sftp/
+.trae-html-share-packages/
+*.log
+fpixel_compensate_curve.png

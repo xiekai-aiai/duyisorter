@@ -55,6 +55,7 @@ private slots:
     void pageDown();           //下一页
     void clear(bool clearInputString);//清零
     void enableInputMethod();   //输入法使能
+    void updateMethodIcon();    //切换键图标随语言/大小写变化
 
     void onDelBtnClicked(void); //删除字符
     void buttonC3Function(void);//字母与数字切换

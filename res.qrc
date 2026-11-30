@@ -190,6 +190,8 @@
         <file alias="res/png2/algo_item/tip.png">res/png2/algo_item/tip.png</file>
         <file alias="res/png2/algo_item/dl.png">res/png2/algo_item/dl.png</file>
         <file alias="res/png2/algo_item/svm.png">res/png2/algo_item/svm.png</file>
+        <file alias="res/png2/algo_item/shape_list.png">res/png2/algo_item/shape_list.png</file>
+        <file alias="res/png2/algo_item/general_list.png">res/png2/algo_item/general_list.png</file>
         <file alias="res/png2/radio/radio_bg.png">res/png2/radio/radio_bg.png</file>
         <file alias="res/png2/radio/radio_row.png">res/png2/radio/radio_row.png</file>
         <file alias="res/png2/radio/radio_row_hover.png">res/png2/radio/radio_row_hover.png</file>
@@ -199,6 +201,12 @@
         <file alias="res/png2/radio/radio_sep.png">res/png2/radio/radio_sep.png</file>
         <file alias="res/png2/radio/radio_deco_bar.png">res/png2/radio/radio_deco_bar.png</file>
         <file alias="res/png2/new_icon/Action_clean.png">res/png2/new_icon/Action_clean.png</file>
+        <file alias="res/png2/new_icon/kb_arrow_left.png">res/png2/new_icon/kb_arrow_left.png</file>
+        <file alias="res/png2/new_icon/kb_arrow_right.png">res/png2/new_icon/kb_arrow_right.png</file>
+        <file alias="res/png2/keyborad/switch.png">res/png2/keyborad/switch.png</file>
+        <file alias="res/png2/keyborad/switch_cn.png">res/png2/keyborad/switch_cn.png</file>
+        <file alias="res/png2/keyborad/switch_upper.png">res/png2/keyborad/switch_upper.png</file>
+        <file alias="res/png2/keyborad/switch_lower.png">res/png2/keyborad/switch_lower.png</file>
         <file alias="res/png2/system_setting/icon_camera.png">res/png2/system_setting/icon_camera.png</file>
         <file alias="res/png2/system_setting/icon_machine.png">res/png2/system_setting/icon_machine.png</file>
         <file alias="res/png2/system_setting/icon_language.png">res/png2/system_setting/icon_language.png</file>
@@ -277,6 +285,8 @@
         <file alias="res/png/pic10.png">res/png2/pic10.png</file>
         <file alias="res/png/Sorter_WipeManual_New.png">res/png2/Sorter_WipeManual_New.png</file>
         <file alias="res/png/setup.png">res/png2/setup.png</file>
+        <file alias="res/png2/setting_gear.png">res/png2/setting_gear.png</file>
+        <file alias="res/png2/setting_gear_off.png">res/png2/setting_gear_off.png</file>
         <file alias="res/png/algo.png">res/png2/algo.png</file>
         <file alias="res/png/aialgo.png">res/png2/aialgo.png</file>
         <file alias="res/png/Loading.gif">res/png2/Loading.gif</file>

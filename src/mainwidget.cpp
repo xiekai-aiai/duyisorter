@@ -19,6 +19,11 @@
 #include <QEventLoop>
 #include <QFontDatabase>
 #include <QStorageInfo>
+#include <QButtonGroup>
+#include <QFrame>
+#include <QLabel>
+#include <QGraphicsOpacityEffect>
+#include <QPropertyAnimation>
 
 /*!
  * \brief 中英文界面文案：简体/繁体中文用中文，其他语言用英文
@@ -186,6 +191,29 @@ MainWidget::MainWidget(QWidget* parent)
     
     //! 运行态顶部状态栏（构造尾部创建，先置空防止页面切换提前访问）
     topBarStatus = 0;
+
+    /* 喷阀检测页控件（页面构造尾部创建，先置空防止提前访问） */
+    lcdNumber = 0;
+    ejectorSlider = 0;
+    minusBtn = 0;
+    addBtn = 0;
+    layerBtn = 0;
+    startBtn = 0;
+    stopBtn = 0;
+    cancelTestEjectBtn = 0;
+    loopBtn = 0;
+    highSpeedBtn = 0;
+    lowSpeedBtn = 0;
+    ejectSetupCard = 0;
+    ejectCounterCard = 0;
+    ejectRunState = 0;
+    ejectRunDot = 0;
+    ejectRunText = 0;
+    ejectCurNumLab = 0;
+    ejectDotEffect = 0;
+    ejectDotAnim = 0;
+    nDisplayNum = 1;
+    nMaxEjector = 1;
 
     /* 更新系统时间线程 */
     updateStatus = new updateStatusThread;
@@ -1409,6 +1437,13 @@ void MainWidget::CreateHomeWidget()
     pageAiSet = new AiDeviceWidget();
     homePageStackedWidget->addWidget(pageAiSet);
 
+    // 客户模式工作台（方案选择 / 精度调节 / 供料速度）
+    pageCustomer = new CustomerModePage(pageHome);
+    homePageStackedWidget->addWidget(pageCustomer);
+
+    /* 默认落点：客户模式工作台（原为方案选择列表） */
+    homePageStackedWidget->setCurrentIndex(HOME_CUSTOMER_PAGE_INDEX);
+
     // 选择方案
     QString text;
     text.sprintf("%d-%s", struCnfg.nProfile + 1, struCnfg.struProfileIndex[struCnfg.nProfile].sMaterialName);
@@ -1695,7 +1730,7 @@ void MainWidget::CreatePageOprTypeWidget()
     QFont homeCardTitleFont = config->getFont();
     homeCardTitleFont.setPixelSize(21);
     QFont homeCardSubFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
-    homeCardSubFont.setPixelSize(10);
+    homeCardSubFont.setPixelSize(12);
     QFont homeMetricKeyFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
     homeMetricKeyFont.setPixelSize(11);
     QFont homeMetricValFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
@@ -1733,6 +1768,8 @@ void MainWidget::CreatePageOprTypeWidget()
     headLay->addWidget(oprVerLab);
     headLay->addStretch();
     headLay->addWidget(m_homeStateLab);
+    /* 按设计稿：标题行只保留「系统参数 + 版本号」，待机状态不再展示 */
+    m_homeStateLab->hide();
 
     /* ---------- 主体：左列（运行概览 + 设备状态） / 右列（功能入口） ---------- */
     QHBoxLayout* bodyLay = new QHBoxLayout;
@@ -1875,23 +1912,27 @@ void MainWidget::CreatePageOprTypeWidget()
     statCardLay->addLayout(statGrid, 1);
 
     leftLay->addWidget(statCard, 1);
-    bodyLay->addLayout(leftLay, 1);
 
-    /* 右列：4 个竖排入口卡 */
+    /* 按设计稿：只保留 4 个入口，运行概览 / 设备状态不参与布局
+       （控件仍创建，供 updateHomeOverview 刷新使用，仅隐藏不显示） */
+    ovCard->hide();
+    statCard->hide();
+
+    /* 入口区：2 × 2 居中排布（380 × 148） */
     QWidget* homeSide = new QWidget(pageOprType);
-    homeSide->setFixedWidth(360);
     QVBoxLayout* sideLay = new QVBoxLayout(homeSide);
     sideLay->setContentsMargins(0, 0, 0, 0);
-    sideLay->setSpacing(10);
+    sideLay->setSpacing(0);
+    sideLay->addStretch(1);
 
     auto configEntry = [&](myPushButton* btn, const QString& title, const QString& sub,
                            bool primary, int height, int titleSize, bool enabled) {
-        btn->setFixedSize(360, height);
+        btn->setFixedSize(380, height);
         /* 卡片文字全部由子标签绘制，按钮自身文本置空 */
         btn->setText(QString(""));
 
         QHBoxLayout* lay = new QHBoxLayout(btn);
-        lay->setContentsMargins(24, 10, 22, 10);
+        lay->setContentsMargins(24, 12, 22, 12);
         lay->setSpacing(10);
 
         QVBoxLayout* txLay = new QVBoxLayout;
@@ -1916,7 +1957,7 @@ void MainWidget::CreatePageOprTypeWidget()
         QLabel* arrowLab = new QLabel(QString("›"), btn);
         arrowLab->setObjectName("entryArrow");
         QFont arrowFont = config->getFont();
-        arrowFont.setPixelSize(28);
+        arrowFont.setPixelSize(24);
         arrowLab->setFont(arrowFont);
 
         lay->addLayout(txLay, 1);
@@ -1930,22 +1971,36 @@ void MainWidget::CreatePageOprTypeWidget()
     const bool bAiEntryEnabled = (struCnfp.enableAi != 0);
 
     configEntry(customOprButton, myLan.customer_model,
-                uiText(struCnfg.nLang, "操作模式", "OPERATION MODE"), true, 148, 21, true);
+                uiText(struCnfg.nLang, "操作模式", "OPERATION MODE"), true, 148, 20, true);
     configEntry(highSetOprButton, myLan.sys_set,
-                uiText(struCnfg.nLang, "工程师入口", "ENGINEER ACCESS"), false, 148, 21, true);
+                uiText(struCnfg.nLang, "工程师入口", "ENGINEER ACCESS"), false, 148, 20, true);
     configEntry(aiModelSetBtn, uiText(struCnfg.nLang, "深度学习模型", "AI MODEL"),
-                uiText(struCnfg.nLang, "模型选择与切换", "MODEL SELECT"), false, 118, 18, bAiEntryEnabled);
+                uiText(struCnfg.nLang, "模型选择与切换", "MODEL SELECT"), false, 148, 20, bAiEntryEnabled);
     configEntry(aiSetBtn, uiText(struCnfg.nLang, "深度学习设置", "AI SETTINGS"),
-                uiText(struCnfg.nLang, "训练参数配置", "TRAIN PARAMS"), false, 118, 18, bAiEntryEnabled);
+                uiText(struCnfg.nLang, "训练参数配置", "TRAIN PARAMS"), false, 148, 20, bAiEntryEnabled);
 
-    sideLay->addWidget(customOprButton);
-    sideLay->addWidget(highSetOprButton);
-    sideLay->addWidget(aiModelSetBtn);
-    sideLay->addWidget(aiSetBtn);
-    sideLay->addWidget(throughputBtn);      // 保持隐藏，避免脱离布局
-    sideLay->addStretch();
+    /* 2 × 2 网格，整体居中（间距 16） */
+    QWidget* entryGridWrap = new QWidget(homeSide);
+    QGridLayout* entryGrid = new QGridLayout(entryGridWrap);
+    entryGrid->setContentsMargins(0, 0, 0, 0);
+    entryGrid->setHorizontalSpacing(16);
+    entryGrid->setVerticalSpacing(16);
+    entryGrid->addWidget(customOprButton, 0, 0, Qt::AlignCenter);
+    entryGrid->addWidget(highSetOprButton, 0, 1, Qt::AlignCenter);
+    entryGrid->addWidget(aiModelSetBtn,   1, 0, Qt::AlignCenter);
+    entryGrid->addWidget(aiSetBtn,        1, 1, Qt::AlignCenter);
+    entryGrid->addWidget(throughputBtn,   2, 0);        // 保持隐藏，避免脱离布局
 
-    bodyLay->addWidget(homeSide, 0);
+    QHBoxLayout* centerLay = new QHBoxLayout;
+    centerLay->setContentsMargins(0, 0, 0, 0);
+    centerLay->addStretch(1);
+    centerLay->addWidget(entryGridWrap, 0);
+    centerLay->addStretch(1);
+
+    sideLay->addLayout(centerLay);
+    sideLay->addStretch(1);
+
+    bodyLay->addWidget(homeSide, 1);
 
     /* ---------- 页面布局 ---------- */
     QVBoxLayout* pageLay = new QVBoxLayout(pageOprType);
@@ -2170,15 +2225,13 @@ void MainWidget::onCustomOprBtnClickedSlt()
 {
     struGsh.nAuthenticationLevel = 0;
     operateButton[5]->setEnabled(false);
-    customOprButton->hide();
-    highSetOprButton->hide();
-    aiSetBtn->hide();
-    aiModelSetBtn->hide();
     //    oprModeBtn->setText(myLan.pic_customer);
 
     struGsh.nAuthenticationLevel = AUTHENTICATION_LEVEL_OPERATOR;
 
-    homePageStackedWidget->setCurrentIndex(HOME_OPRLVL_PAGE_INDEX);
+    /* 客户模式直接进入工作台（方案选择 / 精度调节 / 供料速度） */
+    pageCustomer->refreshPage();
+    homePageStackedWidget->setCurrentIndex(HOME_CUSTOMER_PAGE_INDEX);
 }
 
 /* 响应当前页索引发生变化的情况 */
@@ -2210,6 +2263,9 @@ void MainWidget::onHomePageStackedWidgetIndexChangedSlt(int index)
         break;
     case HOME_OPRLVL_PAGE_INDEX:
         title = QString(myLan.operation_level);
+        break;
+    case HOME_CUSTOMER_PAGE_INDEX:
+        title = QString(myLan.schemeNew_select);
         break;
     case HIGH_SET_OPR_PAGE_INDEX:
         if (struGsh.nAuthenticationLevel == AUTHENTICATION_LEVEL_ENGINEER)
@@ -2554,6 +2610,11 @@ void MainWidget::GoToHomePageSlt()
     //        }
     //    }
     updateHomePage();
+
+    /* 系统初始化完成后默认进入客户模式工作台（原为方案选择列表） */
+    if (homePageStackedWidget != NULL) {
+        homePageStackedWidget->setCurrentIndex(HOME_CUSTOMER_PAGE_INDEX);
+    }
     this->stackedWidget->setCurrentIndex(SM_HOME_PAGE);
 }
 
@@ -3735,18 +3796,122 @@ void TestEjectThread::stop()
     stopped = true;
 }
 
+/* ---------------- 喷阀检测页样式（科技风卡片版面） ---------------- */
+
+/*! 卡片底板 */
+static QString ejectCardStyle()
+{
+    return QString("QFrame#ejectCard{"
+                   "background:qlineargradient(x1:0,y1:0,x2:1,y2:1,"
+                   "stop:0 rgba(22,58,82,200),stop:1 rgba(9,26,40,240));"
+                   "border:1px solid rgba(79,209,232,77);border-radius:8px;}");
+}
+
+/*! 卡片左侧竖向光条（两端渐隐） */
+static QString ejectCardBarStyle()
+{
+    return QString("QFrame#ejectBar{border:none;border-radius:2px;"
+                   "background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                   "stop:0 rgba(127,240,255,0),stop:0.5 rgba(127,240,255,140),"
+                   "stop:1 rgba(127,240,255,0));}");
+}
+
+/*! 速度分段按钮（选中/未选中） */
+static QString ejectSegStyle(bool on)
+{
+    if (on) {
+        return QString("QPushButton{color:#EFFFFF;font-size:15px;"
+                       "background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                       "stop:0 rgba(31,92,120,242),stop:1 rgba(11,40,56,242));"
+                       "border:1px solid rgba(127,240,255,204);border-radius:4px;}");
+    }
+    return QString("QPushButton{color:#CFEAF6;font-size:15px;"
+                   "background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                   "stop:0 rgba(15,44,64,242),stop:1 rgba(8,22,33,242));"
+                   "border:1px solid rgba(79,233,255,56);border-radius:4px;}"
+                   "QPushButton:hover{border:1px solid rgba(127,240,255,128);}");
+}
+
+/*! 连续喷阀：按下=实底亮青，弹起=描边 */
+static QString ejectLoopStyle(bool on)
+{
+    if (on) {
+        return QString("QPushButton{color:#04222E;font-size:15px;font-weight:bold;"
+                       "background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                       "stop:0 #C8FAFF,stop:1 #4FD1E8);"
+                       "border:1px solid #C8FAFF;border-radius:4px;}");
+    }
+    return QString("QPushButton{color:#CFEAF6;font-size:15px;"
+                   "background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                   "stop:0 rgba(15,44,64,242),stop:1 rgba(8,22,33,242));"
+                   "border:1px solid rgba(79,233,255,61);border-radius:4px;}"
+                   "QPushButton:hover{border:1px solid rgba(127,240,255,128);}");
+}
+
+/*! 运行状态胶囊：检测中描边转绿 */
+static QString ejectRunStateStyle(bool on)
+{
+    if (on) {
+        return QString("QFrame#ejectRun{background:rgba(3,12,19,90);"
+                       "border:1px solid rgba(95,227,192,115);border-radius:4px;}");
+    }
+    return QString("QFrame#ejectRun{background:rgba(3,12,19,90);"
+                   "border:1px dashed rgba(79,209,232,51);border-radius:4px;}");
+}
+
+/*! 喷阀号数字框 */
+static QString ejectDigitStyle()
+{
+    return QString("QFrame#ejectDigit{"
+                   "background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                   "stop:0 rgba(27,110,140,70),stop:1 rgba(4,19,29,255));"
+                   "border:1px solid rgba(127,240,255,87);border-radius:10px;}");
+}
+
+/*! 开始检测 / 停止 大按钮 */
+static QString ejectActionStyle(bool start)
+{
+    if (start) {
+        return QString("QPushButton{color:#04222E;font-size:20px;font-weight:bold;"
+                       "background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                       "stop:0 #C8FAFF,stop:1 #4FD1E8);"
+                       "border:1px solid #C8FAFF;border-radius:6px;}"
+                       "QPushButton:hover{border:1px solid #EFFFFF;}"
+                       "QPushButton:disabled{color:#5F7F8F;"
+                       "background:rgba(9,24,36,200);"
+                       "border:1px solid rgba(79,209,232,34);}");
+    }
+    return QString("QPushButton{color:#FFB4B4;font-size:20px;"
+                   "background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                   "stop:0 rgba(46,26,32,242),stop:1 rgba(22,12,16,242));"
+                   "border:1px solid rgba(255,107,107,115);border-radius:6px;}"
+                   "QPushButton:hover{border:1px solid #FF6B6B;}"
+                   "QPushButton:disabled{color:#7A5A60;"
+                   "background:rgba(20,12,14,200);"
+                   "border:1px solid rgba(255,107,107,34);}");
+}
+
+/*! 喷阀条滑条：细轨 + 竖条手柄 */
+static QString ejectSliderStyle()
+{
+    return QString("QSlider::groove:horizontal{height:10px;border-radius:5px;"
+                   "border:1px solid rgba(79,209,232,51);"
+                   "background:rgba(127,240,255,20);}"
+                   "QSlider::sub-page:horizontal{border-radius:5px;"
+                   "background:qlineargradient(x1:0,y1:0,x2:1,y2:0,"
+                   "stop:0 #1B6E8C,stop:1 #7FF0FF);}"
+                   "QSlider::handle:horizontal{width:14px;height:30px;margin:-11px 0;"
+                   "border-radius:4px;"
+                   "background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                   "stop:0 #DFFEFF,stop:0.55 #7FF0FF,stop:1 #2A8FB0);"
+                   "border:1px solid rgba(127,240,255,242);}");
+}
+
 /**
  * 创建喷阀自检页面
  */
 void MainWidget::CreateTestEjectWidget()
 {
-    int margin = 60;
-
-    if (LCD_WIDTH == 640)
-    {
-        margin = 20;
-    }
-
     bFlagLoop = false;
     nDisplayNum = 1;
     ejectTestInterval = 300;
@@ -3756,120 +3921,357 @@ void MainWidget::CreateTestEjectWidget()
     // 线程创建
     threadStart = new TestEjectThread;
 
-    currentLabel = new myLabel(myLan.ejector_current, pageTestEject);
+    /* ---------------- 控件创建 ---------------- */
     lcdNumber = new myLCDNumber(3, nDisplayNum, pageTestEject);
     minusBtn = new myPushButton("", myIcon.Action_Minus, pageTestEject);
     addBtn = new myPushButton("", myIcon.Action_Plus, pageTestEject);
     ejectorSlider = new mySlider(Qt::Horizontal, 1, 1, nDisplayNum, pageTestEject);
-    //    loopCbx = new myCustomCheckBox("单喷阀测试", false,CB_STYLE_APPLY);
-    loopCbx = new myCustomCheckBox(myLan.ejector_keep_loop, false, CB_STYLE_APPLY);
+
+    loopBtn = new myPushButton(myLan.ejector_keep_loop, QIcon(), pageTestEject);
     layerBtn = new myPushButton(myLan.upper_layer, QIcon(), pageTestEject);
 
-    highSpeedCbx = new myCustomCheckBox(myLan.ai_high_speed, false, CB_STYLE_APPLY);
-    lowSpeedCbx = new myCustomCheckBox(myLan.ai_low_speed, true, CB_STYLE_APPLY);
-
-    /* 更新滑动条及层数状态 */
-    updateEjextorSlider();
+    highSpeedBtn = new myPushButton(myLan.ai_high_speed, QIcon(), pageTestEject);
+    lowSpeedBtn = new myPushButton(myLan.ai_low_speed, QIcon(), pageTestEject);
 
     startBtn = new myPushButton(myLan.start, QIcon(""), true, pageTestEject);
     stopBtn = new myPushButton(myLan.stop, QIcon(""), false, pageTestEject);
     cancelTestEjectBtn = new myPushButton(myLan.back, myIcon.Action_Back, pageTestEject);
     cancelTestEjectBtn->hide();
 
-    /* 尺寸限制 */
-    minusBtn->setMaximumSize(QSize(SMALL_BTN_WIDTH, BTN_HEIGHT));
-    addBtn->setMaximumSize(QSize(SMALL_BTN_WIDTH, BTN_HEIGHT));
-    /* 喷阀检测页加减按钮切换为科技风贴图外观 */
+    /* ---------------- 尺寸与外观 ---------------- */
+    /* 加减按钮沿用科技风贴图，按贴图 50:40 等比放大，避免拉伸失真 */
+    minusBtn->setFixedSize(70, 56);
+    addBtn->setFixedSize(70, 56);
     minusBtn->setTechAdjustStyle(false);
     addBtn->setTechAdjustStyle(true);
-    lcdNumber->setFixedSize(100, BTN_HEIGHT);
-    startBtn->setFixedSize(BTN_WIDTH, BTN_HEIGHT);
-    stopBtn->setFixedSize(BTN_WIDTH, BTN_HEIGHT);
+
+    /* 速度分段：高速 / 低速 互斥单选 */
+    highSpeedBtn->setCheckable(true);
+    lowSpeedBtn->setCheckable(true);
+    highSpeedBtn->setFixedSize(96, 40);
+    lowSpeedBtn->setFixedSize(96, 40);
+
+    QButtonGroup* speedGroup = new QButtonGroup(pageTestEject);
+    speedGroup->setExclusive(true);
+    speedGroup->addButton(highSpeedBtn);
+    speedGroup->addButton(lowSpeedBtn);
+    lowSpeedBtn->setChecked(true);
+    refreshSpeedBtnStyle();
+
+    /* 连续喷阀：按下=开启（实底），弹起=关闭（描边） */
+    loopBtn->setCheckable(true);
+    loopBtn->setFixedSize(150, 44);
+    loopBtn->setStyleSheet(ejectLoopStyle(false));
+
     layerBtn->setMaximumSize(QSize(BTN_WIDTH, BTN_HEIGHT));
     layerBtn->setModeToggleStyle();         // 模式切换按钮：单选高亮外观，逻辑不变
     cancelTestEjectBtn->setMaximumSize(QSize(BTN_WIDTH, BTN_HEIGHT));
 
-    // 页面布局
+    /* 喷阀号：平面段码 + 青色，外框由卡片提供 */
+    lcdNumber->setSegmentStyle(QLCDNumber::Flat);
+    lcdNumber->setStyleSheet("QLCDNumber{background:transparent;border:none;color:#7FF0FF;}");
+    QPalette lcdPe = lcdNumber->palette();
+    lcdPe.setColor(QPalette::WindowText, QColor("#7FF0FF"));
+    lcdPe.setColor(QPalette::Text, QColor("#7FF0FF"));
+    lcdPe.setColor(QPalette::ButtonText, QColor("#7FF0FF"));
+    lcdPe.setColor(QPalette::Light, QColor("#7FF0FF"));
+    lcdPe.setColor(QPalette::Dark, QColor("#7FF0FF"));
+    lcdNumber->setPalette(lcdPe);
+
+    ejectorSlider->setFixedHeight(34);
+    ejectorSlider->setStyleSheet(ejectSliderStyle());
+
+    startBtn->setFixedSize(300, 62);
+    stopBtn->setFixedSize(300, 62);
+    startBtn->setStyleSheet(ejectActionStyle(true));
+    stopBtn->setStyleSheet(ejectActionStyle(false));
+
+    /* ---------------- 版面：上（设置）/ 中（喷阀序号 + 喷阀条）/ 下（操作） ---------------- */
     QVBoxLayout* mainLay = new QVBoxLayout(pageTestEject);
-    ejectPageGridLayout = new QGridLayout;
-    ejectPageGridLayout->setContentsMargins(20, 20, 20, 10);
+    mainLay->setContentsMargins(18, 14, 18, 12);
+    mainLay->setSpacing(12);
 
-    ejectPageHBlayout1 = new QHBoxLayout();
-    ejectPageHBlayout1->setContentsMargins(margin, 0, margin, 0);
-    horizontalSpacer_3 = new QSpacerItem(ICON_WID + 60, 0, QSizePolicy::Fixed, QSizePolicy::Expanding);
-    ejectPageHBlayout1->addItem(horizontalSpacer_3);
-    ejectPageHBlayout1->addWidget(currentLabel);
-    ejectPageHBlayout1->addWidget(lcdNumber);
-    horizontalSpacer_4 = new QSpacerItem(10, 0, QSizePolicy::Expanding, QSizePolicy::Expanding);
-    ejectPageHBlayout1->addItem(horizontalSpacer_4);
-    ejectPageGridLayout->addLayout(ejectPageHBlayout1, 1, 0, 1, 1);
+    /* --- 第一行：速度 / 连续喷阀 / 运行状态 --- */
+    ejectSetupCard = new QFrame(pageTestEject);
+    ejectSetupCard->setObjectName("ejectCard");
+    ejectSetupCard->setStyleSheet(ejectCardStyle());
+    ejectSetupCard->setFixedHeight(76);
 
-    ejectPageHBlayout2 = new QHBoxLayout();
-    ejectPageHBlayout2->setContentsMargins(margin, 0, margin, 0);
-    ejectPageHBlayout2->setSpacing(50);
-    ejectPageHBlayout2->addWidget(minusBtn);
-    ejectPageHBlayout2->addWidget(ejectorSlider);
-    ejectPageHBlayout2->addWidget(addBtn);
-    ejectPageGridLayout->addLayout(ejectPageHBlayout2, 2, 0, 1, 1);
+    QHBoxLayout* setupCardLay = new QHBoxLayout(ejectSetupCard);
+    setupCardLay->setContentsMargins(0, 0, 0, 0);
+    setupCardLay->setSpacing(0);
 
-    ejectPageHBlayout3 = new QHBoxLayout();
-    ejectPageHBlayout3->setContentsMargins(margin, 0, margin, 0);
-    horizontalSpacer_5 = new QSpacerItem(ICON_WID + 60, 0, QSizePolicy::Fixed, QSizePolicy::Expanding);
-    horizontalSpacer_7 = new QSpacerItem(ICON_WID + 60, 0, QSizePolicy::Fixed, QSizePolicy::Expanding);
-    horizontalSpacer_8 = new QSpacerItem(10, 0, QSizePolicy::Expanding, QSizePolicy::Expanding);
-    ejectPageHBlayout3->addItem(horizontalSpacer_5);
-    ejectPageHBlayout3->addWidget(loopCbx);
-    ejectPageHBlayout3->addItem(horizontalSpacer_7);
-    ejectPageHBlayout3->addWidget(highSpeedCbx);
-    ejectPageHBlayout3->addItem(horizontalSpacer_8);
-    ejectPageHBlayout3->addWidget(lowSpeedCbx);
-    horizontalSpacer_6 = new QSpacerItem(10, 0, QSizePolicy::Expanding, QSizePolicy::Expanding);
-    ejectPageHBlayout3->addItem(horizontalSpacer_6);
-    ejectPageHBlayout3->addWidget(layerBtn);
-    ejectPageGridLayout->addLayout(ejectPageHBlayout3, 0, 0, 1, 1);
+    QFrame* setupBar = new QFrame(ejectSetupCard);
+    setupBar->setObjectName("ejectBar");
+    setupBar->setFixedWidth(3);
+    setupBar->setStyleSheet(ejectCardBarStyle());
+    setupCardLay->addWidget(setupBar);
 
-    ejectPageHBlayout4 = new QHBoxLayout();
-    ejectPageHBlayout4->setContentsMargins(margin, 0, margin, 0);
-    //    horizontalSpacer_7 = new QSpacerItem(ICON_WID+60, 0, QSizePolicy::Fixed, QSizePolicy::Expanding);
-    //    ejectPageHBlayout4->addItem(horizontalSpacer_7);
-    //    ejectPageHBlayout4->addWidget(highSpeedCbx);
-    //    horizontalSpacer_8 = new QSpacerItem(10, 0, QSizePolicy::Expanding, QSizePolicy::Expanding);
-    //    ejectPageHBlayout4->addItem(horizontalSpacer_8);
-    //    ejectPageHBlayout4->addWidget(lowSpeedCbx);
-    //    ejectPageGridLayout->addLayout(ejectPageHBlayout4,3,0,1,1);
+    QHBoxLayout* setupLay = new QHBoxLayout();
+    setupLay->setContentsMargins(19, 0, 22, 0);
+    setupLay->setSpacing(14);
 
-    ejectPageHBlayout5 = new QHBoxLayout();
-    ejectPageHBlayout5->setContentsMargins(margin, 0, margin, 0);
-    ejectPageHBlayout5->addWidget(startBtn);
-    horizontalSpacer_10 = new QSpacerItem(10, 0, QSizePolicy::Expanding, QSizePolicy::Expanding);
-    ejectPageHBlayout5->addItem(horizontalSpacer_10);
-    ejectPageHBlayout5->addWidget(stopBtn);
-    ejectPageGridLayout->addLayout(ejectPageHBlayout5, 3, 0, 1, 1);
+    myLabel* speedLab = new myLabel(tr("速度"), ejectSetupCard);
+    speedLab->setStyleSheet("color:#5F8EA3;background:transparent;font-size:13px;");
+    speedLab->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    setupLay->addWidget(speedLab);
 
-    ejectPageHBlayout6 = new QHBoxLayout();
-    ejectPageHBlayout6->addStretch();
-    ejectPageHBlayout6->addWidget(cancelTestEjectBtn);
-    mainLay->addLayout(ejectPageGridLayout);
-    mainLay->addLayout(ejectPageHBlayout6);
+    setupLay->addWidget(highSpeedBtn);
+    setupLay->addWidget(lowSpeedBtn);
 
-    /*更新层按钮状态*/
+    QFrame* setupDivider = new QFrame(ejectSetupCard);
+    setupDivider->setFixedSize(1, 30);
+    setupDivider->setStyleSheet("border:none;"
+                                "background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                                "stop:0 rgba(79,209,232,0),stop:0.5 rgba(79,209,232,71),"
+                                "stop:1 rgba(79,209,232,0));");
+    setupLay->addWidget(setupDivider);
+
+    setupLay->addWidget(loopBtn);
+    setupLay->addStretch(1);
+
+    /* 运行状态胶囊：检测过程中绿灯呼吸（QGraphicsOpacityEffect 动画驱动） */
+    ejectRunState = new QFrame(ejectSetupCard);
+    ejectRunState->setObjectName("ejectRun");
+    ejectRunState->setStyleSheet(ejectRunStateStyle(false));
+    ejectRunState->setFixedSize(140, 38);
+
+    QHBoxLayout* runLay = new QHBoxLayout(ejectRunState);
+    runLay->setContentsMargins(14, 0, 14, 0);
+    runLay->setSpacing(9);
+
+    ejectRunDot = new QLabel(ejectRunState);
+    ejectRunDot->setFixedSize(10, 10);
+    ejectRunDot->setStyleSheet("background:#3D5A69;border-radius:5px;");
+
+    ejectDotEffect = new QGraphicsOpacityEffect(ejectRunDot);
+    ejectDotEffect->setOpacity(1.0);
+    ejectRunDot->setGraphicsEffect(ejectDotEffect);
+
+    ejectDotAnim = new QPropertyAnimation(ejectDotEffect, "opacity", this);
+    ejectDotAnim->setDuration(1600);
+    ejectDotAnim->setKeyValueAt(0.0, 0.35);
+    ejectDotAnim->setKeyValueAt(0.5, 1.0);
+    ejectDotAnim->setKeyValueAt(1.0, 0.35);
+    ejectDotAnim->setEasingCurve(QEasingCurve::InOutSine);
+    ejectDotAnim->setLoopCount(-1);
+
+    ejectRunText = new myLabel(tr("就绪"), ejectRunState);
+    ejectRunText->setStyleSheet("color:#8FB6C6;background:transparent;font-size:13px;");
+    ejectRunText->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+
+    runLay->addWidget(ejectRunDot);
+    runLay->addWidget(ejectRunText);
+
+    setupLay->addWidget(ejectRunState, 0, Qt::AlignVCenter);
+    setupCardLay->addLayout(setupLay, 1);
+    mainLay->addWidget(ejectSetupCard);
+
+    /* --- 第二行：喷阀序号卡（高度收窄，底部留白让操作行整体上移） --- */
+    ejectCounterCard = new QFrame(pageTestEject);
+    ejectCounterCard->setObjectName("ejectCard");
+    ejectCounterCard->setStyleSheet(ejectCardStyle());
+    ejectCounterCard->setFixedHeight(396);
+
+    QHBoxLayout* counterCardLay = new QHBoxLayout(ejectCounterCard);
+    counterCardLay->setContentsMargins(0, 0, 0, 0);
+    counterCardLay->setSpacing(0);
+
+    QFrame* counterBar = new QFrame(ejectCounterCard);
+    counterBar->setObjectName("ejectBar");
+    counterBar->setFixedWidth(3);
+    counterBar->setStyleSheet(ejectCardBarStyle());
+    counterCardLay->addWidget(counterBar);
+
+    QVBoxLayout* counterLay = new QVBoxLayout();
+    counterLay->setContentsMargins(19, 12, 22, 14);
+    counterLay->setSpacing(6);
+
+    /* 标题行：右上角显示当前机型的喷阀总数 */
+    QHBoxLayout* titleLay = new QHBoxLayout();
+    titleLay->setSpacing(10);
+
+    ejectCurNumLab = new myLabel(QString::number(nMaxEjector), ejectCounterCard);
+    ejectCurNumLab->setStyleSheet("color:#7FF0FF;background:transparent;font-size:26px;"
+                                  "font-weight:bold;"
+                                  "font-family:\"DejaVu Sans Mono\",monospace;");
+    ejectCurNumLab->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+
+    titleLay->addStretch(1);
+    titleLay->addWidget(ejectCurNumLab);
+    counterLay->addLayout(titleLay);
+
+    /* 数字行：减 / 数字框 / 加 */
+    QHBoxLayout* digitLay = new QHBoxLayout();
+    digitLay->setSpacing(26);
+
+    QFrame* digitBox = new QFrame(ejectCounterCard);
+    digitBox->setObjectName("ejectDigit");
+    digitBox->setStyleSheet(ejectDigitStyle());
+    digitBox->setFixedSize(262, 120);
+
+    QVBoxLayout* digitBoxLay = new QVBoxLayout(digitBox);
+    digitBoxLay->setContentsMargins(18, 10, 18, 10);
+    digitBoxLay->addWidget(lcdNumber);
+
+    digitLay->addStretch(1);
+    digitLay->addWidget(minusBtn, 0, Qt::AlignVCenter);
+    digitLay->addWidget(digitBox, 0, Qt::AlignVCenter);
+    digitLay->addWidget(addBtn, 0, Qt::AlignVCenter);
+    digitLay->addStretch(1);
+    counterLay->addLayout(digitLay, 1);
+
+    /* 喷阀条：数量随机型变化，不显示刻度与总数 */
+    QFrame* sldLine = new QFrame(ejectCounterCard);
+    sldLine->setFixedHeight(1);
+    sldLine->setStyleSheet("border:none;background:rgba(79,209,232,31);");
+    counterLay->addWidget(sldLine);
+
+    QHBoxLayout* sldLay = new QHBoxLayout();
+    sldLay->setSpacing(16);
+
+    myLabel* sldTagLab = new myLabel(tr("喷阀条"), ejectCounterCard);
+    sldTagLab->setStyleSheet("color:#5F8EA3;background:transparent;font-size:12px;");
+    sldTagLab->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+
+    sldLay->addWidget(sldTagLab);
+    sldLay->addWidget(ejectorSlider, 1);
+    counterLay->addLayout(sldLay);
+
+    counterCardLay->addLayout(counterLay, 1);
+    mainLay->addWidget(ejectCounterCard);
+
+    /* --- 第三行：开始检测 / 停止（等宽） --- */
+    QHBoxLayout* actLay = new QHBoxLayout();
+    actLay->setSpacing(18);
+    actLay->addStretch(1);
+    actLay->addWidget(startBtn);
+    actLay->addWidget(stopBtn);
+    actLay->addStretch(1);
+    mainLay->addLayout(actLay);
+
+    /* 返回按钮：默认隐藏，隐藏后不占位 */
+    QHBoxLayout* backLay = new QHBoxLayout();
+    backLay->addStretch(1);
+    backLay->addWidget(cancelTestEjectBtn);
+    mainLay->addLayout(backLay);
+
+    /* 底部留白：卡片收窄后，操作行整体上移 */
+    mainLay->addStretch(1);
+
+    /* 更新滑动条及层数状态 */
+    updateEjextorSlider();
     updateLayerBtnSlt();
+    refreshEjectValueLabel();
+    updateEjectRunState(false);
 
     // 槽函数
     connect(cancelTestEjectBtn, SIGNAL(pressed()), this, SLOT(onCancelTestEjectBtnClickedSlt()));
     connect(ejectorSlider, SIGNAL(valueChanged(int)), this, SLOT(ejectPageDisplayLcdNumerSlt()));
     connect(addBtn, SIGNAL(pressed()), this, SLOT(onAddBtnClickedSlt()));
     connect(minusBtn, SIGNAL(pressed()), this, SLOT(onMinusBtnClickedSlt()));
-    connect(loopCbx, SIGNAL(pressed()), this, SLOT(onLoopCbxClickedSlt()));
-    connect(highSpeedCbx, SIGNAL(pressed()), this, SLOT(onHighSpeedCbxClickedSlt()));
-    connect(lowSpeedCbx, SIGNAL(pressed()), this, SLOT(onLowSpeedCbxClickedSlt()));
+    connect(loopBtn, SIGNAL(toggled(bool)), this, SLOT(onLoopBtnToggledSlt(bool)));
+    connect(highSpeedBtn, SIGNAL(clicked()), this, SLOT(onHighSpeedBtnClickedSlt()));
+    connect(lowSpeedBtn, SIGNAL(clicked()), this, SLOT(onLowSpeedBtnClickedSlt()));
     connect(startBtn, SIGNAL(pressed()), this, SLOT(onStartStopBtnClickedSlt()));
     connect(stopBtn, SIGNAL(pressed()), this, SLOT(onStartStopBtnClickedSlt()));
     connect(layerBtn, SIGNAL(pressed()), this, SLOT(onLayerBtnClickedSlt()));
+    connect(lcdNumber, SIGNAL(pressed()), this, SLOT(onEjectLcdNumberClickedSlt()));
     connect(threadStart, SIGNAL(ejectorChangeSig()), this, SLOT(ejectPageThreadStartSlt()));
     connect(this, SIGNAL(ejectTestDonesig()), threadStart, SLOT(ejectTestDoneSlt()));
 
 }
+
+/*!
+ * \brief 就绪 / 检测中 状态显示，检测过程中绿灯呼吸
+ */
+void MainWidget::updateEjectRunState(bool bRun)
+{
+    if ((ejectRunDot == 0) || (ejectRunText == 0) || (ejectRunState == 0)
+        || (ejectDotAnim == 0) || (ejectDotEffect == 0)) {
+        return;
+    }
+
+    ejectRunState->setStyleSheet(ejectRunStateStyle(bRun));
+
+    if (bRun) {
+        ejectRunDot->setStyleSheet("background:#5FE3C0;border-radius:5px;");
+        ejectRunText->setStyleSheet("color:#DFFBF4;background:transparent;font-size:13px;");
+        ejectRunText->setText(tr("检测中"));
+        ejectDotAnim->start();
+    } else {
+        ejectDotAnim->stop();
+        ejectDotEffect->setOpacity(1.0);
+        ejectRunDot->setStyleSheet("background:#3D5A69;border-radius:5px;");
+        ejectRunText->setStyleSheet("color:#8FB6C6;background:transparent;font-size:13px;");
+        ejectRunText->setText(tr("就绪"));
+    }
+}
+
+/*!
+ * \brief 点击喷阀数字框直接输入喷阀号（检测过程中不允许修改）
+ */
+void MainWidget::onEjectLcdNumberClickedSlt()
+{
+    if ((startBtn == NULL) || (nMaxEjector < 1)) {
+        return;
+    }
+
+    /* 检测中数字由线程刷新，不响应输入 */
+    if (!startBtn->isEnabled()) {
+        return;
+    }
+
+    myInputPanel inputDlg(intType, 1, nMaxEjector, nDisplayNum, this);
+    inputDlg.setTitle(myLan.ejector_current);
+    if (inputDlg.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    int nVal = (int)(inputDlg.getValue() + 0.5);
+    if (nVal < 1) {
+        nVal = 1;
+    }
+    if (nVal > nMaxEjector) {
+        nVal = nMaxEjector;
+    }
+
+    nDisplayNum = nVal;
+    refreshEjectValueLabel();
+
+    /* 同步滑条；滑条值变化会再走一次 ejectPageDisplayLcdNumerSlt，二者值一致不会抖动 */
+    if (ejectorSlider != NULL) {
+        ejectorSlider->setValue(nDisplayNum);
+    }
+}
+
+/*!
+ * \brief 刷新数字框（当前喷阀号）与右上角的喷阀总数
+ */
+void MainWidget::refreshEjectValueLabel()
+{
+    if (lcdNumber != NULL) {
+        lcdNumber->display(nDisplayNum);
+    }
+
+    if (ejectCurNumLab != NULL) {
+        ejectCurNumLab->setText(QString::number(nMaxEjector));
+    }
+}
+
+/*!
+ * \brief 高速 / 低速 单选外观
+ */
+void MainWidget::refreshSpeedBtnStyle()
+{
+    if ((highSpeedBtn == NULL) || (lowSpeedBtn == NULL)) {
+        return;
+    }
+
+    highSpeedBtn->setStyleSheet(ejectSegStyle(highSpeedBtn->isChecked()));
+    lowSpeedBtn->setStyleSheet(ejectSegStyle(lowSpeedBtn->isChecked()));
+}
+
 /**
  * @brief MainWidget::updateEjextorSlider
  * 更新滑动条及状态
@@ -3887,6 +4289,8 @@ void MainWidget::updateEjextorSlider()
             ejectorSlider->setValue(nDisplayNum);
         }
     }
+
+    refreshEjectValueLabel();
 }
 /**
  *   返回主界面
@@ -3901,6 +4305,7 @@ void MainWidget::onCancelTestEjectBtnClickedSlt()
         layerBtn->setEnabled(true);
         threadStart->stop();
         threadStart->wait();
+        updateEjectRunState(false);
 
         currentGroup = (nDisplayNum - 1) / struCnfg.nEjectorsPerChute;
         /* 前8个通道喷阀由接口板1控制，后2个通道喷阀由接口板2控制 */
@@ -3930,7 +4335,7 @@ void MainWidget::onAddBtnClickedSlt()
     if (nDisplayNum < nMaxEjector)
         nDisplayNum++;
 
-    lcdNumber->display(nDisplayNum);
+    refreshEjectValueLabel();
     ejectorSlider->setValue(nDisplayNum);
 }
 /**
@@ -3943,15 +4348,16 @@ void MainWidget::onMinusBtnClickedSlt()
     if (nDisplayNum > 1)
         nDisplayNum--;
 
-    lcdNumber->display(nDisplayNum);
+    refreshEjectValueLabel();
     ejectorSlider->setValue(nDisplayNum);
 }
 /**
- * 循环检测
+ * 循环检测：按钮按下=连续喷阀，弹起=逐个喷阀
  */
-void MainWidget::onLoopCbxClickedSlt()
+void MainWidget::onLoopBtnToggledSlt(bool checked)
 {
-    bFlagLoop = !bFlagLoop;
+    bFlagLoop = checked;
+    loopBtn->setStyleSheet(ejectLoopStyle(checked));
 }
 /**
  * @brief MainWidget::onLayerBtnClickedSlt
@@ -3988,6 +4394,7 @@ void MainWidget::onStartStopBtnClickedSlt()
         startBtn->setEnabled(true);
         stopBtn->setEnabled(false);
         layerBtn->setEnabled(true);
+        updateEjectRunState(false);
     }
     else
     {
@@ -3995,31 +4402,30 @@ void MainWidget::onStartStopBtnClickedSlt()
         startBtn->setEnabled(false);
         stopBtn->setEnabled(true);
         layerBtn->setEnabled(false);
+        updateEjectRunState(true);
     }
 }
 
 /**
  * 高速检测
  */
-void MainWidget::onHighSpeedCbxClickedSlt()
+void MainWidget::onHighSpeedBtnClickedSlt()
 {
-    highSpeedCbx->setChecked(true);
-    lowSpeedCbx->setChecked(false);
     ejectTestInterval = 100;
     ejectTestInterval2 = 50;
     aiEjectDelayTime = 400;
+    refreshSpeedBtnStyle();
 }
 
 /**
  * 低速检测
  */
-void MainWidget::onLowSpeedCbxClickedSlt()
+void MainWidget::onLowSpeedBtnClickedSlt()
 {
-    highSpeedCbx->setChecked(false);
-    lowSpeedCbx->setChecked(true);
     ejectTestInterval = 300;
     ejectTestInterval2 = 100;
     aiEjectDelayTime = 800;
+    refreshSpeedBtnStyle();
 }
 
 /**
@@ -4028,8 +4434,7 @@ void MainWidget::onLowSpeedCbxClickedSlt()
 void MainWidget::ejectPageDisplayLcdNumerSlt()
 {
     nDisplayNum = ejectorSlider->value();
-    lcdNumber->display(nDisplayNum);
-
+    refreshEjectValueLabel();
 }
 /**
  *  喷阀自检
@@ -4041,7 +4446,7 @@ void MainWidget::ejectPageThreadStartSlt()
         if (threadStart->isRunning())
         {
             ejectorSlider->setValue(nDisplayNum);
-            lcdNumber->display(nDisplayNum);
+            refreshEjectValueLabel();
             if (myFlow.getProductLineNo() == 0)
             {    //杂粮机型拓展
                 int currentGroup = (nDisplayNum - 1) / struCnfg.nEjectorsPerChute;
@@ -4094,7 +4499,8 @@ void MainWidget::ejectPageThreadStartSlt()
                     threadStart->wait();
                     nDisplayNum = 1;
                     ejectorSlider->setValue(nDisplayNum);
-                    lcdNumber->display(nDisplayNum);
+                    refreshEjectValueLabel();
+                    updateEjectRunState(false);
                 }
             }
         }
@@ -4104,7 +4510,7 @@ void MainWidget::ejectPageThreadStartSlt()
         if (threadStart->isRunning())
         {
             ejectorSlider->setValue(nDisplayNum);
-            lcdNumber->display(nDisplayNum);
+            refreshEjectValueLabel();
 
             int dev_no = (nDisplayNum - 1) / struCnfg.nEjectorsPerChute;
             // 一个通道对应2个AI板卡，分前后视 
@@ -4150,7 +4556,8 @@ void MainWidget::ejectPageThreadStartSlt()
                     threadStart->wait();
                     nDisplayNum = 1;
                     ejectorSlider->setValue(nDisplayNum);
-                    lcdNumber->display(nDisplayNum);
+                    refreshEjectValueLabel();
+                    updateEjectRunState(false);
 
                 }
             }

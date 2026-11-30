@@ -149,13 +149,11 @@ void myInputMethod::createButtons(void)
 
 //    setStyleSheet(g_style1);
 
-    QPalette palette;
-    QPixmap pixmap(":/res/png/inputMethodBack.png");
-    pixmap = pixmap.scaled(kw,kh);
-
-    palette.setBrush(backgroundRole(),QBrush(pixmap));
-    setPalette(palette);
-    setAutoFillBackground(true);
+    /* 深色科技风底板：不再使用浅色 inputMethodBack.png 贴图 */
+    setStyleSheet("QDialog{"
+                  "background:qlineargradient(x1:0,y1:0,x2:1,y2:1,"
+                  "stop:0 rgba(26,66,92,250),stop:1 rgba(8,24,36,252));"
+                  "border:1px solid rgba(79,209,232,140);}");
 
     // Laypout principal vertical
     mainVerticalLayout = new QVBoxLayout(this);
@@ -165,6 +163,8 @@ void myInputMethod::createButtons(void)
     // Layout Horizontal title -----------------------------------------------
     titleLabel = new myLabel(strTitle, this);
     titleLabel->setMaximumHeight(60);
+    titleLabel->setStyleSheet("QLabel{background:transparent;border:none;"
+                              "color:#EAFBFF;font-size:19px;font-weight:600;}");
     enableDelayCodeInfo = new myCustomCheckBox("启用加密提醒功能",false);
     enableDelayCodeInfo->setMaximumHeight(60);
     enableDelayCodeInfo->hide();
@@ -174,12 +174,18 @@ void myInputMethod::createButtons(void)
     mainVerticalLayout->addLayout(horizontalLayout_0);
 
     // Layout Horizontal 1 -----------------------------------------------
-    delBtn = new myPushButton(myLan.del, QIcon(":/res/png/inputDel.png"),this);
-    QString g_style1 = "background-color: rgb(124, 186, 224);""outline: none;""border-radius: 8;";
-    delBtn->setStyleSheet(g_style1);
+    delBtn = new myPushButton("", QIcon(":/res/png/inputDel.png"),this);
+    delBtn->setFixedSize(140, 72);
+    delBtn->setIconSize(QSize(62, 62));
     delBtn->setFocusPolicy(Qt::NoFocus);
-    delBtn->setMaximumWidth(BTN_WIDTH);
     textLbe = new myLineEdit(strInput, this);
+    textLbe->setMinimumHeight(72);
+    textLbe->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    textLbe->setStyleSheet("QLineEdit{color:#EAFBFF;font-size:30px;font-weight:600;"
+                           "background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                           "stop:0 rgba(27,110,140,87),stop:1 #04131D);"
+                           "border:1px solid rgba(79,233,255,100);border-radius:8px;"
+                           "padding:0 16px;}");
 
     horizontalLayout_1 = new QHBoxLayout();
     horizontalLayout_1->setSpacing(10);
@@ -188,13 +194,16 @@ void myInputMethod::createButtons(void)
     mainVerticalLayout->addLayout(horizontalLayout_1);
 
     // Layout Horizontal 2 -----------------------------------------------
-    listUp   = new myPushButton("",myIcon.Arrow_Left,this);
-    listDown = new myPushButton("",myIcon.Arrow_Right,this);
-    methodBtn = new myPushButton("",myIcon.Input_Language,this);
+    listUp   = new myPushButton("",QIcon(":/res/png2/new_icon/kb_arrow_left.png"),this);
+    listDown = new myPushButton("",QIcon(":/res/png2/new_icon/kb_arrow_right.png"),this);
+    methodBtn = new myPushButton("",QIcon(":/res/png2/keyborad/switch.png"),this);
     /* 顶部三个图标键固定为方形，尺寸与图标一致，避免挤占候选字显示格 */
     listUp->setFixedSize(BTN_HEIGHT + 26, BTN_HEIGHT + 26);
     listDown->setFixedSize(BTN_HEIGHT + 26, BTN_HEIGHT + 26);
     methodBtn->setFixedSize(BTN_HEIGHT + 26, BTN_HEIGHT + 26);
+    listUp->setIconSize(QSize(36, 36));
+    listDown->setIconSize(QSize(36, 36));
+    methodBtn->setIconSize(QSize(38, 38));
     pinyin    = new myLineEdit(tr(""), this);
     pinyin->hide();
     methodBtn->setFocusPolicy(Qt::NoFocus);
@@ -293,7 +302,6 @@ void myInputMethod::createButtons(void)
 
     //确定按钮
     buttonC5 = new myPushButton(myLan.ok, QIcon(),this);
-    buttonC5->setStyleSheet(g_style1);
     buttonC5->setFocusPolicy(Qt::NoFocus);
 
     //字母与符号切换
@@ -309,8 +317,6 @@ void myInputMethod::createButtons(void)
     buttonC6 = new myPushButton(myLan.cancel, QIcon(), this);
     horizontalLayout_7->addWidget(buttonC6);
     horizontalLayout_7->addWidget(buttonC5);
-    QString g_style2 = "background-color: rgb(96, 156, 194);""outline: none;""border-radius: 8;";
-    buttonC6->setStyleSheet(g_style2);
     buttonC6->setFocusPolicy(Qt::NoFocus);
 
 
@@ -318,34 +324,56 @@ void myInputMethod::createButtons(void)
 
     displayAlphabet();
 
-    // ── 键盘配色（与数字键盘一致）：字母/数字键统一深色，功能键统一浅蓝 ──
+    // ── 键盘配色：与数字输入面板一致（深青渐变色键 + 青描边，确定为主按钮） ──
     const QString keyStyle = QStringLiteral(
         "QPushButton { text-align: center; outline: none;"
-        " border-width: 8px 16px 8px 16px; border-style: solid; border-color: transparent;"
-        " border-image: url(:/res/png2/button/btn_normal.png) 8 16 8 16 stretch stretch;"
-        " color: #E8F6FF; font-size: 22px; padding: 0px; }"
-        "QPushButton:hover { border-image: url(:/res/png2/button/btn_pressed.png) 8 16 8 16 stretch stretch;"
-        " color: #FFFFFF; }"
-        "QPushButton:pressed { border-image: url(:/res/png2/button/btn_pressed.png) 8 16 8 16 stretch stretch;"
-        " color: #FFFFFF; }"
-        "QPushButton:disabled { border-image: url(:/res/png2/button/btn_disabled.png) 8 16 8 16 stretch stretch;"
-        " color: #5A7686; }");
+        " color: #E8FAFF; font-size: 22px; font-weight: 600;"
+        " background: qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+        "   stop:0 rgba(24,64,88,235), stop:1 rgba(9,28,42,240));"
+        " border: 1px solid rgba(79,233,255,56); border-radius: 6px; padding: 0px; }"
+        "QPushButton:hover { border: 1px solid rgba(127,240,255,178); color: #FFFFFF; }"
+        "QPushButton:pressed { background: qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+        "  stop:0 rgba(36,98,128,240), stop:1 rgba(12,40,58,240)); }"
+        "QPushButton:disabled { color: #4E6E7C; border: 1px solid rgba(79,233,255,26); }");
 
     const QString funcStyle = QStringLiteral(
-        "QPushButton { background-color: rgb(124, 186, 224); border: none; border-radius: 8px;"
-        " color: #0B2A3A; font-size: 20px; }"
-        "QPushButton:hover { background-color: rgb(146, 202, 236); }"
-        "QPushButton:pressed { background-color: rgb(96, 156, 194); }");
+        "QPushButton { color: #CFEAF6; font-size: 20px;"
+        " background: qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+        "   stop:0 rgba(18,50,70,242), stop:1 rgba(8,24,36,242));"
+        " border: 1px solid rgba(79,233,255,71); border-radius: 6px; padding: 0px; }"
+        "QPushButton:hover { border: 1px solid rgba(127,240,255,158); color: #FFFFFF; }"
+        "QPushButton:pressed { background: rgba(24,64,88,242); }");
+
+    const QString okStyle = QStringLiteral(
+        "QPushButton { color: #04222E; font-size: 20px; font-weight: bold;"
+        " background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #C8FAFF, stop:1 #4FD1E8);"
+        " border: 1px solid #C8FAFF; border-radius: 6px; padding: 0px; }"
+        "QPushButton:hover { border: 1px solid #EFFFFF; }"
+        "QPushButton:pressed { background: qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+        "  stop:0 #8CF3FF, stop:1 #2AB5D2); }");
 
     for (int i = 0; i < button.count(); i++) {
         button[i]->setStyleSheet(keyStyle);
     }
-    for (myPushButton *fb : {delBtn, listUp, listDown, methodBtn, buttonC3, buttonC4, buttonC5, buttonC6}) {
+    for (myPushButton *fb : {delBtn, methodBtn, buttonC3, buttonC4, buttonC6,
+                             font_1, font_2, font_3, font_4, font_5, font_6, font_7}) {
         fb->setStyleSheet(funcStyle);
     }
+    buttonC5->setStyleSheet(okStyle);
+
+    /* 左右翻页：透明底，仅保留新绘制的青色箭头 */
+    const QString arrowStyle = QStringLiteral(
+        "QPushButton { background: transparent; border: none; padding: 0px; }"
+        "QPushButton:hover { background: rgba(127,240,255,26);"
+        "  border: 1px solid rgba(127,240,255,110); border-radius: 6px; }"
+        "QPushButton:pressed { background: rgba(127,240,255,51);"
+        "  border: 1px solid rgba(127,240,255,110); border-radius: 6px; }");
+    listUp->setStyleSheet(arrowStyle);
+    listDown->setStyleSheet(arrowStyle);
 
     //中文输入法不使能
     enableInputMethod();
+    updateMethodIcon();
     currentPage = 0;
     pageCount = 0;
     findNothing = true;
@@ -504,6 +532,7 @@ void myInputMethod::buttonC3Function(void)
         displayAlphabet();
     }
 
+    updateMethodIcon();
     return;
 }
 /**
@@ -596,18 +625,56 @@ void myInputMethod::onDelBtnClicked()
  */
 void myInputMethod::changeInputMethod()
 {
-   if(method == english)
-   {
-       method = chinese;
-   }
-   else {
-       method = english;
-       this->clear(true);
-       textLbe->setText(strText+strPinyin);
-//       qDebug()<<"strText:"<<strText+"strPinyin"<<strPinyin;
-       transPy(strPinyin);
-   }
-   enableInputMethod();
+    /* 三态循环：中文 → 英文大写 → 英文小写 → 中文 */
+    if (method == chinese)
+    {
+        /* 中文 → 英文大写 */
+        method = english;
+        this->clear(true);
+        textLbe->setText(strText+strPinyin);
+        transPy(strPinyin);
+        displayAlphabet();
+        buttonC3->setText(QString(".?123"));
+    }
+    else if (buttonC3->text() == QString("ABC"))
+    {
+        /* 英文小写 → 中文 */
+        method = chinese;
+        strPinyin.clear();
+        displayAlphabet();
+        buttonC3->setText(QString(".?123"));
+    }
+    else
+    {
+        /* 英文大写 → 英文小写 */
+        displayLowercase();
+        buttonC3->setText(QString("ABC"));
+    }
+    enableInputMethod();
+    updateMethodIcon();
+}
+/**
+ * @brief myInputMethod::updateMethodIcon
+ * 语言切换键图标随当前状态变化：中文=中，英文大写=A，英文小写=a
+ */
+void myInputMethod::updateMethodIcon()
+{
+    if (methodBtn == NULL) {
+        return;
+    }
+
+    QString name;
+    if (method == chinese) {
+        name = QString("cn");
+    }
+    else if ((buttonC3 != NULL) && (buttonC3->text() == QString("ABC"))) {
+        name = QString("lower");
+    }
+    else {
+        name = QString("upper");
+    }
+
+    methodBtn->setIcon(QIcon(QString(":/res/png2/keyborad/switch_%1.png").arg(name)));
 }
 /**
  * @brief myInputMethod::pageUp

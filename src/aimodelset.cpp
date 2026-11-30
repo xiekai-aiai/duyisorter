@@ -5379,9 +5379,41 @@ void AiModelSet::onTrainServerCfgPushButtonClicked()
         };
         le->installEventFilter(new KbFilter(title, &dlg));
     };
+    /* 纯数字项（端口）：点击弹出数字键盘 */
+    auto installNumKb = [&](QLineEdit *le, const QString &title, int nMax) {
+        le->setFocusPolicy(Qt::NoFocus);
+        struct NumKbFilter : QObject {
+            QString t;
+            int nMaxVal;
+            explicit NumKbFilter(const QString &tt, int maxV, QObject *p)
+                : QObject(p), t(tt), nMaxVal(maxV) {}
+            bool eventFilter(QObject *o, QEvent *e) override {
+                if (e->type() == QEvent::MouseButtonPress) {
+                    QLineEdit *le2 = qobject_cast<QLineEdit*>(o);
+                    if (le2) {
+                        int nCur = le2->text().toInt();
+                        if (nCur < 1) {
+                            nCur = 1;
+                        }
+                        if (nCur > nMaxVal) {
+                            nCur = nMaxVal;
+                        }
+                        myInputPanel kb(intType, 1, nMaxVal, nCur, le2->window());
+                        kb.setTitle(t);
+                        if (kb.exec() == QDialog::Accepted) {
+                            le2->setText(QString::number((int)(kb.getValue() + 0.5)));
+                        }
+                        return true;
+                    }
+                }
+                return QObject::eventFilter(o, e);
+            }
+        };
+        le->installEventFilter(new NumKbFilter(title, nMax, &dlg));
+    };
     installKb(ipEdit,        tr("训练服务器 IP"));
-    installKb(httpPortEdit,  tr("HTTP 端口"));
-    installKb(sftpPortEdit,  tr("SFTP 端口"));
+    installNumKb(httpPortEdit, tr("HTTP 端口"), 65535);
+    installNumKb(sftpPortEdit, tr("SFTP 端口"), 65535);
     installKb(userEdit,      tr("SFTP 用户名"));
     installKb(passEdit,      tr("SFTP 密码"));
 

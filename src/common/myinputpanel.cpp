@@ -69,14 +69,23 @@ void myInputPanel::createButtons(void)
         this->raise();
     });
     //    setStyleSheet(g_style2);
-    QPalette palette;
-    QPixmap pixmap(":/res/png/inputPanelBack.png");
-    pixmap = pixmap.scaled(wid + 5, hei + 8);
+    /* 深色科技风底板：不再使用浅色 inputPanelBack.png 贴图 */
+    setStyleSheet("QDialog{"
+                  "background:qlineargradient(x1:0,y1:0,x2:1,y2:1,"
+                  "stop:0 rgba(26,66,92,250),stop:1 rgba(8,24,36,252));"
+                  "border:1px solid rgba(79,209,232,140);}");
 
-    palette.setBrush(backgroundRole(), QBrush(pixmap));
-    setPalette(palette);
-    setAutoFillBackground(true);
-    //    setStyleSheet("background-color:transparent");
+    /* 键帽配色：深青渐变 + 青描边，按下提亮、禁用压暗 */
+    const QString keyStyle =
+        QString("QPushButton{color:#E8FAFF;font-size:26px;font-weight:600;"
+                "font-family:\"DejaVu Sans Mono\",monospace;"
+                "background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                "stop:0 rgba(24,64,88,235),stop:1 rgba(9,28,42,240));"
+                "border:1px solid rgba(79,233,255,56);border-radius:6px;}"
+                "QPushButton:hover{border:1px solid rgba(127,240,255,178);color:#FFFFFF;}"
+                "QPushButton:pressed{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                "stop:0 rgba(36,98,128,240),stop:1 rgba(12,40,58,240));}"
+                "QPushButton:disabled{color:#4E6E7C;border:1px solid rgba(79,233,255,26);}");
 
     for (int i = 0; i < 12; i++)
     {
@@ -101,28 +110,54 @@ void myInputPanel::createButtons(void)
         }
         button[i]->setFont(config->getFont(DEFAULT_FONT_SIZE));
         button[i]->setFocusPolicy(Qt::NoFocus);
+        button[i]->setStyleSheet(keyStyle);
+        button[i]->setMinimumHeight(56);
     }
 
     titleLabel = new myLabel(myLan.input, this);
+    titleLabel->setStyleSheet("QLabel{background:transparent;border:none;"
+                              "color:#EAFBFF;font-size:19px;font-weight:600;}");
     textLbe = new myLineEdit("", this);
     textLbe->setFont(config->getFont(DEFAULT_FONT_SIZE));
+    textLbe->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    textLbe->setMinimumHeight(78);
+    textLbe->setStyleSheet("QLineEdit{color:#7FF0FF;font-size:36px;font-weight:bold;"
+                           "font-family:\"DejaVu Sans Mono\",monospace;"
+                           "background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                           "stop:0 rgba(27,110,140,87),stop:1 #04131D);"
+                           "border:1px solid rgba(79,233,255,100);border-radius:8px;"
+                           "padding:0 16px;}");
+
+    /* 退格键：与数字键同款方键，去掉浅蓝底板 */
     buttonC1 = new myPushButton("", QIcon(":/res/png/inputDel.png"), this);
-    QString g_style1 = "background-color: rgb(124, 186, 224);""outline: none;""border-radius: 8;";
-    buttonC1->setStyleSheet(g_style1);
+    buttonC1->setFixedSize(118, 78);
+    buttonC1->setIconSize(QSize(62, 62));
+    buttonC1->setStyleSheet(keyStyle);
     buttonC1->setFocusPolicy(Qt::NoFocus);
 
 
     buttonC2 = new myPushButton(myLan.ok, QIcon(), this);
-    buttonC2->setStyleSheet(g_style1);
+    buttonC2->setFixedHeight(66);
+    buttonC2->setStyleSheet("QPushButton{color:#04222E;font-size:20px;font-weight:bold;"
+                            "background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                            "stop:0 #C8FAFF,stop:1 #4FD1E8);"
+                            "border:1px solid #C8FAFF;border-radius:6px;padding:0;}"
+                            "QPushButton:hover{border:1px solid #EFFFFF;}"
+                            "QPushButton:pressed{background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                            "stop:0 #8CF3FF,stop:1 #2AB5D2);}");
     buttonC2->setFocusPolicy(Qt::NoFocus);
 
     buttonC3 = new myPushButton(myLan.cancel, QIcon(), this);
-    QString g_style2 = "background-color: rgb(96, 156, 194);""outline: none;""border-radius: 8;";
-    buttonC3->setStyleSheet(g_style2);
+    buttonC3->setFixedHeight(66);
+    buttonC3->setStyleSheet("QPushButton{color:#CFEAF6;font-size:20px;"
+                            "background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+                            "stop:0 rgba(18,50,70,242),stop:1 rgba(8,24,36,242));"
+                            "border:1px solid rgba(79,233,255,71);border-radius:6px;padding:0;}"
+                            "QPushButton:hover{border:1px solid rgba(127,240,255,158);color:#FFFFFF;}"
+                            "QPushButton:pressed{background:rgba(24,64,88,242);}");
     buttonC3->setFocusPolicy(Qt::NoFocus);
 
 
-    buttonC1->setMaximumWidth(BTN_WIDTH);
     minusBtn = new myPushButton("", myIcon.Action_Minus, this);
     minusBtn->setTechAdjustStyle(false);
     minusBtn->setMaximumWidth(ICON_WID + 8);
@@ -136,41 +171,49 @@ void myInputPanel::createButtons(void)
     horizontalSpacer = new QSpacerItem(40, 20, QSizePolicy::Expanding, QSizePolicy::Minimum);
 
     mainVerticalLayout = new QVBoxLayout(this);
+    mainVerticalLayout->setContentsMargins(22, 16, 22, 20);
+    mainVerticalLayout->setSpacing(14);
 
     horizontalLayout_0 = new QHBoxLayout();
     horizontalLayout_0->addWidget(titleLabel, 1, Qt::AlignCenter);
     mainVerticalLayout->addLayout(horizontalLayout_0);
 
     horizontalLayout_1 = new QHBoxLayout();
+    horizontalLayout_1->setSpacing(14);
     horizontalLayout_1->addWidget(textLbe);
     horizontalLayout_1->addWidget(buttonC1);
     mainVerticalLayout->addLayout(horizontalLayout_1);
 
     horizontalLayout_2 = new QHBoxLayout();
+    horizontalLayout_2->setSpacing(14);
     horizontalLayout_2->addWidget(minusBtn);
     horizontalLayout_2->addWidget(valueSlider);
     horizontalLayout_2->addWidget(addBtn);
     mainVerticalLayout->addLayout(horizontalLayout_2);
 
     horizontalLayout_3 = new QHBoxLayout();
+    horizontalLayout_3->setSpacing(12);
     horizontalLayout_3->addWidget(button[0]);
     horizontalLayout_3->addWidget(button[1]);
     horizontalLayout_3->addWidget(button[2]);
     mainVerticalLayout->addLayout(horizontalLayout_3);
 
     horizontalLayout_4 = new QHBoxLayout();
+    horizontalLayout_4->setSpacing(12);
     horizontalLayout_4->addWidget(button[3]);
     horizontalLayout_4->addWidget(button[4]);
     horizontalLayout_4->addWidget(button[5]);
     mainVerticalLayout->addLayout(horizontalLayout_4);
 
     horizontalLayout_5 = new QHBoxLayout();
+    horizontalLayout_5->setSpacing(12);
     horizontalLayout_5->addWidget(button[6]);
     horizontalLayout_5->addWidget(button[7]);
     horizontalLayout_5->addWidget(button[8]);
     mainVerticalLayout->addLayout(horizontalLayout_5);
 
     gridLayout_6 = new QGridLayout();
+    gridLayout_6->setSpacing(12);
     gridLayout_6->addWidget(button[9], 0, 0);
     gridLayout_6->addWidget(button[10], 0, 1);
     button[11]->hide();
@@ -180,11 +223,12 @@ void myInputPanel::createButtons(void)
     mainVerticalLayout->addLayout(gridLayout_6);
 
 
-    gridLayout_7 = new QGridLayout();
-    gridLayout_7->addWidget(buttonC3, 0, 0, 1, 1);
-    gridLayout_7->addItem(horizontalSpacer, 0, 1, 1, 1);
-    gridLayout_7->addWidget(buttonC2, 0, 2, 1, 1);
-    mainVerticalLayout->addLayout(gridLayout_7);
+    /* 取消 / 确定：等宽各占一半 */
+    QHBoxLayout* bottomLay = new QHBoxLayout();
+    bottomLay->setSpacing(14);
+    bottomLay->addWidget(buttonC3, 1);
+    bottomLay->addWidget(buttonC2, 1);
+    mainVerticalLayout->addLayout(bottomLay);
 
     QString str = QString("%1").arg(nDispNum);
     textLbe->setText(str);

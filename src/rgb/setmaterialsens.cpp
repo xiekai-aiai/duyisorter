@@ -11,6 +11,8 @@
 #include "aihelper.h"
 #include "cmdworker.h"
 #include "cmdudpmanager.h"
+#include "common/mymessagebox.h"
+#include <QStyle>
 
 setMaterialSens::setMaterialSens(QWidget* parent) :
     QWidget(parent)
@@ -89,19 +91,20 @@ setMaterialSens::setMaterialSens(QWidget* parent) :
     );
 
     // 0: 常规算法
-    statusListItem[0] = new myListWidgetItem(myLan.material_general, QIcon(":/res/png/Al_General.png"), QSize(190, 56));
+    statusListItem[0] = new myListWidgetItem(myLan.material_general, QIcon(":/res/png2/algo_item/general_list.png"), QSize(190, 56));
     listWidget->addItem(statusListItem[0]);
 
     // 1: 形选算法
-    statusListItem[1] = new myListWidgetItem(myLan.material_shape, QIcon(":/res/png/Al_Shape.png"), QSize(190, 56));
+    statusListItem[1] = new myListWidgetItem(myLan.material_shape, QIcon(":/res/png2/algo_item/shape_list.png"), QSize(190, 56));
     listWidget->addItem(statusListItem[1]);
 
     // 2: 传统智能算法
-    statusListItem[2] = new myListWidgetItem(myLan.ai_analysis, QIcon(":/res/png/Al_Ai.png"), QSize(190, 56));
+    statusListItem[2] = new myListWidgetItem(myLan.ai_analysis, QIcon(":/res/png2/algo_item/svm.png"), QSize(190, 56));
     listWidget->addItem(statusListItem[2]);
 
-    // 4： AI智能算法
-    statusListItem[4] = new myListWidgetItem("AI" + myLan.ai_analysis, QIcon(":/res/png/aialgo.png"), QSize(190, 56));
+    // 4： 深度学习（图标与算法设置页右侧一致）
+    statusListItem[4] = new myListWidgetItem(tr("深度学习"),
+                                             QIcon(":/res/png2/algo_item/dl.png"), QSize(190, 56));
     listWidget->addItem(statusListItem[4]);
 
     // 列表项字号统一压到 12px，保证「AI智能算法」等长名称完整显示（不省略）
@@ -209,7 +212,11 @@ setMaterialSens::setMaterialSens(QWidget* parent) :
 
     // 灵敏度偏置
 //    m_sensBiasBtn  = new myPushButton("",myIcon.Action_Configure, true, true, this);
-    m_sensBiasBtn = new myPushButton("", QIcon(":/res/png/setup.png"), true, true, this);
+    /* 齿轮入口：常态亮青、操作员级禁用态暗青，保持整体科技主题 */
+    QIcon gearIcon;
+    gearIcon.addFile(":/res/png2/setting_gear.png", QSize(), QIcon::Normal);
+    gearIcon.addFile(":/res/png2/setting_gear_off.png", QSize(), QIcon::Disabled);
+    m_sensBiasBtn = new myPushButton("", gearIcon, true, true, this);
     /* 固定尺寸，避免被布局拉伸成整屏线框 */
     m_sensBiasBtn->setFixedSize(72, 72);
     m_sensBiasBtn->setIconSize(QSize(40, 40));
@@ -270,39 +277,246 @@ setMaterialSens::setMaterialSens(QWidget* parent) :
 
 void setMaterialSens::createAiPage()
 {
-    pageModelParaLayout = new QVBoxLayout(pageAi);
-
     m_sigMapper = new QSignalMapper(this);
     m_sigCheckMapper = new QSignalMapper(this);
+    m_sigAreaThresholdMapper = new QSignalMapper(this);
+    m_sigAreaModeMapper = new QSignalMapper(this);
+
+    /* ---------------- 与设计稿一致的样式 ---------------- */
+    /* 卡片：深底 + 细框 + 圆角 */
+    const QString panelStyle = QString(
+        "#clsPanel {"
+        "  background: qlineargradient(x1:0, y1:0, x2:1, y2:1,"
+        "    stop:0 rgba(22, 58, 82, 72%), stop:1 rgba(7, 22, 34, 86%));"
+        "  border: 1px solid rgba(79, 209, 232, 14%);"
+        "  border-radius: 8px;"
+        "}");
+    /* 卡片头部：底部一条分隔线 */
+    const QString headStyle = QString(
+        "#clsHead {"
+        "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1,"
+        "    stop:0 rgba(19, 52, 74, 55%), stop:1 rgba(10, 28, 40, 25%));"
+        "  border: none;"
+        "  border-bottom: 1px solid rgba(79, 209, 232, 14%);"
+        "}");
+    /* 类别行：常态 / 未勾选（暗化） */
+    const QString rowStyle = QString(
+        "#clsRow {"
+        "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1,"
+        "    stop:0 rgba(14, 38, 54, 55%), stop:1 rgba(8, 22, 34, 55%));"
+        "  border: 1px solid rgba(79, 209, 232, 12%);"
+        "  border-radius: 6px;"
+        "}"
+        "#clsRow:hover {"
+        "  border-color: rgba(127, 240, 255, 42%);"
+        "}"
+        "#clsRow QLabel {"
+        "  color: #DDF4FF; font-size: 17px;"
+        "}"
+        "#clsRow[clsEnabled=\"false\"] {"
+        "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1,"
+        "    stop:0 rgba(9, 24, 34, 30%), stop:1 rgba(5, 14, 22, 30%));"
+        "  border-color: rgba(79, 209, 232, 6%);"
+        "}");
+    /* 数值输入框：84x34 深底细框 */
+    const QString numStyle = QString(
+        "QLineEdit {"
+        "  border: 1px solid rgba(79, 209, 232, 28%);"
+        "  border-radius: 4px;"
+        "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1,"
+        "    stop:0 rgba(10, 30, 44, 95%), stop:1 rgba(6, 18, 28, 95%));"
+        "  color: #EAFBFF; font-size: 16px; padding: 0px 8px;"
+        "}"
+        "QLineEdit:focus {"
+        "  border-color: #7FF0FF;"
+        "}"
+        "QLineEdit:disabled {"
+        "  color: #3E5A68; border-color: rgba(79, 209, 232, 10%);"
+        "}");
+    /* 线框按钮：常态细线框 / 悬停实心 / 选中亮青描边（与前视/后视页签同款贴图） */
+    const QString lineBtnStyle = QString(
+        "QPushButton {"
+        "  border-width: 8px 12px 8px 12px; border-style: solid; border-color: transparent;"
+        "  border-image: url(:/res/png2/sidelist/btn_line_normal.png) 8 12 8 12 stretch stretch;"
+        "  color: #BCDDEB; font-size: 14px; padding: 0px; outline: none;"
+        "}"
+        "QPushButton:hover {"
+        "  border-image: url(:/res/png2/button/btn_pressed.png) 8 12 8 12 stretch stretch;"
+        "  color: #FFFFFF;"
+        "}"
+        "QPushButton:disabled {"
+        "  border-image: url(:/res/png2/sidelist/btn_line_normal.png) 8 12 8 12 stretch stretch;"
+        "  color: #3E5A68;"
+        "}");
+    const QString modeStyle = lineBtnStyle + QString(
+        "QPushButton:checked {"
+        "  border-image: url(:/res/png2/sidelist/btn_line_active.png) 8 12 8 12 stretch stretch;"
+        "  color: #F2FEFF;"
+        "}");
+    const QString labelStyle = "QLabel { color: #9FC6D8; font-size: 15px; }";
+
+    /* ---------------- 外层：卡片 ---------------- */
+    QVBoxLayout* pageOuterLayout = new QVBoxLayout(pageAi);
+    pageOuterLayout->setContentsMargins(0, 0, 0, 0);
+    pageOuterLayout->setSpacing(0);
+
+    QWidget* panel = new QWidget(pageAi);
+    panel->setObjectName("clsPanel");
+    panel->setStyleSheet(panelStyle);
+    panel->setAttribute(Qt::WA_StyledBackground, true);
+    panel->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
+    pageOuterLayout->addWidget(panel);
+
+    QVBoxLayout* panelLayout = new QVBoxLayout(panel);
+    panelLayout->setContentsMargins(0, 0, 0, 12);
+    panelLayout->setSpacing(10);
+
+    /* ---------------- 卡片头部：类别筛选 ｜ 说明 ｜ 共 N 类 ｜ 分页 ---------------- */
+    QWidget* headBar = new QWidget(panel);
+    headBar->setObjectName("clsHead");
+    headBar->setFixedHeight(48);
+    headBar->setStyleSheet(headStyle);
+    headBar->setAttribute(Qt::WA_StyledBackground, true);
+
+    QHBoxLayout* headLayout = new QHBoxLayout(headBar);
+    headLayout->setContentsMargins(16, 0, 16, 0);
+    headLayout->setSpacing(12);
+
+    myLabel* chipLbl = new myLabel(tr("类别筛选"), headBar);
+    chipLbl->setFixedHeight(26);
+    chipLbl->setStyleSheet(
+        "QLabel {"
+        "  color: #0A2029;"
+        "  background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #9BF3FF, stop:1 #4FD1E8);"
+        "  border-radius: 13px; padding: 0px 12px; font-size: 14px;"
+        "}");
+
+    myLabel* subLbl = new myLabel(tr("精度 / 面积阈值 / 选大小"), headBar);
+    subLbl->setStyleSheet("QLabel { color: #8FB6C9; font-size: 14px; }");
+
+    modelPageCountLbl = new myLabel("共 0 类", headBar);
+    modelPageCountLbl->setStyleSheet("QLabel { color: #7FB3C7; font-size: 14px; }");
+
+    modelPagePrevBtn = new myPushButton(tr("上一页"), QIcon(), headBar);
+    modelPageNextBtn = new myPushButton(tr("下一页"), QIcon(), headBar);
+    modelPagePrevBtn->setFixedSize(96, 32);
+    modelPageNextBtn->setFixedSize(96, 32);
+    modelPagePrevBtn->setStyleSheet(lineBtnStyle);
+    modelPageNextBtn->setStyleSheet(lineBtnStyle);
+
+    modelPageInfoLbl = new myLabel("0 / 0", headBar);
+    modelPageInfoLbl->setFixedWidth(64);
+    modelPageInfoLbl->setAlignment(Qt::AlignCenter);
+    modelPageInfoLbl->setStyleSheet("QLabel { color: #9FD0E0; font-size: 14px; }");
+
+    headLayout->addWidget(chipLbl);
+    headLayout->addWidget(subLbl);
+    headLayout->addStretch(1);
+    headLayout->addWidget(modelPageCountLbl);
+    headLayout->addSpacing(8);
+    headLayout->addWidget(modelPagePrevBtn);
+    headLayout->addWidget(modelPageInfoLbl);
+    headLayout->addWidget(modelPageNextBtn);
+
+    panelLayout->addWidget(headBar);
+
+    /* ---------------- 类别行 ---------------- */
+    pageModelParaLayout = new QVBoxLayout();
+    pageModelParaLayout->setContentsMargins(12, 0, 12, 0);
+    pageModelParaLayout->setSpacing(8);
+    panelLayout->addLayout(pageModelParaLayout);
+    panelLayout->addStretch(1);
+
+    /* 不启用 / 选大 / 选小：对应 area_model_ 的 0 / 1 / 2（与 sortertypes.h 定义一致） */
+    const int modeOrder[3] = { 0, 1, 2 };
+    const QString modeText[3] = { tr("不启用"), tr("选大"), tr("选小") };
 
     for (int i = 0; i < MODEL_MAX_CLS_NUM; i++)
     {
-        modelNameCbx[i] = new myCustomCheckBox("", true,
-            CB_STYLE_APPLY, pageAi);
-        modelNameCbx[i]->setFixedSize(BTN_WIDTH + 5, BTN_HEIGHT + 10);
+        paraModelRow[i] = new QWidget(panel);
+        paraModelRow[i]->setObjectName("clsRow");
+        paraModelRow[i]->setStyleSheet(rowStyle);
+        paraModelRow[i]->setFixedHeight(62);
+        paraModelRow[i]->setAttribute(Qt::WA_Hover, true);
+        paraModelRow[i]->setAttribute(Qt::WA_StyledBackground, true);
 
-        thresholdLbl[i] = new myLabel(myLan.sensitivity, pageAi);
-        thresholdLineEdit[i] = new myLineEdit(QString("%1").arg(""), pageAi);
+        paraModelHLayout[i] = new QHBoxLayout(paraModelRow[i]);
+        paraModelHLayout[i]->setContentsMargins(14, 0, 14, 0);
+        paraModelHLayout[i]->setSpacing(8);
+
+        modelNameCbx[i] = new myCustomCheckBox("", true,
+            CB_STYLE_APPLY, paraModelRow[i]);
+        modelNameCbx[i]->setFixedSize(220, BTN_HEIGHT);
+
+        thresholdLbl[i] = new myLabel(tr("精度"), paraModelRow[i]);
+        thresholdLbl[i]->setStyleSheet(labelStyle);
+        thresholdLineEdit[i] = new myLineEdit(QString("%1").arg(""), paraModelRow[i]);
         thresholdLineEdit[i]->setReadOnly(true);
-        thresholdLineEdit[i]->setFixedSize(BTN_WIDTH + 20, BTN_HEIGHT);
-        paraModelHLayout[i] = new QHBoxLayout();
+        thresholdLineEdit[i]->setFixedSize(64, 34);
+        thresholdLineEdit[i]->setAlignment(Qt::AlignCenter);
+        thresholdLineEdit[i]->setStyleSheet(numStyle);
+
+        areaThresholdLbl[i] = new myLabel(tr("面积阈值"), paraModelRow[i]);
+        areaThresholdLbl[i]->setStyleSheet(labelStyle);
+        areaThresholdLineEdit[i] = new myLineEdit(QString("0"), paraModelRow[i]);
+        areaThresholdLineEdit[i]->setReadOnly(true);
+        areaThresholdLineEdit[i]->setFixedSize(84, 34);
+        areaThresholdLineEdit[i]->setAlignment(Qt::AlignCenter);
+        areaThresholdLineEdit[i]->setStyleSheet(numStyle);
+
         paraModelHLayout[i]->addWidget(modelNameCbx[i]);
+        paraModelHLayout[i]->addSpacing(6);
         paraModelHLayout[i]->addStretch(1);
         paraModelHLayout[i]->addWidget(thresholdLbl[i]);
         paraModelHLayout[i]->addWidget(thresholdLineEdit[i]);
-        paraModelHLayout[i]->addSpacing(120);
-        pageModelParaLayout->addLayout(paraModelHLayout[i]);
+        paraModelHLayout[i]->addSpacing(16);
+        paraModelHLayout[i]->addWidget(areaThresholdLbl[i]);
+        paraModelHLayout[i]->addWidget(areaThresholdLineEdit[i]);
+        paraModelHLayout[i]->addSpacing(16);
+
+        /* 选大 / 选小 / 不启用 三个互斥按钮 */
+        for (int k = 0; k < 3; k++)
+        {
+            int mode = modeOrder[k];
+            myPushButton* modeBtn = new myPushButton(modeText[k], QIcon(), paraModelRow[i]);
+            modeBtn->setCheckable(true);
+            modeBtn->setFixedSize(76, 32);
+            modeBtn->setStyleSheet(modeStyle);
+            areaModeBtn[i][mode] = modeBtn;
+            paraModelHLayout[i]->addWidget(modeBtn);
+            if (k < 2)
+            {
+                paraModelHLayout[i]->addSpacing(4);
+            }
+
+            m_sigAreaModeMapper->setMapping(modeBtn, i * 10 + mode);
+            connect(modeBtn, SIGNAL(pressed()), m_sigAreaModeMapper, SLOT(map()));
+        }
+
+        pageModelParaLayout->addWidget(paraModelRow[i]);
+        paraModelRow[i]->setVisible(false);
 
         m_sigCheckMapper->setMapping(modelNameCbx[i], i);
         connect(modelNameCbx[i], SIGNAL(pressed()), m_sigCheckMapper, SLOT(map()));
 
         m_sigMapper->setMapping(thresholdLineEdit[i], i);
         connect(thresholdLineEdit[i], SIGNAL(pressed()), m_sigMapper, SLOT(map()));
+
+        m_sigAreaThresholdMapper->setMapping(areaThresholdLineEdit[i], i);
+        connect(areaThresholdLineEdit[i], SIGNAL(pressed()), m_sigAreaThresholdMapper, SLOT(map()));
     }
 
     connect(m_sigMapper, SIGNAL(mapped(int)), this, SLOT(setThresholdLineEdit(int)));
 
     connect(m_sigCheckMapper, SIGNAL(mapped(int)), this, SLOT(setModelNameCbx(int)));
+
+    connect(m_sigAreaThresholdMapper, SIGNAL(mapped(int)), this, SLOT(setAreaThresholdLineEdit(int)));
+
+    connect(m_sigAreaModeMapper, SIGNAL(mapped(int)), this, SLOT(setAreaMode(int)));
+
+    connect(modelPagePrevBtn, SIGNAL(pressed()), this, SLOT(onModelPagePrevSlt()));
+
+    connect(modelPageNextBtn, SIGNAL(pressed()), this, SLOT(onModelPageNextSlt()));
 
     updateModeParaInfo();
 }
@@ -312,6 +526,8 @@ void setMaterialSens::updateModeParaInfo()
     if (currentChan < 0)
     {
         LOG_INFO_STM("currentChan[" << currentChan << "] < 0");
+        modeParaCount = 0;
+        updateModelPage();
         return;
     }
 
@@ -320,12 +536,7 @@ void setMaterialSens::updateModeParaInfo()
     LOG_INFO_STM("current level:" << struGsh.nLevel << ", current identify group:" << currentChan << ", modelId:" << modelId.toStdString());
 
     modeParaCount = 0;
-    for (int i = 0; i < MODEL_MAX_CLS_NUM; i++)
-    {
-        modelNameCbx[i]->hide();
-        thresholdLbl[i]->hide();
-        thresholdLineEdit[i]->hide();
-    }
+    updateModelPage();
 
     QVector<ModelClsParam> cls_vec;
     if (!SQLiteMgr::Instance().LoadModelClsParam(modelId, cls_vec))
@@ -370,16 +581,23 @@ void setMaterialSens::updateModeParaInfo()
         modelNameCbx[i]->setCheckBoxName(item.cls_name_);
         modelNameCbx[i]->setChecked(item.is_apply_);
         thresholdLineEdit[i]->setText(QString::number(item.threshold_));
-        modelNameCbx[i]->show();
-        thresholdLbl[i]->show();
-        thresholdLineEdit[i]->show();
+        areaThresholdLineEdit[i]->setText(QString::number(item.area_threshold_));
+        int areaMode = (item.area_model_ <= 2) ? item.area_model_ : 0;
+        for (int m = 0; m < 3; m++)
+        {
+            areaModeBtn[i][m]->setChecked(m == areaMode);
+        }
+        updateClsRowEnable(i);
     }
+
+    updateModelPage();
 }
 
 void setMaterialSens::setModelNameCbx(int index)
 {
     LOG_TRACE_STM("index:" << index << ", check:" << modelNameCbx[index]->getChecked());
     modeParaArr[index].is_apply_ = modelNameCbx[index]->getChecked();
+    updateClsRowEnable(index);
     setModeParaInfo();
 }
 
@@ -395,6 +613,122 @@ void setMaterialSens::setThresholdLineEdit(int index)
         modeParaArr[index].threshold_ = thresholdNum;
         setModeParaInfo();
     }
+}
+
+/*!
+ * \brief 设置类别面积阈值
+ */
+void setMaterialSens::setAreaThresholdLineEdit(int index)
+{
+    myInputPanel inputDlg(intType, 0, 65535, areaThresholdLineEdit[index]->text().toInt());
+    int ret = inputDlg.exec();
+    if (ret == QDialog::Accepted)
+    {
+        int areaThreshold = inputDlg.getValue();
+        areaThresholdLineEdit[index]->setText(QString("%1").arg(areaThreshold));
+        modeParaArr[index].area_threshold_ = (quint16)areaThreshold;
+        setModeParaInfo();
+    }
+}
+
+/*!
+ * \brief 设置类别面积模式：key = 行号 * 10 + area_model_(0 不启用 / 1 选大 / 2 选小)
+ */
+void setMaterialSens::setAreaMode(int key)
+{
+    int index = key / 10;
+    int mode = key % 10;
+    if (index < 0 || index >= modeParaCount)
+    {
+        return;
+    }
+
+    LOG_TRACE_STM("index:" << index << ", area mode:" << mode);
+    for (int m = 0; m < 3; m++)
+    {
+        areaModeBtn[index][m]->setChecked(m == mode);
+    }
+    modeParaArr[index].area_model_ = (quint8)mode;
+    setModeParaInfo();
+}
+
+/*!
+ * \brief 上一页
+ */
+void setMaterialSens::onModelPagePrevSlt()
+{
+    if (modelPageIndex > 0)
+    {
+        modelPageIndex--;
+        updateModelPage();
+    }
+}
+
+/*!
+ * \brief 下一页
+ */
+void setMaterialSens::onModelPageNextSlt()
+{
+    int pages = (modeParaCount + modelPageSize - 1) / modelPageSize;
+    if (modelPageIndex < pages - 1)
+    {
+        modelPageIndex++;
+        updateModelPage();
+    }
+}
+
+/*!
+ * \brief 按当前页码刷新类别行显示与分页按钮状态
+ */
+void setMaterialSens::updateModelPage()
+{
+    int pages = (modeParaCount > 0) ? ((modeParaCount + modelPageSize - 1) / modelPageSize) : 0;
+
+    if (modelPageIndex > pages - 1)
+    {
+        modelPageIndex = pages - 1;
+    }
+    if (modelPageIndex < 0)
+    {
+        modelPageIndex = 0;
+    }
+
+    for (int i = 0; i < MODEL_MAX_CLS_NUM; i++)
+    {
+        bool visible = (i < modeParaCount) && (i / modelPageSize == modelPageIndex);
+        paraModelRow[i]->setVisible(visible);
+    }
+
+    modelPageCountLbl->setText(tr("共 %1 类").arg(modeParaCount));
+    modelPageInfoLbl->setText(QString("%1 / %2").arg(pages > 0 ? (modelPageIndex + 1) : 0).arg(pages));
+    modelPagePrevBtn->setEnabled(pages > 0 && modelPageIndex > 0);
+    modelPageNextBtn->setEnabled(pages > 0 && modelPageIndex < pages - 1);
+}
+
+/*!
+ * \brief 类别未勾选时，本行的置信度值/面积阈值/大小判断置灰
+ */
+void setMaterialSens::updateClsRowEnable(int index)
+{
+    if (index < 0 || index >= MODEL_MAX_CLS_NUM)
+    {
+        return;
+    }
+
+    bool enable = modeParaArr[index].is_apply_;
+    thresholdLbl[index]->setEnabled(enable);
+    thresholdLineEdit[index]->setEnabled(enable);
+    areaThresholdLbl[index]->setEnabled(enable);
+    areaThresholdLineEdit[index]->setEnabled(enable);
+    for (int m = 0; m < 3; m++)
+    {
+        areaModeBtn[index][m]->setEnabled(enable);
+    }
+
+    /* 行卡片按勾选状态切换底色（对应设计稿未启用行的暗化） */
+    paraModelRow[index]->setProperty("clsEnabled", enable);
+    paraModelRow[index]->style()->unpolish(paraModelRow[index]);
+    paraModelRow[index]->style()->polish(paraModelRow[index]);
 }
 
 void setMaterialSens::setModeParaInfo()
@@ -457,7 +791,9 @@ void setMaterialSens::setModeParaInfo()
 
     if (!success)
     {
-        QMessageBox::warning(this, myLan.app_warn, myLan.mdl_prm_app_failed);
+        /* 统一系统提示样式（深色科技风），替换原生 QMessageBox */
+        myMessageBox msgBox(MSG_WARN, myLan.mdl_prm_app_failed, this);
+        msgBox.exec();
         return;
     }
 
@@ -622,7 +958,7 @@ void setMaterialSens::updateListWidget()
             }
             else
             {
-                statusListItem[0] = new myListWidgetItem(myLan.material_general, QIcon(":/res/png/Al_General.png"), QSize(BTN_WIDTH - 20, ICON_WID * 2));
+                statusListItem[0] = new myListWidgetItem(myLan.material_general, QIcon(":/res/png2/algo_item/general_list.png"), QSize(BTN_WIDTH - 20, ICON_WID * 2));
             }
             listWidget->addItem(statusListItem[0]);
             stackedWidget->addWidget(pageGeneral);
@@ -634,7 +970,7 @@ void setMaterialSens::updateListWidget()
     {
         if (myFlow.getArithEnable(struGsh.nLevel, currentChan, i) == 1 || myFlow.getArithEnable(struGsh.nLevel, currentChan, ARITH_SCALE_B) == 1)
         {
-            statusListItem[1] = new myListWidgetItem(myLan.material_shape, QIcon(":/res/png/Al_Shape.png"), QSize(BTN_WIDTH - 20, ICON_WID * 2));
+            statusListItem[1] = new myListWidgetItem(myLan.material_shape, QIcon(":/res/png2/algo_item/shape_list.png"), QSize(BTN_WIDTH - 20, ICON_WID * 2));
             listWidget->addItem(statusListItem[1]);
             stackedWidget->addWidget(pageShape);
             LOG_TRACE_STM("shape i:" << i << ", alg enable:" << myFlow.getArithEnable(struGsh.nLevel, currentChan, i)
@@ -653,7 +989,7 @@ void setMaterialSens::updateListWidget()
             }
             else
             {
-                statusListItem[2] = new myListWidgetItem(myLan.ai_analysis, QIcon(":/res/png/Al_Ai.png"), QSize(BTN_WIDTH - 20, ICON_WID * 2));
+                statusListItem[2] = new myListWidgetItem(myLan.ai_analysis, QIcon(":/res/png2/algo_item/svm.png"), QSize(BTN_WIDTH - 20, ICON_WID * 2));
             }
             listWidget->addItem(statusListItem[2]);
             stackedWidget->addWidget(pageAI);
@@ -684,7 +1020,8 @@ void setMaterialSens::updateListWidget()
     // 实现AI智能
     if (myFlow.getArithEnable(struGsh.nLevel, currentChan, ARITH_PISTACHIO) == 1)
     {
-        statusListItem[4] = new myListWidgetItem("AI" + myLan.ai_analysis, QIcon(":/res/png/aialgo.png"), QSize(190, 56));
+        statusListItem[4] = new myListWidgetItem(tr("深度学习"),
+                                                 QIcon(":/res/png2/algo_item/dl.png"), QSize(190, 56));
         listWidget->addItem(statusListItem[4]);
         stackedWidget->addWidget(pageAi);
         LOG_TRACE_STM("myFlow.getArithEnable(struGsh.nLevel, currentChan, ARITH_PISTACHIO):" << myFlow.getArithEnable(struGsh.nLevel, currentChan, ARITH_PISTACHIO));

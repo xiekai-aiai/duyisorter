@@ -102,6 +102,12 @@ public slots:
 
     void setThresholdLineEdit(int);
     void setModelNameCbx(int);
+    void setAreaThresholdLineEdit(int);
+    void setAreaMode(int);
+    void onModelPagePrevSlt();
+    void onModelPageNextSlt();
+    void updateModelPage();
+    void updateClsRowEnable(int index);
     void updateModeParaInfo();
     void setModeParaInfo();
 
@@ -241,16 +247,30 @@ private:
     myPushButton* cancelBtn;
     myPushButton* m_sensBiasBtn;
 
-    //模型参数
+    //模型参数（按设计稿：置信度值 + 面积阈值 + 选大/选小/不启用 + 分页）
     QHBoxLayout* paraModelHLayout[MODEL_MAX_CLS_NUM];
+    QWidget* paraModelRow[MODEL_MAX_CLS_NUM];
     QVBoxLayout* pageModelParaLayout;
     ModelClsParam   modeParaArr[MODEL_MAX_CLS_NUM];
     myCustomCheckBox* modelNameCbx[MODEL_MAX_CLS_NUM];
     myLabel* thresholdLbl[MODEL_MAX_CLS_NUM];
     myLineEdit* thresholdLineEdit[MODEL_MAX_CLS_NUM];
+    myLabel* areaThresholdLbl[MODEL_MAX_CLS_NUM];
+    myLineEdit* areaThresholdLineEdit[MODEL_MAX_CLS_NUM];
+    myPushButton* areaModeBtn[MODEL_MAX_CLS_NUM][3];   //!< [i][0]=选大 [i][1]=选小 [i][2]=不启用（area_model_ 取值 1/2/0）
+    QSignalMapper* m_sigAreaThresholdMapper;
+    QSignalMapper* m_sigAreaModeMapper;
     QSignalMapper* m_sigMapper;
     QSignalMapper* m_sigCheckMapper;
     int modeParaCount;
+
+    //模型类别分页
+    enum { modelPageSize = 3 };                        //!< 每页类别数
+    myPushButton* modelPagePrevBtn;
+    myPushButton* modelPageNextBtn;
+    myLabel* modelPageInfoLbl;
+    myLabel* modelPageCountLbl;
+    int modelPageIndex = 0;
 };
 
 #endif // SETMATERIALSENS_H

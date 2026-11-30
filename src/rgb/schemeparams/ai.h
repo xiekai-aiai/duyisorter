@@ -17,6 +17,9 @@
 #include "sortertypes.h"
 #include "sftpworker.h"
 
+class QLabel;
+class QPushButton;
+class QFrame;
 
  /*!
   * \brief ai参数类
@@ -45,6 +48,8 @@ public slots:
     void changeCurrentSlt(int index);
     //    void onApplyModeBtnPressed();
     void onCurrentRowChanged(int index);
+    void onPrevPageClicked();
+    void onNextPageClicked();
 
 private:
     /**
@@ -67,10 +72,24 @@ private:
      */
     bool modelDelete(const ModelInfo& info);
 
+    /* 刷新卡片头部：识别组徽标 / 数量 / 页码与翻页按钮使能 */
+    void refreshCardHeader();
+
 private:
     MyTabBar* tabBar;
     myListWidget* modelListWidget;
     QMap<QString, SftpWorker*> sftp_worker_map;
+
+    /* 模型列表卡片（布局参考 doc/AI模型列表_布局重设计_定稿.html） */
+    QFrame*      modelCard{ nullptr };
+    QLabel*      groupChip{ nullptr };
+    QLabel*      countLabel{ nullptr };
+    QLabel*      pageLabel{ nullptr };
+    QLabel*      emptyLabel{ nullptr };
+    QPushButton* prevPageBtn{ nullptr };
+    QPushButton* nextPageBtn{ nullptr };
+    int          m_pageIndex{ 0 };      //! 当前页码（0 起）
+    int          m_modelTotal{ 0 };     //! 当前识别组模型总数
 
 };
 
