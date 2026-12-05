@@ -28,6 +28,8 @@
 #define AI_UPD_CMD_PORT 9193
 // AI响应超时时间
 #define AI_RESPONSE_TIMEOUT 3000
+// AI状态查询超时时间：状态页按秒轮询，单板只需看即时值，超时过长会拖慢整轮并造成请求叠加
+#define AI_STATUS_RESPONSE_TIMEOUT 800
 // AI设备第一个IP地址
 #define AI_DEV_ONE_IP 126
 // AI设备IP信息
@@ -175,6 +177,7 @@ typedef struct __ai_space_
 // AI状态信息
 typedef struct __ai_status_info_
 {
+    bool valid_{ true };                       // 本次应答是否有效：超时/解析失败为 false，展示时保留上次数值
     quint32 discard_num_{ 0 };                 // 丢包数量
     quint16 ai_cost_{ 0 };                     // AI耗时，单位微秒
     quint32 timeout_num_{ 0 };                 // 超时数量

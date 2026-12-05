@@ -43,7 +43,8 @@ bool SQLiteMgr::Init()
         "  threshold REAL DEFAULT 0,"
         "  isApply INTEGER DEFAULT 0,"
         "  areaModel INTEGER DEFAULT 0,"
-        "  areaThreshold REAL DEFAULT 0)",
+        "  areaThreshold REAL DEFAULT 0,"
+        "  UNIQUE(modelId, clsId))",
         "CREATE TABLE IF NOT EXISTS config ("
         "  id INTEGER PRIMARY KEY AUTOINCREMENT,"
         "  group_name TEXT,"
@@ -59,6 +60,29 @@ bool SQLiteMgr::Init()
         {
             LOG_ERROR_STM("create table failed: " << query.lastError().text().toStdString()
                 << ", sql:" << sql);
+        }
+    }
+
+    /* 老库迁移：model_params 可能存在重复的 (modelId, clsId) 行。
+       先按 (modelId, clsId) 去重（保留 rowid 最小的一条），再补唯一索引 */
+    {
+        QSqlQuery query(db_);
+        const char* dedup_sql =
+            "DELETE FROM model_params WHERE rowid NOT IN "
+            "(SELECT MIN(rowid) FROM model_params GROUP BY modelId, clsId)";
+        if (!query.exec(dedup_sql))
+        {
+            LOG_WARN_STM("dedup model_params failed: " << query.lastError().text().toStdString());
+        }
+        else
+        {
+            LOG_INFO_STM("dedup model_params, affected rows:" << query.numRowsAffected());
+        }
+
+        if (!query.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_model_params_uniq "
+                        "ON model_params(modelId, clsId)"))
+        {
+            LOG_WARN_STM("create unique index failed: " << query.lastError().text().toStdString());
         }
     }
 
@@ -465,7 +489,7 @@ bool SQLiteMgr::LoadModelClsParam(const QString& model_id, QVector<ModelClsParam
 
 
     QSqlQuery query(db_);
-    QString cmd("select modelId, clsId, clsName, level, identifyGroup, threshold, isApply, areaModel, areaThreshold from model_params where modelId = ?");
+    QString cmd("select modelId, clsId, clsName, level, identifyGroup, threshold, isApply, areaModel, areaThreshold from model_params where modelId = ? order by clsId asc");
 
     // 1. 准备sql
     if (!query.prepare(cmd))

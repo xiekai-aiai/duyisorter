@@ -104,6 +104,7 @@ public slots:
     void setModelNameCbx(int);
     void setAreaThresholdLineEdit(int);
     void setAreaMode(int);
+    void setColorDiffThresholdSlt();
     void onModelPagePrevSlt();
     void onModelPageNextSlt();
     void updateModelPage();
@@ -252,6 +253,8 @@ private:
     QWidget* paraModelRow[MODEL_MAX_CLS_NUM];
     QVBoxLayout* pageModelParaLayout;
     ModelClsParam   modeParaArr[MODEL_MAX_CLS_NUM];
+    myLabel* colorDiffLbl;                             //!< 头部「色差阈值」标签
+    myLineEdit* colorDiffEdit;                         //!< 头部色差阈值输入框(0~255)
     myCustomCheckBox* modelNameCbx[MODEL_MAX_CLS_NUM];
     myLabel* thresholdLbl[MODEL_MAX_CLS_NUM];
     myLineEdit* thresholdLineEdit[MODEL_MAX_CLS_NUM];

@@ -3817,12 +3817,12 @@ static QString ejectCardBarStyle()
 static QString ejectSegStyle(bool on)
 {
     if (on) {
-        return QString("QPushButton{color:#EFFFFF;font-size:15px;"
+        return QString("QPushButton{color:#EFFFFF;font-size:18px;"
                        "background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
                        "stop:0 rgba(31,92,120,242),stop:1 rgba(11,40,56,242));"
                        "border:1px solid rgba(127,240,255,204);border-radius:4px;}");
     }
-    return QString("QPushButton{color:#CFEAF6;font-size:15px;"
+    return QString("QPushButton{color:#CFEAF6;font-size:18px;"
                    "background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
                    "stop:0 rgba(15,44,64,242),stop:1 rgba(8,22,33,242));"
                    "border:1px solid rgba(79,233,255,56);border-radius:4px;}"
@@ -3833,12 +3833,12 @@ static QString ejectSegStyle(bool on)
 static QString ejectLoopStyle(bool on)
 {
     if (on) {
-        return QString("QPushButton{color:#04222E;font-size:15px;font-weight:bold;"
+        return QString("QPushButton{color:#04222E;font-size:18px;font-weight:bold;"
                        "background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
                        "stop:0 #C8FAFF,stop:1 #4FD1E8);"
                        "border:1px solid #C8FAFF;border-radius:4px;}");
     }
-    return QString("QPushButton{color:#CFEAF6;font-size:15px;"
+    return QString("QPushButton{color:#CFEAF6;font-size:18px;"
                    "background:qlineargradient(x1:0,y1:0,x2:0,y2:1,"
                    "stop:0 rgba(15,44,64,242),stop:1 rgba(8,22,33,242));"
                    "border:1px solid rgba(79,233,255,61);border-radius:4px;}"
@@ -3945,8 +3945,8 @@ void MainWidget::CreateTestEjectWidget()
     /* 速度分段：高速 / 低速 互斥单选 */
     highSpeedBtn->setCheckable(true);
     lowSpeedBtn->setCheckable(true);
-    highSpeedBtn->setFixedSize(96, 40);
-    lowSpeedBtn->setFixedSize(96, 40);
+    highSpeedBtn->setFixedSize(116, 48);
+    lowSpeedBtn->setFixedSize(116, 48);
 
     QButtonGroup* speedGroup = new QButtonGroup(pageTestEject);
     speedGroup->setExclusive(true);
@@ -3957,7 +3957,7 @@ void MainWidget::CreateTestEjectWidget()
 
     /* 连续喷阀：按下=开启（实底），弹起=关闭（描边） */
     loopBtn->setCheckable(true);
-    loopBtn->setFixedSize(150, 44);
+    loopBtn->setFixedSize(186, 48);
     loopBtn->setStyleSheet(ejectLoopStyle(false));
 
     layerBtn->setMaximumSize(QSize(BTN_WIDTH, BTN_HEIGHT));
@@ -4105,10 +4105,10 @@ void MainWidget::CreateTestEjectWidget()
     QFrame* digitBox = new QFrame(ejectCounterCard);
     digitBox->setObjectName("ejectDigit");
     digitBox->setStyleSheet(ejectDigitStyle());
-    digitBox->setFixedSize(262, 120);
+    digitBox->setFixedSize(198, 90);
 
     QVBoxLayout* digitBoxLay = new QVBoxLayout(digitBox);
-    digitBoxLay->setContentsMargins(18, 10, 18, 10);
+    digitBoxLay->setContentsMargins(14, 8, 14, 8);
     digitBoxLay->addWidget(lcdNumber);
 
     digitLay->addStretch(1);

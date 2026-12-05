@@ -14,6 +14,7 @@
 #include <QImage>
 #include <QColor>
 #include <QtGlobal>
+#include <QShowEvent>
 
 namespace {
 
@@ -30,8 +31,9 @@ const int SEG_W = 96;
 const int SEG_H = 8;
 const int SEG_GAP = 12;
 const int SEG_Y = 603;
-const int SEG_X0 = (LCD_WIDTH - (BOOT_STAGE_COUNT * SEG_W
-                                 + (BOOT_STAGE_COUNT - 1) * SEG_GAP)) / 2;
+/** 指示灯条整体宽度：错误提示的显示区域不超过该宽度 */
+const int SEG_TOTAL_W = BOOT_STAGE_COUNT * SEG_W + (BOOT_STAGE_COUNT - 1) * SEG_GAP;
+const int SEG_X0 = (LCD_WIDTH - SEG_TOTAL_W) / 2;
 
 /** 当前检测段呼吸闪烁：每 2 个光环帧（150ms）推进一个相位
  *  相位顺序 亮(本体+柔光) → 中间(仅本体) → 暗(空闲灰) → 中间 → 亮… */
@@ -105,6 +107,22 @@ LoadingWindow::LoadingWindow(QWidget *parent)
     m_ringTimer->setInterval(RING_TICK_MS);
     connect(m_ringTimer, &QTimer::timeout, this, &LoadingWindow::onRingTick);
     m_ringTimer->start();
+
+    /* 置顶守护：mystart.sh 会持续压制 xfwm4，没有窗口管理器时
+       Qt::WindowStaysOnTopHint 只是发给 WM 的提示，实际不生效，
+       后映射/被激活的桌面窗口（xfdesktop）会把启动画面盖掉，
+       表现为开机过程中桌面与启动界面来回闪。
+       这里在可见期间定时 raise()（即使无 WM 也会发 XRaiseWindow），
+       保证启动画面始终压在最上层 */
+    m_topTimer = new QTimer(this);
+    m_topTimer->setInterval(200);
+    connect(m_topTimer, &QTimer::timeout, this, [this]() {
+        if (isVisible())
+        {
+            raise();
+        }
+    });
+    m_topTimer->start();
 }
 
 LoadingWindow::~LoadingWindow()
@@ -112,6 +130,21 @@ LoadingWindow::~LoadingWindow()
     if (m_ringTimer)
     {
         m_ringTimer->stop();
+    }
+    if (m_topTimer)
+    {
+        m_topTimer->stop();
+    }
+}
+
+void LoadingWindow::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    // 显示/重新显示时立刻抢一次前台，避免首帧就被桌面盖住
+    raise();
+    if (m_topTimer && !m_topTimer->isActive())
+    {
+        m_topTimer->start();
     }
 }
 
@@ -288,61 +321,85 @@ void LoadingWindow::drawDetailText(QPainter &p)
     font.setLetterSpacing(QFont::AbsoluteSpacing, 1);
 
     QFontMetrics fm(font);
-    const int maxWidth = LCD_WIDTH - 64;
+
+    /* 显示宽度不超过指示灯条整体宽度：一行放不下就换行 */
+    const int max_width = SEG_TOTAL_W;
+    const int line_height = 19;     //! 行距（4 行时末行不压到下方品牌信息）
+    const int max_lines = 4;        //! 最多 4 行，再长末行省略
+
+    const QString text = m_errors.join(QString::fromUtf8("；"));
+
+    /*!
+     * 逐字贪心换行：优先在 、；：， 等分隔符后断开（不破坏 "AI12、" 这类条目），
+     * 没有可用分隔符时按字符断开，保证任何情况下都不超过 max_width
+     */
+    QStringList lines;
+    QString current;
+    int last_break = -1;        //! current 内最近分隔符之后的位置
+
+    const auto isBreakChar = [](QChar ch) {
+        return (ch == QChar(0x3001))     // 、
+            || (ch == QChar(0xFF1B))     // ；
+            || (ch == QChar(0xFF1A))     // ：
+            || (ch == QChar(0xFF0C))     // ，
+            || (ch == QChar(0xFF1F))     // ？
+            || (ch == QChar(' '));
+    };
+
+    for (int i = 0; i < text.size(); ++i)
+    {
+        const QChar ch = text.at(i);
+        current.append(ch);
+
+        if (isBreakChar(ch))
+        {
+            last_break = current.size();
+        }
+
+        while (fm.horizontalAdvance(current) > max_width)
+        {
+            int cut = (last_break > 0) ? last_break : (current.size() - 1);
+            if (cut <= 0)
+            {
+                cut = 1;
+            }
+
+            lines.append(current.left(cut));
+            current = current.mid(cut);
+            last_break = -1;
+
+            /* 剩余串里重新定位最后一个分隔符 */
+            for (int j = 0; j < current.size(); ++j)
+            {
+                if (isBreakChar(current.at(j)))
+                {
+                    last_break = j + 1;
+                }
+            }
+        }
+    }
+
+    if (!current.isEmpty())
+    {
+        lines.append(current);
+    }
+
+    if (lines.size() > max_lines)
+    {
+        lines = lines.mid(0, max_lines);
+        lines.last() = fm.elidedText(lines.last() + QString::fromUtf8("…"),
+                                     Qt::ElideRight, max_width);
+    }
 
     p.setFont(font);
     p.setPen(QColor(0xFF, 0x7A, 0x8A));
 
-    QString line1 = m_errors.join(QString::fromUtf8("；"));
-    if (fm.horizontalAdvance(line1) <= maxWidth)
+    /* 多行从 DETAIL_BASELINE 起向下排列，整体水平居中（与指示灯条同宽） */
+    for (int i = 0; i < lines.size(); ++i)
     {
-        const int x = (LCD_WIDTH - fm.horizontalAdvance(line1)) / 2;
-        p.drawText(QPointF(x, DETAIL_BASELINE), line1);
-        return;
-    }
-
-    //! 文字过长时按分号拆成两排显示
-    QString acc;
-    int split = 0;
-    for (int i = 0; i < m_errors.size(); ++i)
-    {
-        const QString candidate = acc.isEmpty()
-                ? m_errors.at(i)
-                : acc + QString::fromUtf8("；") + m_errors.at(i);
-        if (!acc.isEmpty() && fm.horizontalAdvance(candidate) > maxWidth)
-        {
-            break;
-        }
-        acc = candidate;
-        split = i + 1;
-    }
-    line1 = acc;
-    if (fm.horizontalAdvance(line1) > maxWidth)
-    {
-        line1 = fm.elidedText(line1, Qt::ElideRight, maxWidth);
-    }
-
-    QString line2;
-    if (split < m_errors.size())
-    {
-        line2 = m_errors.mid(split).join(QString::fromUtf8("；"));
-        if (fm.horizontalAdvance(line2) > maxWidth)
-        {
-            line2 = fm.elidedText(line2, Qt::ElideRight, maxWidth);
-        }
-    }
-
-    if (line2.isEmpty())
-    {
-        const int x = (LCD_WIDTH - fm.horizontalAdvance(line1)) / 2;
-        p.drawText(QPointF(x, DETAIL_BASELINE), line1);
-    }
-    else
-    {
-        const int x1 = (LCD_WIDTH - fm.horizontalAdvance(line1)) / 2;
-        const int x2 = (LCD_WIDTH - fm.horizontalAdvance(line2)) / 2;
-        p.drawText(QPointF(x1, DETAIL_BASELINE - 4), line1);
-        p.drawText(QPointF(x2, DETAIL_BASELINE + 18), line2);
+        const int w = fm.horizontalAdvance(lines.at(i));
+        p.drawText(QPointF((LCD_WIDTH - w) / 2, DETAIL_BASELINE + i * line_height),
+                   lines.at(i));
     }
 }
 

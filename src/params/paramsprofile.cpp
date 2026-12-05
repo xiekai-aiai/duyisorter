@@ -1,6 +1,43 @@
 #include "globalflow.h"
 #include "unilog.h"
 
+/* QSettings 写 INI 时会生成 <方案文件>.lock（QLockFile）。
+   进程异常退出会把这个锁残留下来，之后所有方案保存都会因为拿不到锁而失败，
+   并把 SCHEME_FILE_ERROR 落盘，导致下次开机自检一直报"方案参数文件异常"。
+   这里只在锁属主进程已经不存在(/proc/<pid> 缺失)时才清掉，避免误删运行中的锁。 */
+static void removeStaleProfileLock(const QString& fileName)
+{
+    if (!QFileInfo::exists("/proc/self"))
+    {
+        return;     // 非 Linux 环境不处理
+    }
+
+    const QString lockName = fileName + ".lock";
+    QFile lockFile(lockName);
+    if (!lockFile.exists() || !lockFile.open(QIODevice::ReadOnly))
+    {
+        return;
+    }
+    const QByteArray content = lockFile.read(64);
+    lockFile.close();
+
+    bool pidOk = false;
+    const qint64 pid = content.split('\n').value(0).trimmed().toLongLong(&pidOk);
+    if (pidOk && (pid > 0) && QFileInfo::exists(QString("/proc/%1").arg(pid)))
+    {
+        return;     // 属主进程还活着，交给 QLockFile 自己处理
+    }
+
+    if (QFile::remove(lockName))
+    {
+        LOG_WARN_STM("remove stale profile lock:" << lockName.toStdString());
+    }
+    else
+    {
+        LOG_WARN_STM("remove stale profile lock failed:" << lockName.toStdString());
+    }
+}
+
 /* 从色选方案参数文件获取方案参数 */
 bool GlobalFlow::getProfileSetting(const QString& fileName)
 {
@@ -566,9 +603,26 @@ bool GlobalFlow::getProfileSetting(const QString& fileName)
             struCnfp.struGroupIdentify[i][j].struPistachio.nGrayThreshold_3 = setting.value(QString("%1-%2-%3-%4-%5-%6").arg(3).arg(14).arg(i).arg(j).arg(16).arg(3),
                 struCnfp.struGroupIdentify[i][j].struPistachio.nGrayThreshold_3).toInt();
 
-            memcpy(struCnfp.struGroupIdentify[i][j].struAi.modelId,
-                setting.value(QString("%1-%2-%3-%4-%5-%6").arg(3).arg(14).arg(i).arg(j).arg(17).arg(0),
-                    struCnfp.struGroupIdentify[i][j].struAi.modelId).toString().toLocal8Bit().constData(), sizeof(struCnfp.struGroupIdentify[i][j].struAi.modelId));
+            /* 旧写法按 sizeof(modelId) 整段 memcpy：源串短于 128 字节时会越界读，
+               且目标缓冲区不保证以 '\0' 结尾，保存时再当 C 字符串用就会带出脏数据。
+               这里按实际长度拷贝并补 '\0' */
+            {
+                const QByteArray modelIdBytes = setting.value(QString("%1-%2-%3-%4-%5-%6").arg(3).arg(14).arg(i).arg(j).arg(17).arg(0),
+                    QString::fromUtf8(struCnfp.struGroupIdentify[i][j].struAi.modelId)).toString().toLocal8Bit();
+                char* modelIdDst = struCnfp.struGroupIdentify[i][j].struAi.modelId;
+                const int modelIdMax = (int)sizeof(struCnfp.struGroupIdentify[i][j].struAi.modelId);
+                memset(modelIdDst, 0, modelIdMax);
+                const int modelIdLen = qMin(modelIdBytes.size(), modelIdMax - 1);
+                if (modelIdLen > 0)
+                {
+                    memcpy(modelIdDst, modelIdBytes.constData(), modelIdLen);
+                }
+            }
+
+            /* 色差阈值(0~255)：方案里没有记录时取训练页的默认值 */
+            struCnfp.struGroupIdentify[i][j].struAi.color_diff_threshold_ =
+                (quint8)qBound(0, setting.value(QString("%1-%2-%3-%4-%5-%6").arg(3).arg(14).arg(i).arg(j).arg(17).arg(2),
+                    aiColorDiffThresholdShared()).toInt(), 255);
 
             // 读取AI模型分类配置
             for (int k = 0; k < MODEL_MAX_CLS_NUM; k++)
@@ -2472,8 +2526,14 @@ bool GlobalFlow::saveProfileSetting(const QString& fileName)
                 sizeof(struCnfp.struGroupIdentify[i][j].struAi.modelId)) != 0)
             {
                 setting.setValue(QString("%1-%2-%3-%4-%5-%6").arg(3).arg(14).arg(i).arg(j).arg(17).arg(0),
-                    struCnfp.struGroupIdentify[i][j].struAi.modelId);
+                    QString::fromUtf8(struCnfp.struGroupIdentify[i][j].struAi.modelId,
+                        qstrnlen(struCnfp.struGroupIdentify[i][j].struAi.modelId,
+                            sizeof(struCnfp.struGroupIdentify[i][j].struAi.modelId))));
             }
+
+            /* 色差阈值(0~255) */
+            setting.setValue(QString("%1-%2-%3-%4-%5-%6").arg(3).arg(14).arg(i).arg(j).arg(17).arg(2),
+                struCnfp.struGroupIdentify[i][j].struAi.color_diff_threshold_);
 
             for (int k = 0; k < MODEL_MAX_CLS_NUM; k++)
             {
@@ -3379,6 +3439,23 @@ void GlobalFlow::getProfile()
 
     QString fileName = QString("%1/userdata/cnf/%2").arg(APP_PATH).arg(QString().fromLatin1(struCnfg.struProfileIndex[struCnfg.nProfile].sProfileName));
 
+    /* 上次保存方案失败会把 SCHEME_FILE_ERROR 落盘，并可能残留 QSettings 的 <方案>.lock。
+       若之后没有保存成功，每次开机都会误报"方案参数文件异常"。这里先做自愈：
+       1) 锁文件属主进程已不存在时清掉，避免后续保存全部失败；
+       2) 主文件完好且能正常解析时以主文件为准，并把状态复位为正常 */
+    removeStaleProfileLock(fileName);
+    if ((struCnfs.value == SCHEME_FILE_ERROR) && QFileInfo(fileName).exists()
+        && (QFileInfo(fileName).size() > 0) && getProfileSetting(fileName))
+    {
+        saveParamsFileStaus(ALL_PARAMS_FILE_OK);
+        file.remove(fileName + "_2");
+        file.copy(fileName, fileName + "_2");
+        memcpy(&_t_struCnfp, &struCnfp, sizeof(struCnfProfile));
+        LOG_WARN_STM("profile scheme recovered from main file, reset params status. file:"
+            << fileName.toStdString());
+        return;
+    }
+
     if (struCnfs.value != SCHEME_FILE_ERROR)
     {
         if (QFileInfo(fileName).exists() && QFileInfo(fileName).size() > 0)
@@ -3430,7 +3507,11 @@ bool GlobalFlow::saveProfile()
     }
 
     if (i == 3)
+    {
+        LOG_ERROR_STM("save profile failed after 3 retries, file:" << fileName.toStdString()
+            << ", check disk space and <scheme>.lock");
         return false;
+    }
 
     if (QFileInfo(fileName).exists() && QFileInfo(fileName).size() > 0)
     {

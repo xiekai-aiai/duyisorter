@@ -610,6 +610,8 @@ AiModelSet::AiModelSet(QWidget *parent) :
 
     // ═══ 阈值 LineEdit：改完回车/失焦自动重算前景框 + 像素计数 ═══
     auto onThresholdChanged = [this]() {
+        // 同步共享默认值：方案类别页新建方案时取该值作为色差阈值缺省
+        aiColorDiffThresholdShared() = qBound(0, ui->m_colorDiffThresholdlineEdit->text().toInt(), 255);
         if (!m_currentImagePath.isEmpty()) {
             getFgRects();
             if (m_show_fg_pixel_count) computeFgPixelCounts();  // ⭐ 像素过滤开着也同步重算
@@ -619,6 +621,7 @@ AiModelSet::AiModelSet(QWidget *parent) :
     };
     connect(ui->m_areaThresholdlineEdit, &QLineEdit::textChanged, this, onThresholdChanged);
     connect(ui->m_colorDiffThresholdlineEdit, &QLineEdit::textChanged, this, onThresholdChanged);
+    aiColorDiffThresholdShared() = qBound(0, ui->m_colorDiffThresholdlineEdit->text().toInt(), 255);
 
     // ⭐ 板卡上点击阈值输入框弹纯数字面板（myInputPanel = 项目内专用数字面板）
     {
@@ -887,6 +890,7 @@ AiModelSet::AiModelSet(QWidget *parent) :
             if (m_pollFailCount >= 3) {
                 m_pollTimer->stop();
                 resetTrainingState();
+                setTrainLamp(2);   // 训练异常终止 → 红灯
                 showTip(tr("训练服务连接连续失败 3 次，已停止轮询"), true);
             }
             return;
@@ -894,6 +898,7 @@ AiModelSet::AiModelSet(QWidget *parent) :
         // 非轮询阶段（createDir/startTrain/arch 查询等），立即终止
         showTip(errMsg, true);
         resetTrainingState();
+        setTrainLamp(2);   // 训练流程异常终止 → 红灯
         LOG_DEBUG_STM("[训练流程] networkError 兜底：m_trainingBusy 已重置");
     });
 
@@ -903,6 +908,7 @@ AiModelSet::AiModelSet(QWidget *parent) :
         if (!response.isSuccess()) {
             showTip(tr("训练启动失败：%1（错误码：%2）").arg(response.message).arg(response.code), true);
             resetTrainingState();
+            setTrainLamp(2);   // 训练启动失败 → 红灯
             return;
         }
         showTip(tr("训练任务已提交，开始查询进度..."));
@@ -1076,6 +1082,9 @@ AiModelSet::AiModelSet(QWidget *parent) :
             }
 
             // 2) 插入每个类别的参数
+            /* 同一模型重复训练/重试下载时先清掉旧类别行，避免 (modelId, clsId) 重复 */
+            SQLiteMgr::Instance().DelModelClsParam(downLoadModelName);
+
             QVector<ModelClsParam> clsParams;
             for (int ci = 0; ci < m_classNames.size(); ++ci) {
                 ModelClsParam cp;
@@ -1320,6 +1329,7 @@ void AiModelSet::onSftpRemoteListCompleted(const QStringList& remoteFiles)
     showTip(tr("%1上传验证失败（远程%2 < 本地%3），重试 3 次仍不通过，终止训练")
                 .arg(phaseName).arg(remoteCount).arg(localCount), true);
     resetTrainingState();
+    setTrainLamp(2);   // 上传校验失败导致训练终止 → 红灯
 }
 
 // 心跳灯：0=未训练(熄灭) 1=训练中(绿闪) 2=异常(红闪)
@@ -1433,10 +1443,14 @@ void AiModelSet::onQueryTrainResult(const TrainQueryResponse& response)
     if (!response.isSuccess()) {
         m_pollTimer->stop();   // 服务端已返回错误，立即停止轮询
         resetTrainingState();
+        setTrainLamp(2);       // 训练服务报错 → 红灯
         showTip(tr("训练服务错误：%1（错误码：%2）").arg(response.message).arg(response.code), true);
         return;
     }
     m_pollFailCount = 0;
+
+    // 正常轮询成功：训练中的心跳灯保持绿色（清除瞬时网络波动留下的红灯）
+    if (m_trainingBusy) setTrainLamp(1);
 
     // 排队 / 训练中 / 完成 三种状态
     QString stateText;
@@ -1683,8 +1697,8 @@ void AiModelSet::showTip(const QString &msg, bool red) {
     // ⭐ 显式清除/设置颜色，避免上一条红色残留
     ui->tipLabel->setStyleSheet(red ? "color: #FF6B6B;" : "color: #FFFFFF;");
     ui->tipLabel->setText(msg);
-    // 仅训练进行中才用红灯提示异常；开始训练按钮可点击（空闲）时不显示心跳灯
-    if (red && m_trainingBusy) setTrainLamp(2);
+    // 心跳灯只跟随训练状态：训练中恒为绿色，只有真正的训练异常才置红（见各失败分支），
+    // 普通提示（请先选择类别、标注过小、轮询瞬时波动等）不再改变灯色
 }
 
 void AiModelSet::onOneKeyAnnoBtnClicked()

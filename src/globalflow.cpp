@@ -13,6 +13,9 @@
 #include "sqlitemgr.h"
 #include "sortertypes.h"
 
+/* 自检阶段主动泵事件队列，保证启动页光环持续转动（定义见文件末尾 initAll 之前） */
+static void pumpBootUi();
+
 struct struCnfEngineer struCnfe, _t_struCnfe;
 struct struCnfGlobal struCnfg, _t_struCnfg;
 struct struCnfCamera   struCnfc, _t_struCnfc;
@@ -1339,7 +1342,7 @@ void GlobalFlow::resetAccurateTickParams()
 }
 
 /* 发送延迟时间 */
-int GlobalFlow::resetEjectTime()
+int GlobalFlow::resetEjectTime(QStringList* statusList, QStringList* failedIps)
 {
     int i, j, k;
     float nDelayTime[MAX_LEVEL][MAX_GROUP_TICK];
@@ -1442,7 +1445,7 @@ int GlobalFlow::resetEjectTime()
     }
 
     //ai时发送喷阀延迟参数
-    initEjectorDelayPara();
+    initEjectorDelayPara(statusList, failedIps);
 
     return nMinDelay * 100;
 }
@@ -3745,8 +3748,11 @@ QString GlobalFlow::getNameByModeRSC(int nMode)
 bool GlobalFlow::initSerial()
 {
     const bool ok1 = (MySerial.comOpen(1) == 1);
+    pumpBootUi();
     const bool ok2 = (MySerial.comOpen(2) == 1);
+    pumpBootUi();
     const bool ok3 = (MySerial.comOpen(3) == 1);
+    pumpBootUi();
 
     setCom1Baud();
     setCom2Baud();
@@ -4326,6 +4332,7 @@ void GlobalFlow::initMachineType()
     for (int i = 0; i < struCnfg.nInterfaceBoardTotal; i++)
     {
         MySerial.com1Write(CMD_INT_VALVE_COMBIN_TYPE, INT, i, 0, 0, 0, 0, 0, arg, 3);
+        pumpBootUi();
     }
 }
 
@@ -4814,6 +4821,16 @@ static QString paramsFileErrorText(int value)
     }
 }
 
+/* 开机自检期间主动泵一次事件队列：自检里的同步耗时步骤会阻塞 GUI 线程，
+   启动页光环由定时器驱动，只有事件循环在跑时才会推进 */
+static void pumpBootUi()
+{
+    if (QCoreApplication::instance() != 0)
+    {
+        QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+    }
+}
+
 /* 开机初始化 */
 void GlobalFlow::initAll()
 {
@@ -4839,8 +4856,10 @@ void GlobalFlow::initAll()
         && QFileInfo(CNF_CAMERA).size() <= 0;
 
     getEngineer();              // 获取全局工程参数文件
+    pumpBootUi();
 
     getGlobal();                // 获取全局需要保存的参数
+    pumpBootUi();
 
     setLang();                  // 设置语言（先于启动页文案，保证中英文生效）
 
@@ -4870,12 +4889,16 @@ void GlobalFlow::initAll()
     }
 
     getCamera();                // 获取相机参数
+    pumpBootUi();
 
     getProfile();               // 获取方案参数
+    pumpBootUi();
 
     getPrefixedName();  	    // 重新获取预制方案父节点和子节点名称
+    pumpBootUi();
 
     initGsh();                  // 初始化全局共享参数
+    pumpBootUi();
 
     //! 初始化过程中若发生保存失败，状态值会变化，二次确认
     const QString lateError = paramsFileErrorText(struCnfs.value);
@@ -4927,6 +4950,9 @@ void GlobalFlow::initAll()
 
         QStringList aiFailed = initUdpImagPara();
         aiFailed += initPixelImagPara();
+        // 开机补发AI喷阀参数（吹气时间/固定延迟/动态延迟）：
+        // 这三项只在保存/切换方案时下发，板卡掉电重启后会丢，这里按方案里的值重新下发一次
+        initEjectorDelayPara();
         // 下发变频器频率
         chgVFDFreq();
         aiFailed.removeDuplicates();
@@ -4999,6 +5025,7 @@ QStringList GlobalFlow::initUdpImagPara()
 
         LOG_INFO_STM("index:" << idx << " ip:" << ip.toStdString() << ",image height opr send command:" << request.toHex(' ').toUpper().toStdString() << ", response:"
             << response.toHex(' ').toUpper().toStdString() << ", code:" << (int)cmdworker::CommResponse(cmd_pkg).code_);
+        pumpBootUi();
     }
 
     return failedDevices;
@@ -5057,13 +5084,33 @@ QStringList GlobalFlow::initPixelImagPara()
 
             LOG_INFO_STM("set pixel index:" << j << " ip:" << ip.toStdString() << " code" << (int)cmdworker::CommResponse(cmd_pkg).code_ << ", request body:" << request.toHex(' ').toUpper().toStdString()
                 << ", response body:" << response.toHex(' ').toUpper().toStdString());
+            pumpBootUi();
         }
     }
 
     return failedDevices;
 }
 
-void GlobalFlow::initEjectorDelayPara()
+/* 喷阀延迟参数下发的 AI 板卡 IP 列表，顺序与 initEjectorDelayPara() 一致 */
+QStringList GlobalFlow::getAiEjectorDelayIps()
+{
+    QStringList ip_list;
+
+    for (int i = 0; i < struCnfg.nLevelTotal; i++)
+    {
+        for (int j = 0; j < struCnfg.struLevelInfo[i].nTickGroupTotal; j++)
+        {
+            for (int k = 0; k < struCnfg.struLevelInfo[i].struTickGroupInfo[j].nUnitCount; k++)
+            {
+                ip_list.append(ai_helper::GetAiIpByIndex(getTickGroupAddr(i, j, k)));
+            }
+        }
+    }
+
+    return ip_list;
+}
+
+void GlobalFlow::initEjectorDelayPara(QStringList* statusList, QStringList* failedIps)
 {
     if (!struCnfp.enableAi)
     {
@@ -5071,6 +5118,7 @@ void GlobalFlow::initEjectorDelayPara()
     }
 
     // 向AI板卡发送动态延迟，固定延迟等参数
+    int board_idx = 0;  //!< 与 getAiEjectorDelayIps() 的 IP 顺序一一对应
 
     // 遍历每一层
     for (int i = 0; i < struCnfg.nLevelTotal; i++)
@@ -5079,7 +5127,7 @@ void GlobalFlow::initEjectorDelayPara()
         for (int j = 0; j < struCnfg.struLevelInfo[i].nTickGroupTotal; j++)
         {
             // 遍历剔除组的每个相机
-            for (int k = 0; k < struCnfg.struLevelInfo[i].struTickGroupInfo[j].nUnitCount; k++)
+            for (int k = 0; k < struCnfg.struLevelInfo[i].struTickGroupInfo[j].nUnitCount; k++, board_idx++)
             {
                 JetsParam jet_param;
                 jet_param.jets_num_ = struCnfg.nEjectorsPerChute;
@@ -5101,6 +5149,14 @@ void GlobalFlow::initEjectorDelayPara()
                     response, AI_RESPONSE_TIMEOUT);
                 if (!ok)
                 {
+                    if ((statusList != 0) && (board_idx < statusList->size()))
+                    {
+                        (*statusList)[board_idx] = QString::fromUtf8("无响应(超时)");
+                    }
+                    if (failedIps != 0)
+                    {
+                        failedIps->append(ip);
+                    }
                     LOG_ERROR_STM("blow time  index:" << nUnitAddr << " ip:" << ip.toStdString() << " failed! request body:" << request.toHex(' ').toUpper().toStdString());
                     continue;
                 }
@@ -5109,13 +5165,34 @@ void GlobalFlow::initEjectorDelayPara()
                 ok = cmdworker::ParseCmdPkg(response, cmd_pkg);
                 if (!ok)
                 {
+                    if ((statusList != 0) && (board_idx < statusList->size()))
+                    {
+                        (*statusList)[board_idx] = QString::fromUtf8("响应解析异常");
+                    }
+                    if (failedIps != 0)
+                    {
+                        failedIps->append(ip);
+                    }
                     LOG_ERROR_STM("blow time index:" << nUnitAddr << " ip:" << ip.toStdString() << " parse failed! request body:" << request.toHex(' ').toUpper().toStdString()
                         << ", response body:" << response.toHex(' ').toUpper().toStdString());
                     continue;
                 }
 
+                int code = cmdworker::CommResponse(cmd_pkg).code_;
+                if ((statusList != 0) && (board_idx < statusList->size()))
+                {
+                    (*statusList)[board_idx] = (AI_RESPONSE_SUCCESS == code)
+                        ? QString()
+                        : QString::fromUtf8("返回码%1").arg(code);
+                }
+                if ((AI_RESPONSE_SUCCESS != code) && (failedIps != 0))
+                {
+                    failedIps->append(ip);
+                }
+
                 LOG_INFO_STM("blow time index::" << nUnitAddr << " ip:" << ip.toStdString() << " code:" << (int)cmdworker::CommResponse(cmd_pkg).code_ << ", request body:" << request.toHex(' ').toUpper().toStdString()
                     << ", response body:" << response.toHex(' ').toUpper().toStdString());
+                pumpBootUi();
             }
         }
     }
@@ -5458,9 +5535,10 @@ void GlobalFlow::startAiWorker(bool onOff)
 
 int  GlobalFlow::initAiCommunication(QStringList* failedDevices)
 {
-    if (!struCnfp.enableAi)
+    /* 方案启用 AI，或开机自检开启（check_ai）时都需要查询 AI 板版本，二者满足其一即可 */
+    if (!struCnfp.enableAi && !isAiCheckEnabled())
     {
-        LOG_INFO_STM("enable ai is false!");
+        LOG_INFO_STM("enable ai is false and check_ai disabled, skip ai version query!");
         return 0;
     }
 

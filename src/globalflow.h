@@ -91,7 +91,8 @@ public:
 
     QStringList initUdpImagPara();                      //初始化udp img协议，返回下发失败的AI板号
     QStringList initPixelImagPara();                    //初始化udp pixel协议，返回下发失败的AI板号
-    void initEjectorDelayPara();                        //初始化udp ejector delay协议
+    void initEjectorDelayPara(QStringList* statusList = 0, QStringList* failedIps = 0);  //初始化udp ejector delay协议（可回传逐块同步结果）
+    QStringList getAiEjectorDelayIps();                 //获取喷阀延迟参数下发的AI板卡IP列表（按下发顺序）
     void initEjectorModePara();                         //初始化udp ejector mode协议
 
     void onCleanDustCmd(quint8 cmd);                //清灰命令
@@ -251,7 +252,7 @@ public:
     void getArithDelayEdge();
     int  resetArithEdgeCut();
     void resetAccurateTickParams();                     // 精准剔除模式使能发送及参数发送
-    int  resetEjectTime();                              // 重置喷阀时间
+    int  resetEjectTime(QStringList* statusList = 0, QStringList* failedIps = 0);  // 重置喷阀时间（可回传AI板卡逐块同步结果）
     int  getTickGroupAddr(int nLevelId, int nGroupId, int nUnitIndex);   // 获取剔除组发送模块地址
     int  getTickGroupId(int nUnit);
 

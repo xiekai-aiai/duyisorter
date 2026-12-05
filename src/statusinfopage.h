@@ -132,6 +132,7 @@ public slots:
     void updateVersionResultSlt();      // 更新版本
     void onLeftBtnClickedSlt();         // 响应左边按钮
     void onCancelBtnClickedSlt();       // 返回主界面
+    void onResetBtnClickedSlt();        // 网口复位（串口1 下发 0x0112）
     void onListWidgetRowChangedSlt(int nIndex); // 响应列表行变化
     void onStatusTabChanged(int index);         // 响应系统状态页面的tab切换
     void onCameraHRefChangedSlt(int num);       // 响应参考相机设置
@@ -265,6 +266,7 @@ private:
     QPushButton* m_aiNextBtn = NULL;
     QLabel* m_aiChHead[6] = { NULL };
     QVector<AiStatusInfo> m_aiStatusVec;
+    bool m_aiQuerying = false;      // AI 状态查询进行中：防止 1s 定时器重入、请求叠加
     void refreshAiStatusLabels();
 
     // pageAlarm
@@ -371,6 +373,7 @@ private:
     // common controls
     QPushButton* leftBtn;
     QPushButton* cancelBtn;
+    QPushButton* resetBtn;      // 网口复位
 
     /* 系统帮助页面 */
     QWidget* pageHowTo;

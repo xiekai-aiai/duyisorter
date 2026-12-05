@@ -21,9 +21,7 @@ class QSlider;
 class QHBoxLayout;
 class QGridLayout;
 class QShowEvent;
-class QHideEvent;
 class QEvent;
-class QTimer;
 
 /*!
  * \brief 供料速度仪表盘：刻度环 + 270°进度弧 + 圆心面板
@@ -75,7 +73,6 @@ private slots:
 
 protected:
     void showEvent(QShowEvent* event);
-    void hideEvent(QHideEvent* event);
     bool eventFilter(QObject* watched, QEvent* event);
 
 private:
@@ -115,7 +112,6 @@ private:
     void refreshRules();
     void refreshFeed();
     void applyFeedValue(int nValue);
-    void updateDeviceStatus();          //! 刷新仪表盘下方的设备状态监测项
 
     void selectTab(int index);
     void applyRuleValue(int row, int value);        //! 按滑条值写入参数并下发
@@ -163,8 +159,6 @@ private:
 
     FeedSpeedKnob* m_knob;
     QLabel* m_feedValLab;
-    QLabel* m_statVal[8];               //! 设备状态监测值
-    QTimer* m_statusTimer;              //! 状态刷新定时器（页面可见时运行）
 };
 
 #endif // CUSTOMERMODEPAGE_H

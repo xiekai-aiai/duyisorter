@@ -12,7 +12,8 @@
 
 /*!
  * \brief 开始工作后的顶部实时状态显示
- * 只覆盖“开始工作”按钮左侧区域，直接显示状态图标、状态文字和绿色跑马灯；
+ * 只覆盖“开始工作”按钮左侧区域，直接显示状态图标、状态文字，
+ * 文字右侧（紧邻“开始工作”按钮）是一颗呼吸灯：正常绿色、异常红色；
  * “开始工作”按钮与右侧时钟继续复用主界面的真实控件，位置保持不变
  *
  * 注意：这里不再启动任何线程轮询 AI 板卡状态。
@@ -42,22 +43,21 @@ private slots:
 private:
     QPixmap loadAsset(const QString& dir, const QString& name) const;
     void drawStatus(QPainter& painter) const;
-    void drawSegments(QPainter& painter) const;
+    void drawBreathLamp(QPainter& painter, int center_x, int center_y) const;
 
 private:
     bool m_running;             // 是否处于运行态
     int m_fade;                 // 入场/退场透明度 0~255
     int m_fade_target;          // 目标透明度
-    int m_phase;                // 分段条流光相位
+    int m_phase;                // 呼吸灯相位
     QString m_alarm_text;       // 异常描述，空表示正常
 
-    QTimer m_anim_timer;        // 流光/淡入淡出动画
+    QTimer m_anim_timer;        // 呼吸灯/淡入淡出动画
     QWidget* m_work_button;     // 主界面“开始工作”按钮，用于确定状态区右边界
 
     QPixmap m_state_normal;     // stateNormal.png    正常状态图标
+    QPixmap m_state_normal_white;   // stateNormal.png 的白色版本（正常态图标/文字统一白色）
     QPixmap m_state_alarm;      // stateAlarm.png     异常状态图标
-    QPixmap m_seg_on;           // segOn.png          跑马灯亮段
-    QPixmap m_seg_off;          // segOff.png         跑马灯暗段
     QPixmap m_topbar_bg;        // topbarBg.png       顶栏底色
 };
 

@@ -20,7 +20,7 @@ class MyGlobalString;
 
 /* x86_64 调试：用编译器自带的 __x86_64__（不依赖 Qt 头文件已定义）；aarch64 板卡用 /opt/app */
 #if defined(__x86_64__)
-#define APP_PATH "/mnt/hgfs/duyisorter_xinxin3568/build-DuySorter-x86_64_Qt5_Ubuntu_Qt5_15_2-Debug/app"
+#define APP_PATH "/mnt/hgfs/duyisorter_xinxin3568/debug/app"
 #else
 #define APP_PATH "/opt/app"
 #endif
@@ -875,8 +875,20 @@ typedef struct stru_ai_cls_para
 typedef struct stru_ai
 {
     char modelId[MAX_NAME];                               // AI模型ID
+    quint8 color_diff_threshold_;                         // 色差阈值(0~255)
     stu_ai_cls_para struAiClsPara[MODEL_MAX_CLS_NUM];     // AI模型类别参数
 } stu_ai;
+
+/**
+ * \brief AI 色差阈值共享默认值
+ * 训练页（aimodelset）修改色差阈值后同步到这里，方案类别页只取它作为缺省值，
+ * 实际值仍各自保存在方案的 stru_ai.color_diff_threshold_ 中
+ */
+inline int& aiColorDiffThresholdShared()
+{
+    static int value = 30;
+    return value;
+}
 
 
 /* **********************************************************************************

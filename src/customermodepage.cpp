@@ -17,10 +17,7 @@
 #include <QEvent>
 #include <QPainter>
 #include <QShowEvent>
-#include <QHideEvent>
 #include <QSignalBlocker>
-#include <QStorageInfo>
-#include <QDir>
 #include <QtMath>
 #include <algorithm>
 #include "common/myinputpanel.h"
@@ -158,14 +155,6 @@ static QString cmText(int lang, const char* zh, const char* en)
 {
     return ((lang == LANG_CHS) || (lang == LANG_CHT)) ? QString::fromUtf8(zh)
                                                       : QString::fromUtf8(en);
-}
-
-/*! 是否插入了U盘（系统盘为 eMMC，U盘枚举为 sd*） */
-static bool cmUsbInserted()
-{
-    QDir sysBlock("/sys/block");
-    return !sysBlock.entryList(QStringList() << "sd*",
-                               QDir::Dirs | QDir::NoDotAndDotDot).isEmpty();
 }
 
 /*!
@@ -376,19 +365,9 @@ CustomerModePage::CustomerModePage(QWidget* parent) :
     m_clsPage(0),
     m_clsCount(0),
     m_knob(NULL),
-    m_feedValLab(NULL),
-    m_statusTimer(NULL)
+    m_feedValLab(NULL)
 {
-    for (int i = 0; i < 8; i++) {
-        m_statVal[i] = NULL;
-    }
-
     createPage();
-
-    /* 设备状态监测：页面可见时每秒刷新 */
-    m_statusTimer = new QTimer(this);
-    m_statusTimer->setInterval(1000);
-    connect(m_statusTimer, &QTimer::timeout, this, &CustomerModePage::updateDeviceStatus);
 
     refreshPage();
 }
@@ -402,7 +381,7 @@ void CustomerModePage::createPage()
                   "stop:0 rgba(10,32,48,255),stop:1 rgba(4,12,20,255));}");
 
     QVBoxLayout* rootLay = new QVBoxLayout(this);
-    rootLay->setContentsMargins(8, 6, 8, 6);
+    rootLay->setContentsMargins(8, 6, 8, 14);
     rootLay->setSpacing(8);
 
     /* ---------- 页签 ---------- */
@@ -584,7 +563,7 @@ void CustomerModePage::createPage()
 
     QWidget* clsWrap = new QWidget(clsCard);
     QGridLayout* clsGrid = new QGridLayout(clsWrap);
-    clsGrid->setContentsMargins(14, 8, 14, 10);
+    clsGrid->setContentsMargins(14, 8, 14, 8);
     clsGrid->setHorizontalSpacing(12);
     clsGrid->setVerticalSpacing(8);
 
@@ -592,7 +571,7 @@ void CustomerModePage::createPage()
         QFrame* box = new QFrame(clsWrap);
         box->setObjectName("ruleBox");
         box->setStyleSheet(ruleBoxStyle());
-        box->setFixedHeight(56);
+        box->setFixedHeight(52);
 
         QHBoxLayout* lay = new QHBoxLayout(box);
         lay->setContentsMargins(10, 4, 10, 4);
@@ -731,66 +710,7 @@ void CustomerModePage::createPage()
     feedLay->addLayout(feedCtlLay);
 
     rightLay->addWidget(feedCard, 0);
-
-    /* 下：设备状态监测卡片（独立背景板） */
-    QFrame* statCard = new QFrame(rightCol);
-    statCard->setObjectName("card");
-    statCard->setStyleSheet(cardStyle());
-    statCard->setFixedWidth(252);
-
-    QVBoxLayout* statLay = new QVBoxLayout(statCard);
-    statLay->setContentsMargins(10, 6, 10, 6);
-    statLay->setSpacing(0);
-
-    /* ---------- 设备状态监测 ---------- */
-    QGridLayout* statGrid = new QGridLayout;
-    statGrid->setContentsMargins(0, 0, 0, 0);
-    statGrid->setHorizontalSpacing(6);
-    statGrid->setVerticalSpacing(4);
-
-    const QString statKeys[8] = {
-        cmText(struCnfg.nLang, "气压状态", "AIR"),
-        cmText(struCnfg.nLang, "供料状态", "FEED"),
-        cmText(struCnfg.nLang, "喷阀状态", "VALVE"),
-        cmText(struCnfg.nLang, "皮带1状态", "BELT1"),
-        cmText(struCnfg.nLang, "温度监控", "TEMP"),
-        cmText(struCnfg.nLang, "通信报警", "COMM"),
-        cmText(struCnfg.nLang, "U盘", "USB"),
-        cmText(struCnfg.nLang, "硬盘", "DISK")
-    };
-
-    for (int i = 0; i < 8; i++) {
-        QFrame* box = new QFrame(statCard);
-        box->setMinimumHeight(34);
-        box->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
-        box->setStyleSheet("QFrame{background:rgba(12,34,50,140);"
-                           "border:1px solid rgba(79,209,232,42);border-radius:6px;}");
-
-        QVBoxLayout* boxLay = new QVBoxLayout(box);
-        boxLay->setContentsMargins(7, 2, 7, 2);
-        boxLay->setSpacing(1);
-
-        QLabel* keyLab = new QLabel(statKeys[i], box);
-        QFont keyFont = keyLab->font();
-        keyFont.setPixelSize(10);
-        keyLab->setFont(keyFont);
-        keyLab->setStyleSheet("color:#7FA6B8;background:transparent;");
-
-        QLabel* valLab = new QLabel("--", box);
-        QFont valFont = valLab->font();
-        valFont.setPixelSize(14);
-        valFont.setBold(true);
-        valLab->setFont(valFont);
-        valLab->setStyleSheet("color:#5F8EA3;background:transparent;");
-
-        boxLay->addWidget(keyLab);
-        boxLay->addWidget(valLab);
-
-        m_statVal[i] = valLab;
-        statGrid->addWidget(box, i / 2, i % 2);
-    }
-    statLay->addLayout(statGrid);
-    rightLay->addWidget(statCard, 1);
+    rightLay->addStretch(1);
 
     mainLay->addWidget(rightCol);
 
@@ -820,18 +740,6 @@ void CustomerModePage::showEvent(QShowEvent* event)
 {
     QWidget::showEvent(event);
     refreshPage();
-    updateDeviceStatus();
-    if (m_statusTimer != NULL) {
-        m_statusTimer->start();
-    }
-}
-
-void CustomerModePage::hideEvent(QHideEvent* event)
-{
-    QWidget::hideEvent(event);
-    if (m_statusTimer != NULL) {
-        m_statusTimer->stop();
-    }
 }
 
 /*!
@@ -1704,77 +1612,4 @@ void CustomerModePage::onSchemeChangedSlt(int index)
     m_curTab = 0;
     /* 下拉项在自身信号回调中重建不安全，延后一拍刷新 */
     QTimer::singleShot(0, this, SLOT(refreshPage()));
-}
-
-/*!
- * \brief 刷新仪表盘下方的设备状态监测项
- */
-void CustomerModePage::updateDeviceStatus()
-{
-    if (m_statVal[0] == NULL) return;
-
-    const QString okColor = "color:#5FE3C0;background:transparent;";
-    const QString badColor = "color:#FF6B6B;background:transparent;";
-    const QString warnColor = "color:#FFB86B;background:transparent;";
-    const QString offColor = "color:#5F8EA3;background:transparent;";
-
-    /* 气压 */
-    if ((struGsh.bAlarmPressure & 0x02) != 0) {
-        m_statVal[0]->setText(QString("● %1").arg(myLan.abnormal));
-        m_statVal[0]->setStyleSheet(badColor);
-    } else if ((struGsh.bAlarmPressure & 0x01) != 0) {
-        m_statVal[0]->setText(QString("● %1").arg(myLan.pressure_not_enough));
-        m_statVal[0]->setStyleSheet(badColor);
-    } else {
-        m_statVal[0]->setText(QString("● %1").arg(myLan.normal));
-        m_statVal[0]->setStyleSheet(okColor);
-    }
-
-    /* 供料 */
-    m_statVal[1]->setText(QString("● %1")
-        .arg(struGsh.bStatFeed == MODE_OPEN ? myLan.on : myLan.off));
-    m_statVal[1]->setStyleSheet(struGsh.bStatFeed == MODE_OPEN ? warnColor : offColor);
-
-    /* 喷阀 */
-    m_statVal[2]->setText(QString("● %1")
-        .arg(struGsh.bStatEjectFpga ? myLan.on : myLan.off));
-    m_statVal[2]->setStyleSheet(struGsh.bStatEjectFpga ? warnColor : offColor);
-
-    /* 皮带1 */
-    m_statVal[3]->setText(QString("● %1")
-        .arg(struGsh.bStatBelt[0] ? myLan.on : myLan.off));
-    m_statVal[3]->setStyleSheet(struGsh.bStatBelt[0] ? warnColor : offColor);
-
-    /* 温度 */
-    if ((struCnfg.nAlarmEnable[ALARM_ID_TEMPERATURE] == 1) && (struGsh.nTemperatureMax > 0)) {
-        m_statVal[4]->setText(QString("%1 °C").arg(struGsh.nTemperatureMax, 0, 'f', 1));
-        m_statVal[4]->setStyleSheet(
-            struGsh.nTemperatureMax >= struCnfg.nTemperatureThreshold ? badColor : okColor);
-    } else {
-        m_statVal[4]->setText("--");
-        m_statVal[4]->setStyleSheet(offColor);
-    }
-
-    /* 通信报警 */
-    m_statVal[5]->setText(QString("● %1")
-        .arg(struGsh.nCommStat == 1 ? myLan.abnormal : myLan.normal));
-    m_statVal[5]->setStyleSheet(struGsh.nCommStat == 1 ? badColor : okColor);
-
-    /* U盘 */
-    const bool bUsb = cmUsbInserted();
-    m_statVal[6]->setText(QString("● %1")
-        .arg(bUsb ? cmText(struCnfg.nLang, "已插入", "Inserted")
-                  : cmText(struCnfg.nLang, "未插入", "Not Inserted")));
-    m_statVal[6]->setStyleSheet(bUsb ? okColor : offColor);
-
-    /* 硬盘剩余空间 */
-    QStorageInfo storage("/");
-    if (storage.isValid()) {
-        const double freeGb = storage.bytesAvailable() / 1024.0 / 1024.0 / 1024.0;
-        m_statVal[7]->setText(QString("%1 G").arg(freeGb, 0, 'f', 1));
-        m_statVal[7]->setStyleSheet(freeGb < 1.0 ? badColor : okColor);
-    } else {
-        m_statVal[7]->setText("--");
-        m_statVal[7]->setStyleSheet(offColor);
-    }
 }

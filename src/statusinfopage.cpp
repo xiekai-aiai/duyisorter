@@ -25,6 +25,7 @@
 #include "cmdworker.h"
 #include "cmdudpmanager.h"
 #include "aihelper.h"
+#include "common/mymessagebox.h"
 
 /*!
  * \brief 中英文界面文案：简体/繁体中文用中文，其他语言用英文
@@ -120,6 +121,8 @@ StatusInfoPage::StatusInfoPage(QWidget* parent) :
     leftBtn->setIconSize(QSize(24, 24));
     leftBtn->hide();
     cancelBtn = new myPushButton(myLan.back, myIcon.Action_Back);
+    /* 网口复位：串口1 逐个相机板下发 0x0112，放在返回按钮左侧 */
+    resetBtn = new myPushButton(uiText(struCnfg.nLang, "复位", "RESET"), QIcon());
 
     /* 尺寸限制 */
     listWidget->setMaximumWidth(LCD_WIDTH / 5);
@@ -133,12 +136,14 @@ StatusInfoPage::StatusInfoPage(QWidget* parent) :
 
     leftBtn->setFixedSize(QSize(BTN_WIDTH, BTN_HEIGHT));
     cancelBtn->setFixedSize(QSize(BTN_WIDTH, BTN_HEIGHT));
+    resetBtn->setFixedSize(QSize(BTN_WIDTH, BTN_HEIGHT));
 
     /* 整体页面布局 */
     QHBoxLayout* backHBLayout = new QHBoxLayout();
     backHBLayout->addWidget(leftBtn);
     horizontalSpacer = new QSpacerItem(10, BTN_HEIGHT, QSizePolicy::Expanding, QSizePolicy::Fixed);
     backHBLayout->addItem(horizontalSpacer);
+    backHBLayout->addWidget(resetBtn);
     backHBLayout->addWidget(cancelBtn);
     backHBLayout->setContentsMargins(0, 0, 0, 0);
 
@@ -155,6 +160,7 @@ StatusInfoPage::StatusInfoPage(QWidget* parent) :
     // 槽函数
     connect(leftBtn, SIGNAL(pressed()), this, SLOT(onLeftBtnClickedSlt()));
     connect(cancelBtn, SIGNAL(pressed()), this, SLOT(onCancelBtnClickedSlt()));
+    connect(resetBtn, SIGNAL(pressed()), this, SLOT(onResetBtnClickedSlt()));
     connect(listWidget, SIGNAL(currentRowChanged(int)), this, SLOT(onListWidgetRowChangedSlt(int)));
 
     timer = new QTimer(this);
@@ -189,9 +195,30 @@ void StatusInfoPage::updateAiRunStatus()
         return;
     }
 
+    /* 上一次查询还没结束（等待应答期间事件循环仍在跑，定时器会再次进来）：
+       直接返回，避免多轮请求叠加把板卡压到超时 */
+    if (m_aiQuerying)
+    {
+        return;
+    }
+    m_aiQuerying = true;
+
     QVector<AiStatusInfo> status_vec = GetAiStatus();
+
+    /* 请求超时/解析失败的板卡不更新显示：沿用上一次的有效数值，避免误显示为 0 */
+    for (int i = 0; i < status_vec.size(); i++)
+    {
+        if (status_vec.at(i).valid_ || (i >= m_aiStatusVec.size()))
+        {
+            continue;
+        }
+        status_vec[i] = m_aiStatusVec.at(i);
+    }
+
     m_aiStatusVec = status_vec;
     refreshAiStatusLabels();
+
+    m_aiQuerying = false;
 }
 
 /*!
@@ -312,18 +339,32 @@ void StatusInfoPage::updateListWidget()
         }
     }
 
+    /* 系统信息页左侧导航图标：同一套矢量图导出的两态 PNG
+       常态灰蓝(#9FC4D2)、选中/悬停青色(#45D2E4)，透明背景 */
+    struct SystemIconMaker
+    {
+        static QIcon make(const QString& name)
+        {
+            QIcon icon;
+            icon.addFile(QString(":/res/png/system_info/%1_normal.png").arg(name), QSize(), QIcon::Normal);
+            icon.addFile(QString(":/res/png/system_info/%1_active.png").arg(name), QSize(), QIcon::Active);
+            icon.addFile(QString(":/res/png/system_info/%1_active.png").arg(name), QSize(), QIcon::Selected);
+            return icon;
+        }
+    };
+
     statusListItem[STATUS_INDEX_INFO]->setText(myLan.system_stat);
-    statusListItem[STATUS_INDEX_INFO]->setIcon(QIcon(":/res/png/System_Status.png"));
+    statusListItem[STATUS_INDEX_INFO]->setIcon(SystemIconMaker::make("status"));
     statusListItem[STATUS_INDEX_STATISTIC]->setText(myLan.big_data);
     statusListItem[STATUS_INDEX_STATISTIC]->setIcon(myIcon.Message_Info);
     statusListItem[STATUS_INDEX_ALARM]->setText(myLan.alarm_set);;
-    statusListItem[STATUS_INDEX_ALARM]->setIcon(QIcon(":/res/png/System_Alerm.png"));
+    statusListItem[STATUS_INDEX_ALARM]->setIcon(SystemIconMaker::make("monitor"));
     statusListItem[STATUS_INDEX_TIME]->setText(myLan.system_time);
-    statusListItem[STATUS_INDEX_TIME]->setIcon(QIcon(":/res/png/System_Time.png"));
+    statusListItem[STATUS_INDEX_TIME]->setIcon(SystemIconMaker::make("time"));
     statusListItem[STATUS_INDEX_VERSION]->setText(myLan.software_version);
-    statusListItem[STATUS_INDEX_VERSION]->setIcon(QIcon(":/res/png/System_Version.png"));
+    statusListItem[STATUS_INDEX_VERSION]->setIcon(SystemIconMaker::make("version"));
     statusListItem[STATUS_INDEX_NETWORK]->setText(myLan.network_config);
-    statusListItem[STATUS_INDEX_NETWORK]->setIcon(QIcon(":/res/png/System_Network.png"));
+    statusListItem[STATUS_INDEX_NETWORK]->setIcon(SystemIconMaker::make("network"));
     statusListItem[STATUS_INDEX_HELP]->setText(myLan.howto);
     statusListItem[STATUS_INDEX_HELP]->setIcon(myIcon.Message_Help);
     statusListItem[STATUS_INDEX_COPYRIGHT]->setText(myLan.information);
@@ -331,7 +372,7 @@ void StatusInfoPage::updateListWidget()
     statusListItem[STATUS_INDEX_AUTO]->setText(myLan.auto_calibrate);
     statusListItem[STATUS_INDEX_AUTO]->setIcon(myIcon.Chart_Line);
     statusListItem[STATUS_INDEX_CONNECT]->setText(myLan.device_info);
-    statusListItem[STATUS_INDEX_CONNECT]->setIcon(QIcon(":/res/png/System_Device.png"));
+    statusListItem[STATUS_INDEX_CONNECT]->setIcon(SystemIconMaker::make("device"));
 
     {
         listWidget->addItem(statusListItem[STATUS_INDEX_INFO]);
@@ -438,6 +479,30 @@ void StatusInfoPage::onCancelBtnClickedSlt()
     timer->stop();
     close();
     emit goToHomePageSig();
+}
+
+/**
+ *  网口复位：串口1 逐个相机板下发 0x0112（参数 1=复位）
+ */
+void StatusInfoPage::onResetBtnClickedSlt()
+{
+    const int level = struGsh.nLevel;
+    const int unit_total = struCnfg.struLevelInfo[level].nUnitLevelTotal;
+
+    LOG_INFO_STM("send net reset cmd(0x" << QString::number(CMD_AI_NET_RESET, 16).toStdString()
+        << ") to every camera board via com1, level:" << level << ", unit total:" << unit_total);
+
+    /* 逐个相机板轮流下发：单元地址取 nUnitId[i]，arg5=1 表示执行复位 */
+    for (int i = 0; i < unit_total; i++)
+    {
+        const int unit_addr = struCnfg.struLevelInfo[level].nUnitId[i];
+        MySerial.com1Write(CMD_AI_NET_RESET, UNIT, level, unit_addr, 0, 0, 0, 0, 1, 1);
+        myFlow.msleep(20);      // 板间留间隔，避免串口连续帧拥塞
+    }
+
+    myMessageBox msgBox(MSG_INFO,
+        uiText(struCnfg.nLang, "网口复位指令已发送", "Net reset command sent"), this);
+    msgBox.exec();
 }
 
 /*!
@@ -974,9 +1039,17 @@ void StatusInfoPage::CreateGeneralPage()
         "QPushButton:pressed { background:rgba(79,209,232,60); color:#FFFFFF; }"
         "QPushButton:disabled { color:#3A5A6A; border-color:rgba(79,209,232,40); }");
 
+    /* 触摸屏 kiosk 下不设置 PointingHandCursor：
+       板卡光标主题缺该形状时，X11 会回退成默认的黑色 X 光标，
+       点按翻页按钮就会冒出一个黑 X，看起来像控件画错 */
     m_aiPrevBtn = new QPushButton("<", aiInfoGroup);
     m_aiPrevBtn->setFixedSize(40, 30);
+    m_aiPrevBtn->setFocusPolicy(Qt::NoFocus);
+#if defined(__aarch64__) || defined(__arm__)
+    m_aiPrevBtn->setCursor(Qt::BlankCursor);
+#else
     m_aiPrevBtn->setCursor(Qt::PointingHandCursor);
+#endif
     m_aiPrevBtn->setStyleSheet(aiPageBtnStyle);
 
     m_aiPageLab = new QLabel(QString("1 / 1"), aiInfoGroup);
@@ -986,7 +1059,12 @@ void StatusInfoPage::CreateGeneralPage()
 
     m_aiNextBtn = new QPushButton(">", aiInfoGroup);
     m_aiNextBtn->setFixedSize(40, 30);
+    m_aiNextBtn->setFocusPolicy(Qt::NoFocus);
+#if defined(__aarch64__) || defined(__arm__)
+    m_aiNextBtn->setCursor(Qt::BlankCursor);
+#else
     m_aiNextBtn->setCursor(Qt::PointingHandCursor);
+#endif
     m_aiNextBtn->setStyleSheet(aiPageBtnStyle);
 
     QHBoxLayout* aiPagerLayout = new QHBoxLayout;
@@ -3726,7 +3804,10 @@ void StatusInfoPage::versionUpdateCameraCF()
         str += myLan.rear_view.leftJustified(WIDTH_MAX_IDX, QChar(' '));
     }
 
-    if (struCnfp.enableAi)
+    /* AI 列是否显示：方案启用 AI，或开机自检开启（check_ai），二者满足其一即查询/显示 AI 版本 */
+    const bool showAiVer = struCnfp.enableAi || myFlow.isAiCheckEnabled();
+
+    if (showAiVer)
     {
         QString tmp1 = "AI" + myLan.front_view;
         str += tmp1.leftJustified(WIDTH_MAX_IDX, QChar(' '));
@@ -3824,7 +3905,7 @@ void StatusInfoPage::versionUpdateCameraCF()
             strChuteVerTmp[3] = QString("").leftJustified(WIDTH_MAX_IDX, QChar(' '));
         }
 
-        if (struCnfp.enableAi)
+        if (showAiVer)
         {
             int ai_idx = i * 2;
             LOG_INFO_STM("i:" << ai_idx << ", ai version:" << struGsh.aiResult[ai_idx].toStdString()
@@ -4845,10 +4926,10 @@ QStringList StatusInfoPage::GetAiStatusColInfo(const QVector<AiStatusInfo>& stat
     ret_list.append(QString::number(status_vec[col_no * 2].discard_num_));
     // 后视丢包数
     ret_list.append(QString::number(status_vec[col_no * 2 + 1].discard_num_));
-    // 前视推理耗时
-    ret_list.append(QString::number(status_vec[col_no * 2].ai_cost_ / 1000.0));
-    // 后视推理耗时
-    ret_list.append(QString::number(status_vec[col_no * 2 + 1].ai_cost_ / 1000.0));
+    // 前视推理耗时（固定两位小数）
+    ret_list.append(QString::number(status_vec[col_no * 2].ai_cost_ / 1000.0, 'f', 2));
+    // 后视推理耗时（固定两位小数）
+    ret_list.append(QString::number(status_vec[col_no * 2 + 1].ai_cost_ / 1000.0, 'f', 2));
     // 前视延迟超时数
     ret_list.append(QString::number(status_vec[col_no * 2].timeout_num_));
     // 后视延迟超时数
@@ -4867,10 +4948,11 @@ QVector<AiStatusInfo> StatusInfoPage::GetAiStatus()
         AiStatusInfo status_info;
         QString ip = ai_helper::GetAiIpByIndex(idx);
         bool ok = CmdUdpManager::instance().onSendCommand(QHostAddress(ip), AI_UPD_CMD_PORT, request,
-            response, AI_RESPONSE_TIMEOUT);
+            response, AI_STATUS_RESPONSE_TIMEOUT);
 
         if (!ok)
         {
+            status_info.valid_ = false;    // 本板本次无应答，展示时沿用上次数值
             status_vec.append(status_info);
             LOG_ERROR_STM("ai status opr index:" << idx << " ip:" << ip.toStdString() << " send command failed! requst body:" << request.toHex(' ').toUpper().toStdString());
             continue;
@@ -4880,6 +4962,7 @@ QVector<AiStatusInfo> StatusInfoPage::GetAiStatus()
         ok = cmdworker::ParseCmdPkg(response, cmd_pkg);
         if (!ok)
         {
+            status_info.valid_ = false;    // 应答解析失败，同样保留上次显示值
             status_vec.append(status_info);
             LOG_ERROR_STM("ai status opr index:" << idx << " ip:" << ip.toStdString() << " parse resonpse failed! request body:" << request.toHex(' ').toUpper().toStdString()
                 << ", response body:" << response.toHex(' ').toUpper().toStdString());

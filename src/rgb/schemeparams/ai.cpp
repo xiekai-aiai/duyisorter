@@ -958,8 +958,8 @@ void PageAi::createPage()
     tabBar->setStyleSheet(
         "QTabBar { background: transparent; }"
         "QTabBar::tab {"
-        "  min-width: 120px; min-height: 34px;"
-        "  padding: 0 20px; margin-right: 10px;"
+        "  min-width: 112px; min-height: 34px;"
+        "  padding: 0 14px; margin-right: 8px;"
         "  font-size: 18px; color: #B8D8E4;"
         "  border: 1px solid rgba(79,209,232,77); border-radius: 5px;"
         "  background: qlineargradient(x1:0,y1:0,x2:0,y2:1,"

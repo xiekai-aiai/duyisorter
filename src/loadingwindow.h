@@ -41,6 +41,7 @@ public slots:
 
 protected:
     void paintEvent(QPaintEvent *event) override;
+    void showEvent(QShowEvent *event) override;
 
 private slots:
     void onRingTick();
@@ -62,6 +63,7 @@ private:
     QVector<QPixmap> m_ringCache;   //! 光环帧缓存（按需解码，只解一次）
     int     m_ringIdx;              //! 当前帧序号
     QTimer *m_ringTimer;
+    QTimer *m_topTimer;             //! 置顶守护：无 WM 时定时 raise，防止桌面盖住启动画面
     QElapsedTimer m_ringClock;      //! 光环动画时钟：帧序按真实时间计算
     QElapsedTimer m_blinkClock;     //! 段条呼吸时钟：每次进入新阶段重置
     int     m_blinkPhase;           //! 检测段闪烁相位：0亮 1中间 2暗 3中间

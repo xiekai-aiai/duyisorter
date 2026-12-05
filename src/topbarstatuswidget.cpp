@@ -7,6 +7,7 @@
 #include <QFontMetrics>
 #include <QLinearGradient>
 #include <QString>
+#include <QtMath>
 
 #include "globalparams.h"
 #include "mylanguage.h"
@@ -20,12 +21,12 @@
 #define STATUS_LEFT        18       // 状态图标左边距
 #define STATUS_ICON_SIZE   26       // 状态图标尺寸
 #define STATUS_ICON_GAP    12       // 图标与文字间距
-#define STATUS_RIGHT_GAP   16       // 文字/跑马灯右边距
+#define STATUS_RIGHT_GAP   16       // 呼吸灯右边距
 #define STATUS_FALLBACK_W  600      // 未取到按钮位置时的兜底宽度
 #define WORK_RIGHT_GAP     12       // 状态区与“开始工作”按钮的间距
-#define SEGMENT_COUNT      30
-#define SEGMENT_WIDTH      14
-#define SEGMENT_LIT_LEN    8
+#define LAMP_RADIUS        5        // 呼吸灯灯芯半径
+#define LAMP_GLOW_RADIUS   10       // 呼吸灯光晕半径
+#define LAMP_TEXT_GAP      14       // 文字与呼吸灯间距
 
 //////////////////////////////// TopBarStatusWidget ////////////////////////////////
 
@@ -41,9 +42,19 @@ TopBarStatusWidget::TopBarStatusWidget(QWidget* parent)
 
     m_state_normal  = loadAsset(TOPBAR_ASSET_DIR2, "stateNormal.png");
     m_state_alarm   = loadAsset(TOPBAR_ASSET_DIR2, "stateAlarm.png");
-    m_seg_on        = loadAsset(TOPBAR_ASSET_DIR, "segOn.png");
-    m_seg_off       = loadAsset(TOPBAR_ASSET_DIR, "segOff.png");
     m_topbar_bg     = loadAsset(TOPBAR_ASSET_DIR, "topbarBg.png");
+
+    // 正常态图标素材是绿色的，这里按 alpha 重新着色成白色，与白色“正常运行”文字统一
+    if (!m_state_normal.isNull())
+    {
+        m_state_normal_white = QPixmap(m_state_normal.size());
+        m_state_normal_white.fill(Qt::transparent);
+        QPainter icon_painter(&m_state_normal_white);
+        icon_painter.drawPixmap(0, 0, m_state_normal);
+        icon_painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+        icon_painter.fillRect(m_state_normal_white.rect(), Qt::white);
+        icon_painter.end();
+    }
 
     m_anim_timer.setInterval(80);
     connect(&m_anim_timer, SIGNAL(timeout()), this, SLOT(onAnimTimeout()));
@@ -199,19 +210,20 @@ void TopBarStatusWidget::paintEvent(QPaintEvent*)
     }
 
     drawStatus(painter);
-    drawSegments(painter);
 }
 
 void TopBarStatusWidget::drawStatus(QPainter& painter) const
 {
     const bool alarm = !m_alarm_text.isEmpty();
-    const QColor accent = alarm ? QColor(255, 79, 94) : QColor(53, 224, 138);
+    // 正常态：图标与“正常运行”文字统一白色；异常态保持红色
+    const QColor accent = alarm ? QColor(255, 79, 94) : QColor(255, 255, 255);
 
     // 状态图标与文字整体在高度上居中，与“开始工作”按钮中心对齐
     const int center_y = height() / 2;
     const QRect icon_rect(STATUS_LEFT, center_y - STATUS_ICON_SIZE / 2,
                           STATUS_ICON_SIZE, STATUS_ICON_SIZE);
-    const QPixmap& icon = alarm ? m_state_alarm : m_state_normal;
+    const QPixmap& icon = alarm ? m_state_alarm
+                                : (m_state_normal_white.isNull() ? m_state_normal : m_state_normal_white);
     if (!icon.isNull())
     {
         painter.drawPixmap(icon_rect, icon);
@@ -245,7 +257,10 @@ void TopBarStatusWidget::drawStatus(QPainter& painter) const
                                : (chinese ? myLan.normal + QString::fromUtf8("运行") : myLan.normal);
 
     const int text_left = icon_rect.right() + 1 + STATUS_ICON_GAP;
-    const int text_width = qMax(0, width() - text_left - STATUS_RIGHT_GAP);
+
+    // 呼吸灯固定在状态区右端（紧邻“开始工作”按钮），文字宽度需要让出灯位
+    const int lamp_center_x = width() - STATUS_RIGHT_GAP - LAMP_GLOW_RADIUS;
+    const int text_width = qMax(0, lamp_center_x - LAMP_GLOW_RADIUS - LAMP_TEXT_GAP - text_left);
 
     // 异常描述可能较长，18px 放不下时自动降到 15px，仍放不下再省略
     int pixel_size = 18;
@@ -265,31 +280,30 @@ void TopBarStatusWidget::drawStatus(QPainter& painter) const
     painter.drawText(QRect(text_left, center_y - 15, text_width, 30),
                      Qt::AlignLeft | Qt::AlignVCenter,
                      text_metrics.elidedText(text, Qt::ElideRight, text_width));
+
+    drawBreathLamp(painter, lamp_center_x, center_y);
 }
 
-void TopBarStatusWidget::drawSegments(QPainter& painter) const
+/* 呼吸灯：正常绿色、异常红色，亮度按正弦缓慢起伏（不做跑马灯流动） */
+void TopBarStatusWidget::drawBreathLamp(QPainter& painter, int center_x, int center_y) const
 {
-    const int left = STATUS_LEFT;
-    const int right = width() - STATUS_RIGHT_GAP;
-    const int gap = qMax(2, (right - left - SEGMENT_COUNT * SEGMENT_WIDTH) / (SEGMENT_COUNT - 1));
-    const int y = height() - 13;
-    const int lit_start = m_phase % SEGMENT_COUNT;
+    const bool alarm = !m_alarm_text.isEmpty();
+    const QColor color = alarm ? QColor(255, 79, 94) : QColor(53, 224, 138);
 
-    for (int i = 0; i < SEGMENT_COUNT; ++i)
-    {
-        const QRect rect(left + i * (SEGMENT_WIDTH + gap), y, SEGMENT_WIDTH, 6);
-        const bool lit = ((i - lit_start + SEGMENT_COUNT) % SEGMENT_COUNT) < SEGMENT_LIT_LEN;
-        const QPixmap& pm = lit ? m_seg_on : m_seg_off;
+    const double phase = (m_phase % 24) * 2.0 * 3.14159265358979 / 24.0;   // 80ms * 24 ≈ 1.9s 一个呼吸周期
+    const double breath = 0.25 + 0.75 * (0.5 + 0.5 * qSin(phase));
 
-        if (!pm.isNull())
-        {
-            painter.drawPixmap(rect, pm);
-        }
-        else
-        {
-            painter.setPen(Qt::NoPen);
-            painter.setBrush(lit ? QColor(53, 214, 160) : QColor(18, 48, 60));
-            painter.drawRoundedRect(rect, 2.5, 2.5);
-        }
-    }
+    painter.setPen(Qt::NoPen);
+
+    // 外圈光晕
+    QColor glow = color;
+    glow.setAlphaF(0.20 * breath);
+    painter.setBrush(glow);
+    painter.drawEllipse(QPointF(center_x, center_y), LAMP_GLOW_RADIUS, LAMP_GLOW_RADIUS);
+
+    // 灯芯
+    QColor core = color;
+    core.setAlphaF(breath);
+    painter.setBrush(core);
+    painter.drawEllipse(QPointF(center_x, center_y), LAMP_RADIUS, LAMP_RADIUS);
 }

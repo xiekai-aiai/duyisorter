@@ -12,7 +12,10 @@
 #include "cmdworker.h"
 #include "cmdudpmanager.h"
 #include "common/mymessagebox.h"
+#include "common/paramsyncdialog.h"
 #include <QStyle>
+#include <QApplication>
+#include <QPointer>
 
 setMaterialSens::setMaterialSens(QWidget* parent) :
     QWidget(parent)
@@ -20,6 +23,8 @@ setMaterialSens::setMaterialSens(QWidget* parent) :
     currentChan = 0;
     currentPage = 0;
     algorithmType = 0;
+    colorDiffLbl = 0;
+    colorDiffEdit = 0;
     setFixedSize(LCD_WIDTH - 20, LCD_HEIGHT - LCD_TITLE_HEIGHT - LCD_TITLE_HEIGHT - 20);
 
     /* 本页输入框统一深蓝线框风（lineedit 九宫格三态） */
@@ -391,8 +396,17 @@ void setMaterialSens::createAiPage()
         "  border-radius: 13px; padding: 0px 12px; font-size: 14px;"
         "}");
 
-    myLabel* subLbl = new myLabel(tr("精度 / 面积阈值 / 选大小"), headBar);
-    subLbl->setStyleSheet("QLabel { color: #8FB6C9; font-size: 14px; }");
+    /* 色差阈值：类别筛选之后，范围 0~255，调整后立即下发板卡并随方案 AI 参数保存 */
+    colorDiffLbl = new myLabel(tr("色差阈值"), headBar);
+    colorDiffLbl->setStyleSheet("QLabel { color: #8FB6C9; font-size: 14px; }");
+
+    colorDiffEdit = new myLineEdit(QString::number(
+        struCnfp.struGroupIdentify[struGsh.nLevel][currentChan].struAi.color_diff_threshold_), headBar);
+    colorDiffEdit->setReadOnly(true);
+    colorDiffEdit->setFixedSize(64, 32);
+    colorDiffEdit->setAlignment(Qt::AlignCenter);
+    colorDiffEdit->setStyleSheet(numStyle);
+    connect(colorDiffEdit, SIGNAL(pressed()), this, SLOT(setColorDiffThresholdSlt()));
 
     modelPageCountLbl = new myLabel("共 0 类", headBar);
     modelPageCountLbl->setStyleSheet("QLabel { color: #7FB3C7; font-size: 14px; }");
@@ -410,7 +424,8 @@ void setMaterialSens::createAiPage()
     modelPageInfoLbl->setStyleSheet("QLabel { color: #9FD0E0; font-size: 14px; }");
 
     headLayout->addWidget(chipLbl);
-    headLayout->addWidget(subLbl);
+    headLayout->addWidget(colorDiffLbl);
+    headLayout->addWidget(colorDiffEdit);
     headLayout->addStretch(1);
     headLayout->addWidget(modelPageCountLbl);
     headLayout->addSpacing(8);
@@ -490,7 +505,9 @@ void setMaterialSens::createAiPage()
             }
 
             m_sigAreaModeMapper->setMapping(modeBtn, i * 10 + mode);
-            connect(modeBtn, SIGNAL(pressed()), m_sigAreaModeMapper, SLOT(map()));
+            /* 必须用 clicked：按钮是 checkable，若在 pressed 里 setChecked，
+               松开鼠标时 Qt 会把刚选中的按钮再切回未选中，表现为“点了选不中” */
+            connect(modeBtn, SIGNAL(clicked()), m_sigAreaModeMapper, SLOT(map()));
         }
 
         pageModelParaLayout->addWidget(paraModelRow[i]);
@@ -531,6 +548,13 @@ void setMaterialSens::updateModeParaInfo()
         return;
     }
 
+    /* 色差阈值随方案(层级/识别分组)刷新 */
+    if (colorDiffEdit != 0)
+    {
+        colorDiffEdit->setText(QString::number(
+            struCnfp.struGroupIdentify[struGsh.nLevel][currentChan].struAi.color_diff_threshold_));
+    }
+
     // 获取当前方案对应的模型ID
     QString modelId = QString::fromUtf8(struCnfp.struGroupIdentify[struGsh.nLevel][currentChan].struAi.modelId);
     LOG_INFO_STM("current level:" << struGsh.nLevel << ", current identify group:" << currentChan << ", modelId:" << modelId.toStdString());
@@ -551,26 +575,61 @@ void setMaterialSens::updateModeParaInfo()
         return;
     }
 
+    /* 数据库行序不可靠：先按 cls_id 从小到大排序，再按 cls_id 去重（同类别只保留首行） */
+    std::sort(cls_vec.begin(), cls_vec.end(),
+        [](const ModelClsParam& a, const ModelClsParam& b) {
+            return a.cls_id_ < b.cls_id_;  // 从小到大
+        });
+
+    QVector<ModelClsParam> uniq_vec;
+    for (int idx = 0; idx < cls_vec.size(); idx++)
+    {
+        if (!uniq_vec.isEmpty() && (uniq_vec.last().cls_id_ == cls_vec.at(idx).cls_id_))
+        {
+            LOG_WARN_STM("duplicate cls id:" << (int)cls_vec.at(idx).cls_id_
+                << ", model:" << modelId.toStdString() << ", skip");
+            continue;
+        }
+        uniq_vec.append(cls_vec.at(idx));
+    }
+    cls_vec = uniq_vec;
+
     if (cls_vec.size() > MODEL_MAX_CLS_NUM)
     {
         LOG_ERROR_STM("model id:" << modelId.toStdString() << " cls num:" << cls_vec.size() << " > " << MODEL_MAX_CLS_NUM);
         return;
     }
 
-    // 使用方案保存里的参数覆盖数据库里的参数
+    /* 方案参数按 cls_id 匹配，不再依赖数据库行序，避免阈值/面积错位到别的类别 */
+    const stu_ai& ai_param = struCnfp.struGroupIdentify[struGsh.nLevel][currentChan].struAi;
     for (int idx = 0; idx < cls_vec.size(); idx++)
     {
         ModelClsParam& item = cls_vec[idx];
-        item.is_apply_ = struCnfp.struGroupIdentify[struGsh.nLevel][currentChan].struAi.struAiClsPara[idx].is_apply_;
-        item.threshold_ = struCnfp.struGroupIdentify[struGsh.nLevel][currentChan].struAi.struAiClsPara[idx].threshold_;
-        item.area_model_ = struCnfp.struGroupIdentify[struGsh.nLevel][currentChan].struAi.struAiClsPara[idx].area_model_;
-        item.area_threshold_ = struCnfp.struGroupIdentify[struGsh.nLevel][currentChan].struAi.struAiClsPara[idx].area_threshold_;
-    }
 
-    std::sort(cls_vec.begin(), cls_vec.end(),
-        [](const ModelClsParam& a, const ModelClsParam& b) {
-            return a.cls_id_ < b.cls_id_;  // 从小到大
-        });
+        const stu_ai_cls_para* saved = 0;
+        for (int s = 0; s < MODEL_MAX_CLS_NUM; s++)
+        {
+            if (ai_param.struAiClsPara[s].cls_id_ == item.cls_id_)
+            {
+                saved = &ai_param.struAiClsPara[s];
+                break;
+            }
+        }
+
+        /* 兼容旧方案（方案里 cls_id 与数据库对不上）：退回按行序取 */
+        if ((saved == 0) && (idx < MODEL_MAX_CLS_NUM))
+        {
+            saved = &ai_param.struAiClsPara[idx];
+        }
+
+        if (saved != 0)
+        {
+            item.is_apply_ = saved->is_apply_;
+            item.threshold_ = saved->threshold_;
+            item.area_model_ = saved->area_model_;
+            item.area_threshold_ = saved->area_threshold_;
+        }
+    }
 
     modeParaCount = cls_vec.size();
     for (int i = 0; i < cls_vec.size(); i++)
@@ -628,6 +687,82 @@ void setMaterialSens::setAreaThresholdLineEdit(int index)
         areaThresholdLineEdit[index]->setText(QString("%1").arg(areaThreshold));
         modeParaArr[index].area_threshold_ = (quint16)areaThreshold;
         setModeParaInfo();
+    }
+}
+
+/*!
+ * \brief 设置色差阈值(0~255)：组 AreaParam 立即下发板卡，成功后随方案 AI 参数保存
+ */
+void setMaterialSens::setColorDiffThresholdSlt()
+{
+    if ((currentChan < 0) || (colorDiffEdit == 0))
+    {
+        return;
+    }
+
+    int value = struCnfp.struGroupIdentify[struGsh.nLevel][currentChan].struAi.color_diff_threshold_;
+    myInputPanel inputDlg(intType, 0, 255, value);
+    if (inputDlg.exec() != QDialog::Accepted)
+    {
+        return;
+    }
+
+    int threshold = qBound(0, (int)inputDlg.getValue(), 255);
+    colorDiffEdit->setText(QString::number(threshold));
+
+    /* 色差阈值下发：bg_distance_ 填色差阈值，min_area_ 暂未使用固定为 0 */
+    AreaParam areaParam;
+    areaParam.bg_distance_ = (quint16)threshold;
+    areaParam.min_area_ = 0;
+
+    QByteArray request = cmdworker::AreaParamReqeust(areaParam);
+    QSet<QString> ipSet = getAiIpSet(tabBar);
+    bool success = true;
+    for (const QString& ip : ipSet)
+    {
+        QByteArray response;
+        bool ok = CmdUdpManager::instance().onSendCommand(QHostAddress(ip), AI_UPD_CMD_PORT, request,
+            response, AI_RESPONSE_TIMEOUT);
+
+        if (!ok)
+        {
+            success = false;
+            LOG_ERROR_STM("color diff threshold opr ip:" << ip.toStdString() << " send command failed! requst body:" << request.toHex(' ').toUpper().toStdString());
+            break;
+        }
+
+        CmdPackage cmd_pkg;
+        ok = cmdworker::ParseCmdPkg(response, cmd_pkg);
+        if (!ok)
+        {
+            success = false;
+            LOG_ERROR_STM("color diff threshold opr ip:" << ip.toStdString() << " parse resonpse failed! request body:" << request.toHex(' ').toUpper().toStdString()
+                << ", response body:" << response.toHex(' ').toUpper().toStdString());
+            break;
+        }
+
+        int code = cmdworker::CommResponse(cmd_pkg).code_;
+        if (AI_RESPONSE_SUCCESS != code)
+        {
+            success = false;
+            LOG_ERROR_STM("color diff threshold opr ip:" << ip.toStdString() << ", request body:" << request.toHex(' ').toUpper().toStdString()
+                << ", response:" << response.toHex(' ').toUpper().toStdString() << ", code:" << code);
+            break;
+        }
+
+        LOG_INFO_STM("color diff threshold opr ip:" << ip.toStdString() << ", bg distance:" << threshold
+            << ", request body:" << request.toHex(' ').toUpper().toStdString() << ", code:" << code);
+    }
+
+    /* 下发失败也照样保存到方案 */
+    struCnfp.struGroupIdentify[struGsh.nLevel][currentChan].struAi.color_diff_threshold_ = (quint8)threshold;
+    LOG_INFO_STM("level:" << struGsh.nLevel << ", chan:" << currentChan << ", color diff threshold:" << threshold);
+
+    if (!success)
+    {
+        /* 统一系统提示样式（深色科技风），参数已保存，下次应用时重新下发 */
+        myMessageBox msgBox(MSG_WARN, myLan.mdl_prm_app_failed, this);
+        msgBox.exec();
     }
 }
 
@@ -737,71 +872,136 @@ void setMaterialSens::setModeParaInfo()
     LOG_INFO_STM("current level:" << struGsh.nLevel << ", current identify group:" << currentChan << ",modeId:"
         << modelId.toStdString() << ", modeParaCount:" << modeParaCount);
 
-    // 应用模型参数
+    // 应用模型参数（按 cls_id 去重，防御数据库里的历史重复行）
     QVector<ModelParam> param_vec;
+    QSet<int> sent_cls;
     for (int i = 0; i < modeParaCount; i++)
     {
-        if (modeParaArr[i].is_apply_)
+        if (!modeParaArr[i].is_apply_)
         {
-            ModelParam item;
-            item.cls_id_ = modeParaArr[i].cls_id_;
-            item.threshold_ = modeParaArr[i].threshold_;
-            /* 面积选择：不启用/选大/选小 + 面积阈值，需随参数一起下发板卡 */
-            item.area_model_ = modeParaArr[i].area_model_;
-            item.area_threshold_ = modeParaArr[i].area_threshold_;
-            param_vec.append(item);
+            continue;
         }
+
+        if (sent_cls.contains((int)modeParaArr[i].cls_id_))
+        {
+            LOG_WARN_STM("duplicate cls id in request:" << (int)modeParaArr[i].cls_id_ << ", skip");
+            continue;
+        }
+        sent_cls.insert((int)modeParaArr[i].cls_id_);
+
+        ModelParam item;
+        item.cls_id_ = modeParaArr[i].cls_id_;
+        item.threshold_ = modeParaArr[i].threshold_;
+        /* 面积选择：不启用/选大/选小 + 面积阈值，需随参数一起下发板卡 */
+        item.area_model_ = modeParaArr[i].area_model_;
+        item.area_threshold_ = modeParaArr[i].area_threshold_;
+        param_vec.append(item);
     }
 
+    /* 同步过程中会调用 processEvents 刷新对话框，这里加个重入保护，避免用户重复点"应用" */
+    static bool is_syncing = false;
+    if (is_syncing)
+    {
+        return;
+    }
+    is_syncing = true;
+
     QSet<QString> ipSet = getAiIpSet(tabBar);
-    bool success = true;
     /* 带面积字段的参数包（5 字节/类别：类别+阈值+面积阈值+面积模式） */
     QByteArray request = cmdworker::ModelParamRequestByArea(param_vec);
-    for (const QString& ip : ipSet)
+
+    /* 逐块下发前先按 IP 排序，保证列表与日志顺序稳定（QSet 本身无序） */
+    QStringList ipList = ipSet.values();
+    ipList.sort();
+    const int ipTotal = ipList.size();
+
+    /* 弹出与"模型上传"同风格的深色进度对话框，逐块刷新每块板卡的同步结果 */
+    QPointer<ParamSyncDialog> syncDlg;
+    if (ipTotal > 0)
     {
+        syncDlg = new ParamSyncDialog(this, tr("正在同步模型参数"), ipList);
+        syncDlg->setAttribute(Qt::WA_DeleteOnClose);
+        syncDlg->setSubText(tr("AI板卡逐个下发中，请勿断电或退出"));
+        syncDlg->show();
+        syncDlg->raise();
+        QApplication::processEvents();
+    }
+    const bool showSyncList = !syncDlg.isNull();
+
+    /* 单块失败只记录、不中断，保证一台异常不会拖累其余板卡 */
+    QStringList failedIps;
+    for (int ipIdx = 0; ipIdx < ipTotal; ipIdx++)
+    {
+        const QString& ip = ipList.at(ipIdx);
+
+        if (!syncDlg.isNull())
+        {
+            syncDlg->setRowState(ip, ParamSyncDialog::RowSyncing, tr("同步中…"), tr("下发中"));
+            QApplication::processEvents();
+        }
+
         QByteArray response;
         bool ok = CmdUdpManager::instance().onSendCommand(QHostAddress(ip), AI_UPD_CMD_PORT, request,
             response, AI_RESPONSE_TIMEOUT);
 
         if (!ok)
         {
-            success = false;
+            failedIps << ip;
+            if (!syncDlg.isNull())
+            {
+                syncDlg->setRowState(ip, ParamSyncDialog::RowFail, tr("同步失败"), tr("无响应(超时)"));
+            }
             LOG_ERROR_STM("model cls threshold opr  ip:" << ip.toStdString() << " send command failed! requst body:" << request.toHex(' ').toUpper().toStdString());
-            break;
+            continue;
         }
 
         CmdPackage cmd_pkg;
         ok = cmdworker::ParseCmdPkg(response, cmd_pkg);
         if (!ok)
         {
-            success = false;
+            failedIps << ip;
+            if (!syncDlg.isNull())
+            {
+                syncDlg->setRowState(ip, ParamSyncDialog::RowFail, tr("同步失败"), tr("响应解析异常"));
+            }
             LOG_ERROR_STM("model cls threshold opr ip:" << ip.toStdString() << " parse resonpse failed! request body:" << request.toHex(' ').toUpper().toStdString()
                 << ", response body:" << response.toHex(' ').toUpper().toStdString());
-            break;
+            continue;
         }
 
         int code = cmdworker::CommResponse(cmd_pkg).code_;
         if (AI_RESPONSE_SUCCESS != code)
         {
+            failedIps << ip;
+            if (!syncDlg.isNull())
+            {
+                syncDlg->setRowState(ip, ParamSyncDialog::RowFail, tr("同步失败"), tr("返回码%1").arg(code));
+            }
             LOG_ERROR_STM("model cls threshold opr ip:" << ip.toStdString() << ",model cls threshold send command:" << request.toHex(' ').toUpper().toStdString() << ", response:"
                 << response.toHex(' ').toUpper().toStdString() << ", code:" << code);
-            success = false;
-            break;
+            continue;
         }
 
+        if (!syncDlg.isNull())
+        {
+            syncDlg->setRowState(ip, ParamSyncDialog::RowOk, tr("同步成功"), tr("已下发"));
+        }
         LOG_INFO_STM("model cls threshold opr ip:" << ip.toStdString() << ",model cls threshold send command:" << request.toHex(' ').toUpper().toStdString() << ", response:"
             << response.toHex(' ').toUpper().toStdString() << ", code:" << code);
     }
 
-    if (!success)
+    if (!syncDlg.isNull())
     {
-        /* 统一系统提示样式（深色科技风），替换原生 QMessageBox */
-        myMessageBox msgBox(MSG_WARN, myLan.mdl_prm_app_failed, this);
-        msgBox.exec();
-        return;
+        /* 对话框保持显示，由用户点"关闭"收起 */
+        const int okCount = ipTotal - failedIps.size();
+        syncDlg->finishSync(failedIps.isEmpty()
+                ? tr("模型参数同步完成：%1块板卡全部成功").arg(ipTotal)
+                : tr("模型参数同步完成：成功%1块，失败%2块").arg(okCount).arg(failedIps.size()),
+            failedIps.isEmpty() ? tr("参数已保存到当前方案")
+                                : tr("参数已保存到当前方案，失败板卡可再次应用重试"));
     }
 
-    // 将当前设置的模型分类参数保存到方案中
+    // 将当前设置的模型分类参数保存到方案中（下发失败也照样保存）
     for (int i = 0; i < modeParaCount; ++i)
     {
         LOG_TRACE_STM("level:" << struGsh.nLevel << ", currentChan:" << currentChan << ",modelId:" << modelId.toStdString() << ", cls id:" << (int)modeParaArr[i].cls_id_ << ", threshold:" << (int)modeParaArr[i].threshold_
@@ -816,6 +1016,21 @@ void setMaterialSens::setModeParaInfo()
 
     myFlow.materialCopyAssemble(struGsh.nLevel, currentChan, 0, ARITH_PISTACHIO, 0);
     myFlow.materialResetGroupAssemble(struGsh.nLevel, currentChan, 0, ARITH_PISTACHIO, 0);
+
+    if (!showSyncList && !failedIps.isEmpty())
+    {
+        /* 列表对话框不可用时的兜底提示：参数已经保存进方案，下次应用时会重新下发 */
+        failedIps.removeDuplicates();
+        myMessageBox msgBox(MSG_WARN,
+            QString("%1\n%2\n%3")
+                .arg(myLan.mdl_prm_app_failed)
+                .arg(tr("参数已保存到方案，以下板卡未更新："))
+                .arg(failedIps.join("、")),
+            this);
+        msgBox.exec();
+    }
+
+    is_syncing = false;
 }
 
 /**

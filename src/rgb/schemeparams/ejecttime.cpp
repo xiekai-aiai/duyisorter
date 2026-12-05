@@ -1,6 +1,9 @@
 #include "ejecttime.h"
 #include "configmgr.h"
 #include "unilog.h"
+#include "common/paramsyncdialog.h"
+#include <QApplication>
+#include <QPointer>
 
 /* 构造喷阀时间设置页面 */
 PageEjectTime::PageEjectTime(QWidget* parent)
@@ -93,8 +96,61 @@ void PageEjectTime::setEjectTimeParams()
         }
     }
 
+    /* AI 喷阀参数逐块同步：弹出与"模型上传"同风格的深色进度对话框 */
+    QStringList ip_list;
+    QStringList status_list;
+    QPointer<ParamSyncDialog> sync_dlg;
+    if (struCnfp.enableAi)
+    {
+        ip_list = myFlow.getAiEjectorDelayIps();
+        for (int i = 0; i < ip_list.size(); i++)
+        {
+            status_list << ip_list.at(i);   /* 占位：resetEjectTime 按下标回填失败原因 */
+        }
+
+        if (!ip_list.isEmpty())
+        {
+            sync_dlg = new ParamSyncDialog(this, tr("正在同步喷阀参数"), ip_list);
+            sync_dlg->setAttribute(Qt::WA_DeleteOnClose);
+            sync_dlg->setSubText(tr("AI板卡逐个下发中，请勿断电或退出"));
+            sync_dlg->show();
+            sync_dlg->raise();
+            QApplication::processEvents();
+        }
+    }
+
     /* 重置延迟时间 */
-    int nDelay = myFlow.resetEjectTime();
+    QStringList failed_ips;
+    int nDelay = myFlow.resetEjectTime(&status_list, &failed_ips);
+
+    if (!sync_dlg.isNull())
+    {
+        for (int i = 0; i < ip_list.size(); i++)
+        {
+            const QString& ip = ip_list.at(i);
+            QString reason = status_list.value(i);
+
+            if (failed_ips.contains(ip))
+            {
+                if (reason.isEmpty())
+                {
+                    reason = tr("下发失败");
+                }
+                sync_dlg->setRowState(ip, ParamSyncDialog::RowFail, tr("同步失败"), reason);
+            }
+            else
+            {
+                sync_dlg->setRowState(ip, ParamSyncDialog::RowOk, tr("同步成功"), tr("已下发"));
+            }
+        }
+
+        const int ok_count = ip_list.size() - failed_ips.size();
+        sync_dlg->finishSync(failed_ips.isEmpty()
+                ? tr("喷阀参数同步完成：%1块板卡全部成功").arg(ip_list.size())
+                : tr("喷阀参数同步完成：成功%1块，失败%2块").arg(ok_count).arg(failed_ips.size()),
+            failed_ips.isEmpty() ? tr("参数已保存到当前方案")
+                                 : tr("参数已保存到当前方案，失败板卡可再次点击应用重试"));
+    }
 
     if (nDelay <= 0)
     {

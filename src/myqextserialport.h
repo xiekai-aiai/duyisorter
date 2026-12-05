@@ -54,6 +54,9 @@
 #define CMD_INT_MASTER_SLAVE_RELATION  0x3201           // 三次反选中主配辅配逻辑关系
 #define CMD_INT_TICK_MODE              0x3210           // 剔除模式下发
 
+/* AI 板卡扩展协议（经接口板串口1 转发） */
+#define CMD_AI_NET_RESET               0x0112           // 网口复位（1=复位，0=不复位）
+
 /* 彩色相机板参数协议 */
 #define CMD_UNIT_ONOFF                  0x01            // 运行开始/停止
 #define CMD_UNIT_UPDATE                 0x02            // 校正开始/停止

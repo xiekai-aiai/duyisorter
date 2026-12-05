@@ -14,6 +14,8 @@
 #include <QProgressBar>
 #include <QEventLoop>
 #include <QPointer>
+#include <QFile>
+#include <QDir>
 #include "unilog.h"
 #include "sqlitemgr.h"
 #include "configmgr.h"
@@ -196,6 +198,73 @@ int createCodeTable(){
     return result;
 }
 
+#if defined(__x86_64__) && !defined(__aarch64__) && !defined(__arm__)
+/*!
+ * \brief x86_64 调试专用：把 log.properties 里的 spdlog.name 改写到构建目录，
+ *        日志输出到 <exe目录>/userdata/log/sorter.log，不再写死 /opt/app。
+ *        ARM 构建不编译本函数，日志路径保持原样。
+ * \param src_path 原始 log.properties 路径（APP_PATH/log.properties）
+ * \return 生成的 x86 配置文件路径；源文件缺失或写入失败时回退原路径
+ */
+static QString prepareX86LogConfig(const QString& src_path)
+{
+    QString content;
+
+    QFile src(src_path);
+    if (src.open(QIODevice::ReadOnly))
+    {
+        content = QString::fromUtf8(src.readAll());
+        src.close();
+    }
+    else
+    {
+        /* 源配置不存在（构建目录与 APP_PATH 不一致时常见）：用默认配置兜底 */
+        content = QString(
+            "#level:[TRACE | DEBUG | INFO | WARN | ERROR]\n"
+            "spdlog.level=TRACE\n"
+            "#mode:[FILESIZE | DAYROLLING]\n"
+            "spdlog.mode=FILESIZE\n"
+            "spdlog.pattern=[%Y-%m-%d %H:%M:%S.%e] [thread %t %l] %v\n"
+            "spdlog.file_num=3\n"
+            "spdlog.file_size=209715200\n"
+            "spdlog.flush_on=ON\n");
+    }
+
+    /* 日志目录：<exe目录>/userdata/log，自动创建 */
+    const QString log_dir = QCoreApplication::applicationDirPath() + "/userdata/log";
+    QDir().mkpath(log_dir);
+    const QString log_file = log_dir + "/sorter.log";
+
+    QStringList lines = content.split('\n');
+    bool replaced = false;
+    for (int i = 0; i < lines.size(); i++)
+    {
+        if (lines.at(i).startsWith("spdlog.name="))
+        {
+            lines[i] = "spdlog.name=" + log_file;
+            replaced = true;
+        }
+    }
+
+    if (!replaced)
+    {
+        lines.append("spdlog.name=" + log_file);
+    }
+
+    const QString dst_path = QCoreApplication::applicationDirPath() + "/log_x86.properties";
+    QFile dst(dst_path);
+    if (!dst.open(QIODevice::WriteOnly | QIODevice::Truncate))
+    {
+        return src_path;
+    }
+
+    dst.write(lines.join('\n').toUtf8());
+    dst.close();
+
+    return dst_path;
+}
+#endif
+
 int main(int argc, char *argv[])
 {
 #ifdef Q_OS_UNIX
@@ -214,8 +283,22 @@ int main(int argc, char *argv[])
 
     myApplication a(argc, argv);
 
+    /* 触摸屏 kiosk：板卡的光标主题缺少“手型”等形状，X11 会回退成默认的黑色 X 光标，
+       翻页 < > 、按钮一旦 setCursor(PointingHandCursor) 就会在点按处冒出黑 X。
+       这里在 ARM 上统一用空白光标（override 优先级高于控件自身 cursor），
+       彻底屏蔽光标显示；x86 调试版保留正常光标 */
+#if defined(__aarch64__) || defined(__arm__)
+    QApplication::setOverrideCursor(Qt::BlankCursor);
+#endif
+
     // 初始化日志库
+#if defined(__x86_64__) && !defined(__aarch64__) && !defined(__arm__)
+    /* x86 调试：生成 x86 专用配置，日志落到构建目录 <exe目录>/userdata/log，ARM 不受影响 */
+    const QString log_cfg = prepareX86LogConfig(CNF_LOG_CFG);
+    LOG_INIT(log_cfg.toStdString());
+#else
     LOG_INIT(CNF_LOG_CFG);
+#endif
 
     LOG_INFO_STM("=========================Start Sorter=========================");
 
