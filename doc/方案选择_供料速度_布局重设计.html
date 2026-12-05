@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>方案选择页 · 供料速度旋钮 · 布局重设计</title>
+<style>
+  :root{
+    --bg:#071722;
+    --txt:#EAFBFF;
+    --sub:#6FA0B8;
+    --muted:#5F8EA3;
+    --cyan:#7FF0FF;
+    --line:rgba(79,209,232,.38);
+    --ok:#5FE3C0;
+    --warn:#FFB86B;
+    --card:linear-gradient(135deg, rgba(22,58,82,.55), rgba(9,26,40,.65));
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:#040C14;
+    color:var(--txt);
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    display:flex;flex-direction:column;align-items:center;gap:18px;
+    padding:22px 0 40px;
+  }
+  .screen{
+    position:relative;width:1024px;height:768px;overflow:hidden;
+    background:
+      radial-gradient(1200px 600px at 50% -10%, rgba(28,86,120,.35), transparent 60%),
+      radial-gradient(900px 500px at 100% 100%, rgba(20,64,92,.28), transparent 60%),
+      var(--bg);
+    border:1px solid rgba(79,209,232,.18);
+    border-radius:6px;
+    box-shadow:0 18px 60px rgba(0,0,0,.55);
+  }
+  /* ---------- 顶部工具条 ---------- */
+  .topbar{height:50px;display:flex;align-items:center;gap:44px;padding:0 30px}
+  .topbar .item{display:flex;align-items:center;gap:10px;font-size:19px;letter-spacing:.5px;color:var(--txt)}
+  .topbar .ico{width:26px;height:26px;border-radius:50%;border:2px solid var(--cyan);
+    display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--cyan)}
+  .topbar .clock{margin-left:auto;text-align:right;line-height:1.15}
+  .topbar .clock b{display:block;font-size:14px;font-weight:500;color:#CFE9F5;font-family:"DejaVu Sans Mono",monospace}
+  .topbar .clock span{font-size:13px;color:#9FC6D8;font-family:"DejaVu Sans Mono",monospace}
+  .hline{height:2px;background:rgb(209,243,249);opacity:.9}
+  /* ---------- 页签 ---------- */
+  .tabs{height:58px;display:flex;justify-content:center;align-items:center;gap:12px}
+  .tab{width:180px;height:40px;display:flex;align-items:center;justify-content:center;
+    font-size:19px;color:#D7EEF8;border-radius:4px;
+    background:linear-gradient(180deg, rgba(17,44,64,.9), rgba(9,25,38,.9));
+    border:1px solid rgba(79,209,232,.28);
+  }
+  .tab.on{color:#F2FEFF;border:2px solid var(--cyan);
+    box-shadow:0 0 14px rgba(127,240,255,.35), inset 0 0 18px rgba(127,240,255,.12);
+    background:linear-gradient(180deg, rgba(20,58,84,.95), rgba(8,26,40,.95));
+  }
+  /* ---------- 内容区 ---------- */
+  .content{flex:1;display:flex;flex-direction:column;padding:4px 22px 10px;gap:12px}
+  /* 方案选择行 */
+  .schemeRow{display:flex;align-items:center;gap:14px;height:46px}
+  .schemeRow .lab{font-size:19px;color:#DCEFF8;white-space:nowrap}
+  .schemeBox{flex:1;height:40px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 14px;border-radius:6px;
+    background:linear-gradient(180deg, rgba(14,39,57,.95), rgba(8,22,34,.95));
+    border:1px solid rgba(79,209,232,.30);
+    box-shadow:inset 0 0 18px rgba(79,209,232,.06);
+  }
+  .schemeBox .name{font-family:"DejaVu Sans Mono",monospace;font-size:18px;color:#EAFBFF;letter-spacing:.5px}
+  .schemeBox .caret{color:var(--cyan);font-size:13px}
+  /* 主体：左规则卡片 + 右供料速度卡 */
+  .mainRow{flex:1;display:flex;gap:12px;min-height:0}
+  /* ---------- 规则卡片 ---------- */
+  .rulesCard{flex:1;border-radius:8px;padding:16px 18px;
+    background:var(--card);border:1px solid rgba(79,209,232,.22);
+    display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:14px 26px;
+  }
+  .rule{display:flex;flex-direction:column;justify-content:center;gap:10px;
+    padding:8px 10px;border-radius:6px;
+    background:linear-gradient(180deg, rgba(11,32,48,.55), rgba(7,20,32,.35));
+    border:1px solid rgba(79,209,232,.10);
+  }
+  .ruleLab{font-size:15px;color:#9FC6D8;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ruleCtl{display:flex;align-items:center;gap:10px}
+  .sq{width:28px;height:28px;flex:0 0 28px;display:flex;align-items:center;justify-content:center;
+    border:1px solid rgba(79,209,232,.45);border-radius:4px;color:var(--cyan);font-size:17px;line-height:1;
+    background:linear-gradient(180deg, rgba(18,50,72,.95), rgba(9,26,40,.95));
+    box-shadow:inset 0 0 10px rgba(79,209,232,.06);cursor:pointer;
+  }
+  .sq:active{border-color:var(--cyan);box-shadow:0 0 10px rgba(127,240,255,.35)}
+  /* 滑杆 */
+  .slider{position:relative;flex:1;height:10px;border-radius:5px;
+    background:linear-gradient(90deg, rgba(127,240,255,.10), rgba(127,240,255,.05));
+    border:1px solid rgba(79,209,232,.28);
+    box-shadow:inset 0 1px 3px rgba(0,0,0,.55);
+  }
+  .slider .fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px;
+    background:linear-gradient(90deg,#1B6E8C,#7FF0FF);
+    box-shadow:0 0 10px rgba(127,240,255,.45);
+  }
+  .slider .thumb{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #FFFFFF, #7FF0FF 58%, #2A8FB0);
+    box-shadow:0 0 12px rgba(127,240,255,.85);
+  }
+  .slider.zero .thumb{background:radial-gradient(circle at 35% 30%, #EAFBFF, #8FB6C6 58%, #40606F);
+    box-shadow:0 0 8px rgba(143,182,198,.45)}
+  /* 数值框 */
+  .rval{width:86px;height:28px;flex:0 0 86px;display:flex;align-items:center;justify-content:flex-end;
+    padding:0 8px;font-family:"DejaVu Sans Mono",monospace;font-size:15px;color:#EAFBFF;
+    background:#0E2739;border:1px solid rgba(111,160,184,.35);border-radius:4px}
+  /* ---------- 供料速度卡 ---------- */
+  .feedCard{width:252px;border-radius:8px;padding:12px 12px 14px;
+    background:var(--card);border:1px solid rgba(79,209,232,.22);
+    display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+  .knob{display:block;width:224px;height:224px}
+  .feedCtl{display:flex;align-items:center;gap:12px}
+  .feedVal{width:96px;height:34px;display:flex;align-items:center;justify-content:center;
+    font-family:"DejaVu Sans Mono",monospace;font-size:19px;color:#7FF0FF;
+    background:#0E2739;border:1px solid rgba(79,209,232,.35);border-radius:5px;
+    box-shadow:inset 0 0 14px rgba(127,240,255,.08)}
+  /* ---------- 底部 ---------- */
+  .bottomBar{height:62px;display:flex;align-items:center;gap:12px;padding:0 6px 14px}
+  .funcBtn{flex:1;height:50px;display:flex;align-items:center;justify-content:center;
+    font-size:20px;color:#DFF4FF;border-radius:8px;
+    background:linear-gradient(180deg, rgba(20,54,78,.95), rgba(10,28,44,.95));
+    border:1px solid rgba(79,209,232,.30);
+    box-shadow:inset 0 0 18px rgba(79,209,232,.06);
+  }
+  .funcBtn.on{color:#F2FEFF;border:2px solid var(--cyan);
+    box-shadow:0 0 14px rgba(127,240,255,.35), inset 0 0 18px rgba(127,240,255,.12)}
+  /* ---------- 说明 ---------- */
+  .notes{width:1024px;background:#08141F;border:1px solid rgba(79,209,232,.18);
+    border-radius:8px;padding:16px 22px;color:#B9D8E6;font-size:13px;line-height:1.9}
+  .notes h2{font-size:15px;color:#7FF0FF;margin-bottom:8px;letter-spacing:1px}
+  .notes li{margin-left:18px}
+  .notes b{color:#EAFBFF}
+</style>
+</head>
+<body>
+
+<div class="screen">
+  <!-- 顶部工具条 -->
+  <div class="topbar">
+    <div class="item"><span class="ico">▣</span>视频采集</div>
+    <div class="item"><span class="ico">⏻</span>关机</div>
+    <div class="item"><span class="ico">▤</span>参数保存</div>
+    <div class="item"><span class="ico">▶</span>开始工作</div>
+    <div class="clock"><b>2026-11-27</b><span>17:13:48</span></div>
+  </div>
+  <div class="hline"></div>
+
+  <!-- 页签：视别 -->
+  <div class="tabs">
+    <div class="tab on">一次前视</div>
+    <div class="tab">一次后视</div>
+  </div>
+
+  <!-- 内容区 -->
+  <div class="content">
+
+    <!-- 方案选择 -->
+    <div class="schemeRow">
+      <span class="lab">方案选择</span>
+      <div class="schemeBox">
+        <span class="name">material</span>
+        <span class="caret">▼</span>
+      </div>
+    </div>
+
+    <div class="mainRow">
+
+      <!-- 左：6 组规则 -->
+      <div class="rulesCard">
+
+        <div class="rule">
+          <div class="ruleLab">material（单色1 - 蓝低）</div>
+          <div class="ruleCtl">
+            <div class="sq">−</div>
+            <div class="slider"><div class="fill" style="width:100%"></div><div class="thumb" style="left:100%"></div></div>
+            <div class="sq">＋</div>
+            <div class="rval">100.0%</div>
+          </div>
+        </div>
+
+        <div class="rule">
+          <div class="ruleLab">material（单色2 - 红低）</div>
+          <div class="ruleCtl">
+            <div class="sq">−</div>
+            <div class="slider zero"><div class="fill" style="width:0"></div><div class="thumb" style="left:0"></div></div>
+            <div class="sq">＋</div>
+            <div class="rval">0.0%</div>
+          </div>
+        </div>
+
+        <div class="rule">
+          <div class="ruleLab">material（双色1 - 红&lt;绿）</div>
+          <div class="ruleCtl">
+            <div class="sq">−</div>
+            <div class="slider zero"><div class="fill" style="width:0"></div><div class="thumb" style="left:0"></div></div>
+            <div class="sq">＋</div>
+            <div class="rval">0.0%</div>
+          </div>
+        </div>
+
+        <div class="rule">
+          <div class="ruleLab">material（大小2 - 选小）</div>
+          <div class="ruleCtl">
+            <div class="sq">−</div>
+            <div class="slider zero"><div class="fill" style="width:0"></div><div class="thumb" style="left:0"></div></div>
+            <div class="sq">＋</div>
+            <div class="rval">0</div>
+          </div>
+        </div>
+
+        <div class="rule">
+          <div class="ruleLab">material（智能1）</div>
+          <div class="ruleCtl">
+            <div class="sq">−</div>
+            <div class="slider"><div class="fill" style="width:62%"></div><div class="thumb" style="left:62%"></div></div>
+            <div class="sq">＋</div>
+            <div class="rval">100</div>
+          </div>
+        </div>
+
+        <div class="rule">
+          <div class="ruleLab">material（智能2）</div>
+          <div class="ruleCtl">
+            <div class="sq">−</div>
+            <div class="slider"><div class="fill" style="width:62%"></div><div class="thumb" style="left:62%"></div></div>
+            <div class="sq">＋</div>
+            <div class="rval">100</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 右：供料速度旋钮 -->
+      <div class="feedCard">
+        <svg class="knob" viewBox="0 0 224 224">
+          <defs>
+            <linearGradient id="arcGrad" x1="0" y1="1" x2="1" y2="0">
+              <stop offset="0" stop-color="#1B6E8C"/>
+              <stop offset=".55" stop-color="#4FD1E8"/>
+              <stop offset="1" stop-color="#7FF0FF"/>
+            </linearGradient>
+            <radialGradient id="faceGrad" cx="50%" cy="38%" r="62%">
+              <stop offset="0" stop-color="#164B66"/>
+              <stop offset=".62" stop-color="#0C2739"/>
+              <stop offset="1" stop-color="#061520"/>
+            </radialGradient>
+            <radialGradient id="haloGrad" cx="50%" cy="50%" r="50%">
+              <stop offset=".72" stop-color="rgba(127,240,255,0)"/>
+              <stop offset="1" stop-color="rgba(127,240,255,.10)"/>
+            </radialGradient>
+            <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="3" result="b"/>
+              <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+
+          <!-- 外圈光晕 -->
+          <circle cx="112" cy="112" r="106" fill="url(#haloGrad)"/>
+
+          <!-- 底层刻度环 -->
+          <g id="ticks"></g>
+
+          <!-- 进度轨道（270°） -->
+          <circle cx="112" cy="112" r="76" fill="none"
+                  stroke="rgba(79,209,232,.16)" stroke-width="10"
+                  pathLength="100" stroke-dasharray="75 100" stroke-linecap="round"
+                  transform="rotate(135 112 112)"/>
+          <!-- 实际进度：0% 时为空，值变大时沿环增长 -->
+          <circle id="arc" cx="112" cy="112" r="76" fill="none"
+                  stroke="url(#arcGrad)" stroke-width="10"
+                  pathLength="100" stroke-dasharray="0 100" stroke-linecap="round"
+                  transform="rotate(135 112 112)" filter="url(#softGlow)"/>
+
+          <!-- 圆心面板 -->
+          <circle cx="112" cy="112" r="58" fill="url(#faceGrad)"
+                  stroke="rgba(79,209,232,.45)" stroke-width="1.5"/>
+          <circle cx="112" cy="112" r="49" fill="none"
+                  stroke="rgba(127,240,255,.14)" stroke-width="1"/>
+
+          <!-- 中心文字 -->
+          <text x="112" y="105" text-anchor="middle"
+                font-family="Noto Sans SC, PingFang SC, sans-serif"
+                font-size="17" fill="#EAFBFF" letter-spacing="1">供料速度</text>
+          <text x="112" y="126" text-anchor="middle"
+                font-family="DejaVu Sans Mono, monospace"
+                font-size="11" fill="#5F8EA3" letter-spacing="2">FEED SPEED</text>
+        </svg>
+
+        <div class="feedCtl">
+          <div class="sq">−</div>
+          <div class="feedVal">0%</div>
+          <div class="sq">＋</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="hline"></div>
+
+  <!-- 底部功能键 -->
+  <div class="bottomBar">
+    <div class="funcBtn on">方案选择</div>
+    <div class="funcBtn">感度调节</div>
+    <div class="funcBtn">清扫</div>
+    <div class="funcBtn">喷阀检测</div>
+    <div class="funcBtn">供料速度</div>
+    <div class="funcBtn">算法设置</div>
+    <div class="funcBtn">系统参数</div>
+  </div>
+</div>
+
+<div class="notes">
+  <h2>设计说明</h2>
+  <ul>
+    <li><b>沿用现有风格</b>：顶部工具条、页签、底部 7 个功能键与「背景设置」页保持同一套尺寸与配色（#EAFBFF 主文字 / #7FF0FF 强调 / #0E2739 数值底）。</li>
+    <li><b>左侧 6 组规则</b>：参考原界面的「− 滑杆 ＋ 数值」四段式，改为 2 列 × 3 行卡片网格；滑杆数值为 0 时滑块置灰，非 0 时填充青色渐变并带辉光，一眼能看出哪条规则生效。</li>
+    <li><b>右侧供料速度</b>：把原来直接画一个蓝色大圆的做法，改成「刻度环 + 270° 进度弧 + 圆心面板」的仪表盘结构；0% 时只有轨道，值越大青色弧越长，中心显示名称，数值框放在旋钮下方与「− ＋」并列。</li>
+    <li><b>刻度环</b>：45 格小刻度、每 5 格一条长刻度，长刻度用高亮青色，和曲线页的坐标轴刻度语汇统一。</li>
+    <li><b>尺寸核算</b>：768 = 50(工具条) + 2(白线) + 58(页签) + 内容区 + 2(白线) + 62(底部)；内容区 = 46(方案选择) + 12 + 主体，主体高度约 462，规则卡与旋钮卡等高。</li>
+    <li><b>数值示例</b>：单色1 = 100.0%、智能1/2 = 100、其余为 0；旋钮示例值 0%，实际运行按供料速度参数实时刷新。</li>
+  </ul>
+</div>
+
+<script>
+  /* 生成刻度环：45 格，每 5 格一条长刻度 */
+  (function () {
+    var NS = "http://www.w3.org/2000/svg";
+    var cx = 112, cy = 112;
+    var startAngle = 135;      /* 起点：左下 */
+    var sweep = 270;           /* 总扫过角度 */
+    var total = 45;
+    var g = document.getElementById("ticks");
+
+    for (var i = 0; i <= total; i++) {
+      var angle = (startAngle + sweep * i / total) * Math.PI / 180;
+      var major = (i % 5 === 0);
+      var r1 = major ? 88 : 93;
+      var r2 = 99;
+      var line = document.createElementNS(NS, "line");
+      line.setAttribute("x1", (cx + r1 * Math.cos(angle)).toFixed(1));
+      line.setAttribute("y1", (cy + r1 * Math.sin(angle)).toFixed(1));
+      line.setAttribute("x2", (cx + r2 * Math.cos(angle)).toFixed(1));
+      line.setAttribute("y2", (cy + r2 * Math.sin(angle)).toFixed(1));
+      line.setAttribute("stroke", major ? "#7FF0FF" : "rgba(127,240,255,.26)");
+      line.setAttribute("stroke-width", major ? 2 : 1);
+      line.setAttribute("stroke-linecap", "round");
+      if (!major) { line.setAttribute("opacity", ".8"); }
+      g.appendChild(line);
+    }
+
+    /* 进度弧：修改 value（0~100）即可预览不同转速 */
+    var value = 0;
+    var arc = document.getElementById("arc");
+    arc.setAttribute("stroke-dasharray", (75 * value / 100) + " 100");
+  })();
+</script>
+
+</body>
+</html>

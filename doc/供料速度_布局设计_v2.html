@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>供料速度 · 科技感设计稿 v2</title>
+<style>
+  :root{
+    --bg:#040B12;
+    --cyan:#4FE9FF;
+    --cyan2:#7FF0FF;
+    --teal:#12A5C6;
+    --txt:#E8FBFF;
+    --dim:#7FA6B8;
+    --line:rgba(79,233,255,.20);
+    --card1:rgba(20,54,74,.78);
+    --card2:rgba(6,18,28,.92);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;background:#01060B;overflow:hidden;
+    font-family:"Noto Sans SC","Microsoft YaHei","PingFang SC",sans-serif;
+    -webkit-font-smoothing:antialiased;}
+
+  /* ---------------- 舞台 ---------------- */
+  #stage{
+    position:absolute;left:50%;top:50%;width:1024px;height:768px;
+    transform-origin:center center;overflow:hidden;color:var(--txt);
+    background:
+      radial-gradient(120% 80% at 50% -10%,rgba(24,114,146,.30),transparent 60%),
+      radial-gradient(90% 70% at 100% 110%,rgba(18,90,120,.18),transparent 60%),
+      linear-gradient(180deg,#061420 0%,#040C14 60%,#030A10 100%);
+  }
+  /* 网格 + 扫描线 */
+  #stage::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:
+      repeating-linear-gradient(90deg,rgba(79,233,255,.05) 0 1px,transparent 1px 48px),
+      repeating-linear-gradient(0deg,rgba(79,233,255,.04) 0 1px,transparent 1px 48px);
+    mask-image:radial-gradient(90% 80% at 50% 30%,#000 30%,transparent 100%);
+  }
+  #stage::after{
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);
+    mix-blend-mode:multiply;
+  }
+
+  /* ---------------- 顶栏 ---------------- */
+  header{
+    position:relative;height:76px;display:flex;align-items:center;
+    padding:0 26px;gap:18px;z-index:2;
+  }
+  .brand{display:flex;align-items:center;gap:12px;}
+  .brand svg{width:40px;height:40px;filter:drop-shadow(0 0 8px rgba(79,233,255,.55));}
+  .brand .tt{font-size:27px;font-weight:700;letter-spacing:3px;
+    background:linear-gradient(180deg,#FFFFFF,#7FE6FF 70%,#2CA9CC);
+    -webkit-background-clip:text;background-clip:text;color:transparent;}
+  .brand .sub{font-size:10px;letter-spacing:4px;color:var(--dim);margin-top:2px;}
+
+  .hacts{margin-left:auto;display:flex;align-items:center;gap:10px;}
+  .hbtn{
+    display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;
+    border-radius:6px;cursor:pointer;white-space:nowrap;
+    background:linear-gradient(180deg,rgba(22,58,80,.85),rgba(8,24,36,.9));
+    border:1px solid rgba(79,233,255,.22);color:#D8F2FA;font-size:16px;
+    transition:.18s;
+  }
+  .hbtn svg{width:20px;height:20px;}
+  .hbtn:hover{border-color:rgba(127,240,255,.75);color:#fff;
+    box-shadow:0 0 14px rgba(79,233,255,.25),inset 0 0 12px rgba(79,233,255,.08);}
+  .clock{
+    display:flex;align-items:center;gap:9px;height:44px;padding:0 14px;border-radius:6px;
+    border:1px solid rgba(79,233,255,.18);
+    background:linear-gradient(180deg,rgba(14,42,58,.6),rgba(6,18,28,.8));
+  }
+  .clock svg{width:24px;height:24px;}
+  .clock .t{font-family:"DejaVu Sans Mono",monospace;font-size:17px;color:#BFEFFA;letter-spacing:1px;}
+
+  .hline{
+    position:absolute;left:0;right:0;top:76px;height:1px;
+    background:linear-gradient(90deg,transparent,rgba(79,233,255,.55) 18%,rgba(79,233,255,.18) 55%,transparent);
+  }
+
+  /* ---------------- 供料卡片区 ---------------- */
+  main{
+    position:absolute;top:92px;left:0;right:0;height:512px;z-index:2;
+    padding:0 26px;
+    display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:116px;gap:12px 16px;
+  }
+  .chan{
+    position:relative;border-radius:8px;padding:12px 14px;
+    background:linear-gradient(160deg,var(--card1),var(--card2));
+    border:1px solid rgba(79,233,255,.16);
+    box-shadow:inset 0 0 26px rgba(24,120,150,.10),0 6px 18px rgba(0,0,0,.35);
+    display:flex;flex-direction:column;justify-content:center;gap:14px;
+    transition:.18s;
+  }
+  .chan:hover{border-color:rgba(127,240,255,.5);transform:translateY(-1px);
+    box-shadow:inset 0 0 30px rgba(24,140,175,.18),0 8px 22px rgba(0,0,0,.45);}
+  /* 左上角装饰角标 */
+  .chan::before{
+    content:"";position:absolute;left:8px;top:8px;width:16px;height:16px;
+    border-left:2px solid rgba(127,240,255,.75);border-top:2px solid rgba(127,240,255,.75);
+    border-top-left-radius:4px;pointer-events:none;
+  }
+  .chan::after{
+    content:"";position:absolute;right:8px;bottom:8px;width:16px;height:16px;
+    border-right:2px solid rgba(127,240,255,.4);border-bottom:2px solid rgba(127,240,255,.4);
+    border-bottom-right-radius:4px;pointer-events:none;
+  }
+
+  .ctop{display:flex;align-items:center;gap:8px;}
+
+  .cname{font-size:23px;font-weight:600;letter-spacing:1px;color:#F0FDFF;white-space:nowrap;}
+
+  .ctrl{margin-left:auto;display:flex;align-items:center;gap:6px;}
+  .mbtn{
+    width:40px;height:40px;border-radius:6px;cursor:pointer;user-select:none;
+    display:flex;align-items:center;justify-content:center;
+    font-size:23px;line-height:1;color:#8FE9FF;
+    background:linear-gradient(180deg,rgba(20,56,78,.95),rgba(8,24,36,.95));
+    border:1px solid rgba(79,233,255,.30);
+    transition:.12s;
+  }
+  .mbtn:hover{color:#fff;border-color:rgba(127,240,255,.8);
+    box-shadow:0 0 12px rgba(79,233,255,.30);}
+  .mbtn:active{background:rgba(24,92,120,.95);transform:scale(.96);}
+  .cval{
+    width:84px;height:40px;border-radius:6px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    font-family:"DejaVu Sans Mono",monospace;font-size:23px;font-weight:700;color:var(--cyan2);
+    background:rgba(4,16,24,.85);border:1px solid rgba(79,233,255,.30);
+    text-shadow:0 0 10px rgba(79,233,255,.55);
+    transition:.15s;
+  }
+  .cval:hover{border-color:rgba(127,240,255,.85);box-shadow:inset 0 0 14px rgba(79,233,255,.18);}
+  .cval input{
+    width:100%;height:100%;border:0;outline:0;background:transparent;
+    color:var(--cyan2);font:inherit;text-align:center;padding:0;
+    text-shadow:0 0 10px rgba(79,233,255,.55);caret-color:var(--cyan2);
+  }
+  .cval input::selection{background:rgba(79,233,255,.35);}
+
+  /* 未接入的供料器：整卡置灰、不可操作 */
+  .chan.off{opacity:.32;filter:saturate(.2);cursor:not-allowed;}
+  .chan.off:hover{transform:none;border-color:rgba(79,233,255,.16);
+    box-shadow:inset 0 0 26px rgba(24,120,150,.10),0 6px 18px rgba(0,0,0,.35);}
+  .chan.off .mbtn,.chan.off .cval{pointer-events:none;}
+  .chan.off .cval{color:#8AA3AF;text-shadow:none;border-style:dashed;}
+  .chan.off::before{border-color:rgba(127,240,255,.18);}
+  .chan.off::after{border-color:rgba(127,240,255,.10);}
+
+  /* 演示用路数切换（正式页面不出现） */
+  .demo{
+    position:absolute;right:26px;bottom:100px;z-index:3;
+    display:flex;align-items:center;gap:6px;
+    font-size:13px;letter-spacing:1px;color:#5F8EA3;
+  }
+  .demo button{
+    width:30px;height:26px;border-radius:4px;cursor:pointer;
+    background:rgba(12,34,50,.75);border:1px solid rgba(79,233,255,.16);
+    color:#8FB6C6;font-size:13px;font-family:inherit;
+  }
+  .demo button:hover{border-color:rgba(127,240,255,.55);color:#EAFBFF;}
+  .demo button.on{
+    background:#5FE3C0;border-color:#A8F4E2;color:#03161A;font-weight:700;
+  }
+
+  .bar{
+    position:relative;height:8px;border-radius:4px;margin-top:10px;
+    background:rgba(7,26,38,.95);border:1px solid rgba(79,233,255,.14);overflow:hidden;
+  }
+  .bar i{
+    display:block;height:100%;width:0%;border-radius:4px;
+    background:linear-gradient(90deg,#13657F,#38C8E8 60%,#8CF3FF);
+    box-shadow:0 0 10px rgba(79,233,255,.65);
+    transition:width .18s;
+  }
+  .bar::after{
+    content:"";position:absolute;inset:0;
+    background:repeating-linear-gradient(90deg,transparent 0 22px,rgba(4,12,18,.85) 22px 24px);
+    pointer-events:none;
+  }
+
+  /* ---------------- 底部操作条 ---------------- */
+  .bbar{
+    position:absolute;left:0;right:0;bottom:0;height:84px;z-index:2;
+    display:flex;align-items:center;gap:10px;padding:0 24px;
+    background:linear-gradient(180deg,rgba(8,24,36,.55),rgba(4,13,21,.95));
+    border-top:1px solid rgba(79,233,255,.18);
+  }
+  .bbar::before{
+    content:"";position:absolute;left:24px;right:24px;top:-1px;height:1px;
+    background:linear-gradient(90deg,transparent,rgba(79,233,255,.5),transparent);
+  }
+  .opb{
+    flex:1;height:52px;border-radius:5px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    font-size:19px;letter-spacing:1px;color:#CFEDF6;
+    background:linear-gradient(180deg,rgba(20,50,68,.85),rgba(7,22,33,.92));
+    border:1px solid rgba(79,233,255,.18);
+    transition:.16s;
+  }
+  .opb:hover{color:#fff;border-color:rgba(127,240,255,.6);
+    box-shadow:0 0 14px rgba(79,233,255,.22);}
+  .opb.on{
+    color:#04141C;font-weight:700;
+    background:linear-gradient(180deg,#9BF4FF,#46D6F2 55%,#1EA8C9);
+    border:1px solid #B9F8FF;
+    box-shadow:0 0 18px rgba(79,233,255,.55),inset 0 0 10px rgba(255,255,255,.35);
+  }
+
+  /* 左下维护 / 料位监控 */
+  .dock{
+    position:absolute;left:26px;bottom:96px;display:flex;align-items:center;gap:12px;z-index:2;
+  }
+  .wrench{
+    width:64px;height:56px;border-radius:8px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(180deg,rgba(24,66,96,.95),rgba(8,26,40,.95));
+    border:1px solid rgba(96,176,255,.42);
+    box-shadow:inset 0 0 18px rgba(79,160,255,.18),0 0 14px rgba(63,169,245,.12);
+  }
+  .wrench svg{width:36px;height:36px;filter:drop-shadow(0 0 6px rgba(79,168,240,.6));}
+  .wrench:hover{border-color:#8FD4FF;box-shadow:0 0 18px rgba(79,168,240,.4);}
+  .level{
+    height:44px;padding:0 26px;border-radius:5px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    font-size:17px;letter-spacing:2px;color:#BFE9F5;
+    background:linear-gradient(180deg,rgba(20,52,70,.9),rgba(7,22,33,.92));
+    border:1px solid rgba(79,233,255,.24);
+  }
+  .level:hover{color:#fff;border-color:rgba(127,240,255,.65);box-shadow:0 0 14px rgba(79,233,255,.2);}
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- 顶栏 -->
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 48 48" fill="none">
+        <path d="M24 3l18 10.4v21.2L24 45 6 34.6V13.4z" stroke="#4FE9FF" stroke-width="2"/>
+        <path d="M24 11l11.4 6.6v13.2L24 37.4 12.6 30.8V17.6z" stroke="rgba(79,233,255,.45)" stroke-width="1.4"/>
+        <path d="M17 28l5-9 5 5 4-7" stroke="#7FF0FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div>
+        <div class="tt">供料速度</div>
+        <div class="sub">FEEDER SPEED CONTROL</div>
+      </div>
+    </div>
+
+    <div class="hacts">
+      <div class="hbtn">
+        <svg viewBox="0 0 24 24" fill="none"><rect x="2" y="6" width="14" height="12" rx="2" stroke="#7FF0FF" stroke-width="1.8"/><path d="M16 10l6-3v10l-6-3z" stroke="#7FF0FF" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        视频采集
+      </div>
+      <div class="hbtn">
+        <svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="2.5" stroke="#7FF0FF" stroke-width="1.8"/><rect x="8" y="4" width="8" height="6" rx="1" stroke="#7FF0FF" stroke-width="1.5"/><rect x="7.5" y="13" width="9" height="7" rx="1" stroke="#7FF0FF" stroke-width="1.5"/></svg>
+        参数保存
+      </div>
+      <div class="hbtn">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#7FF0FF" stroke-width="1.8"/><path d="M9.8 8l6.4 4-6.4 4z" fill="#7FF0FF"/></svg>
+        开始工作
+      </div>
+      <div class="hbtn">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#7FF0FF" stroke-width="1.8"/><path d="M12 7v5" stroke="#7FF0FF" stroke-width="2" stroke-linecap="round"/><path d="M8.6 8.8a5 5 0 1 0 6.8 0" stroke="#7FF0FF" stroke-width="2" stroke-linecap="round"/></svg>
+        关机
+      </div>
+      <div class="clock">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#7FF0FF" stroke-width="1.8"/><path d="M12 7v5.4l3.4 2" stroke="#7FF0FF" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span class="t" id="time">15:52:51</span>
+      </div>
+    </div>
+  </header>
+  <div class="hline"></div>
+
+  <!-- 12 路供料 -->
+  <main id="grid"></main>
+
+  <!-- 左下操作 -->
+  <div class="dock">
+    <div class="wrench" title="维护">
+      <svg viewBox="0 0 48 48" fill="none">
+        <path d="M33.5 8.8a10 10 0 0 0-12.9 12.3L8.9 32.8a4.6 4.6 0 0 0 6.5 6.5l11.7-11.7a10 10 0 0 0 12.3-12.9l-5.6 5.6-5.9-1.4-1.4-5.9z"
+              fill="#3FA9F5" stroke="#9BDCFF" stroke-width="1.6" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="level">料位监控</div>
+  </div>
+
+  <!-- 底部功能键 -->
+  <div class="bbar">
+    <div class="opb">方案选择</div>
+    <div class="opb">感度调节</div>
+    <div class="opb">清扫</div>
+    <div class="opb">喷阀检测</div>
+    <div class="opb on">供料速度</div>
+    <div class="opb">算法设置</div>
+    <div class="opb">系统参数</div>
+  </div>
+</div>
+
+<script>
+  const grid = document.getElementById('grid');
+  const vals = new Array(12).fill(0);
+  let TOTAL = 12;
+
+  for (let i = 0; i < 12; i++) {
+    const c = document.createElement('div');
+    c.className = 'chan';
+    c.id = 'c' + i;
+    c.innerHTML = `
+      <div class="ctop">
+        <span class="cname">供料 ${i + 1}</span>
+        <span class="ctrl">
+          <span class="mbtn" data-i="${i}" data-d="-1">−</span>
+          <span class="cval" id="v${i}" data-i="${i}">0%</span>
+          <span class="mbtn" data-i="${i}" data-d="1">＋</span>
+        </span>
+      </div>
+      <div class="bar"><i id="b${i}"></i></div>`;
+    grid.appendChild(c);
+  }
+
+  function render(i) {
+    document.getElementById('v' + i).textContent = vals[i] + '%';
+    document.getElementById('b' + i).style.width = vals[i] + '%';
+  }
+
+  function step(i, d) {
+    if (i >= TOTAL) return;
+    vals[i] = Math.min(100, Math.max(0, vals[i] + d));
+    render(i);
+  }
+
+  /* 数字栏：点击直接编辑 0~100，回车/失焦生效，Esc 取消 */
+  function beginEdit(i) {
+    if (i >= TOTAL) return;
+    const box = document.getElementById('v' + i);
+    if (box.dataset.editing) return;
+    box.dataset.editing = '1';
+
+    const old = vals[i];
+    box.innerHTML = `<input type="text" inputmode="numeric" maxlength="3" value="${old}">`;
+    const inp = box.querySelector('input');
+    inp.focus();
+    inp.select();
+
+    function done(commit) {
+      if (!box.dataset.editing) return;
+      delete box.dataset.editing;
+      const n = parseInt(inp.value, 10);
+      vals[i] = (commit && !isNaN(n)) ? Math.min(100, Math.max(0, n)) : old;
+      render(i);
+    }
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); done(true); }
+      else if (e.key === 'Escape') { done(false); }
+    });
+    inp.addEventListener('blur', () => done(true));
+  }
+
+  /* 路数不足 12 时：多余卡片置灰、不可调 */
+  function applyTotal(n) {
+    TOTAL = n;
+    for (let i = 0; i < 12; i++) {
+      const on = i < TOTAL;
+      document.getElementById('c' + i).classList.toggle('off', !on);
+      if (on) {
+        render(i);
+      } else {
+        document.getElementById('v' + i).textContent = '—';
+        document.getElementById('b' + i).style.width = '0%';
+      }
+    }
+    document.querySelectorAll('.demo button').forEach(b =>
+      b.classList.toggle('on', +b.dataset.n === n));
+  }
+
+  grid.addEventListener('click', e => {
+    const m = e.target.closest('.mbtn');
+    if (m) { step(+m.dataset.i, +m.dataset.d); return; }
+    const v = e.target.closest('.cval');
+    if (v) beginEdit(+v.dataset.i);
+  });
+
+  /* 演示控件：正式页面按机型供料器数量直接初始化，不需要这排按钮 */
+  const demo = document.createElement('div');
+  demo.className = 'demo';
+  demo.innerHTML = '<span>演示路数</span>' +
+    Array.from({ length: 11 }, (_, k) => `<button data-n="${k + 2}">${k + 2}</button>`).join('');
+  document.getElementById('stage').appendChild(demo);
+  demo.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (b) applyTotal(+b.dataset.n);
+  });
+
+  const nParam = new URLSearchParams(location.search).get('n');
+  applyTotal(nParam && +nParam >= 2 && +nParam <= 12 ? +nParam : 12);
+
+  /* 自适应缩放 */
+  function fit() {
+    const s = Math.min(window.innerWidth / 1024, window.innerHeight / 768);
+    document.getElementById('stage').style.transform = `translate(-50%,-50%) scale(${s})`;
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
+  /* 时钟 */
+  function tick() {
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    document.getElementById('time').textContent =
+      `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  }
+  tick();
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>

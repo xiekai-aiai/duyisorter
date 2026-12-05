@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>状态信息页 · 图标重设计</title>
+<style>
+  :root{
+    --bg:#0a1219;
+    --bar:#0c1822;
+    --panel:#0e1c26;
+    --panel-2:#102430;
+    --line:#224a5c;
+    --line-soft:#1a3947;
+    --text:#DCEEF5;
+    --text-dim:#8FB3C2;
+    --accent:#45D2E4;
+    --accent-soft:rgba(69,210,228,.14);
+    --green:#35E08A;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    background:radial-gradient(1200px 600px at 50% -10%, #10222e 0%, #070f15 60%, #05090d 100%);
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    color:var(--text);
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:28px 16px 48px;
+  }
+
+  .stage-title{
+    width:min(1024px,100%);
+    display:flex;align-items:baseline;gap:12px;
+    margin-bottom:14px;
+  }
+  .stage-title h1{font-size:16px;font-weight:600;letter-spacing:.5px;color:#cfe9f2;}
+  .stage-title span{font-size:12px;color:var(--text-dim);}
+
+  /* ================= 屏幕 ================= */
+  .screen{
+    width:min(1024px,100%);
+    aspect-ratio:1024/700;
+    background:var(--bg);
+    border:1px solid #1d3d4d;
+    border-radius:10px;
+    box-shadow:0 0 0 1px rgba(69,210,228,.06), 0 24px 60px rgba(0,0,0,.65), inset 0 0 90px rgba(20,80,100,.10);
+    display:flex;flex-direction:column;
+    overflow:hidden;
+    position:relative;
+  }
+
+  /* 顶部状态栏 */
+  .topbar{
+    height:64px;flex:0 0 64px;
+    background:linear-gradient(180deg,#0d1b25,#0a151d);
+    border-bottom:1px solid var(--line-soft);
+    display:flex;align-items:center;
+    padding:0 22px;gap:14px;
+  }
+  .run-state{display:flex;align-items:center;gap:10px;font-size:17px;color:#fff;}
+  .run-state svg{width:22px;height:22px;color:#fff;}
+  .lamp{
+    width:10px;height:10px;border-radius:50%;
+    background:var(--green);
+    box-shadow:0 0 0 4px rgba(53,224,138,.14),0 0 14px rgba(53,224,138,.85);
+    margin-left:6px;
+    animation:breath 1.9s ease-in-out infinite;
+  }
+  @keyframes breath{
+    0%,100%{opacity:.35;box-shadow:0 0 0 3px rgba(53,224,138,.08),0 0 8px rgba(53,224,138,.45);}
+    50%{opacity:1;box-shadow:0 0 0 6px rgba(53,224,138,.16),0 0 18px rgba(53,224,138,.95);}
+  }
+  .stop-btn{
+    margin-left:46px;
+    display:flex;align-items:center;gap:9px;
+    height:40px;padding:0 18px;
+    border-radius:8px;
+    background:linear-gradient(180deg,#123243,#0d2331);
+    border:1px solid #2c6a80;
+    color:#eaf8fc;font-size:16px;
+    cursor:pointer;
+    transition:.18s;
+  }
+  .stop-btn:hover{border-color:var(--accent);box-shadow:0 0 14px rgba(69,210,228,.25);}
+  .stop-btn .ico{width:20px;height:20px;border-radius:50%;border:1.6px solid #cfe9f2;display:grid;place-items:center;}
+  .stop-btn .ico::after{content:"";width:7px;height:7px;border-radius:50%;background:#cfe9f2;}
+  .clock{
+    margin-left:auto;display:flex;align-items:center;gap:10px;
+    color:#d7eef7;
+  }
+  .clock .ring{width:34px;height:34px;color:#9fd8e6;}
+  .clock .t{display:flex;flex-direction:column;line-height:1.15;}
+  .clock .t b{font-size:14px;font-weight:500;letter-spacing:.4px;}
+  .clock .t i{font-style:normal;font-size:14px;color:#b8d8e4;}
+
+  /* 主体 */
+  .body{flex:1;display:flex;min-height:0;}
+
+  /* 左侧图标导航 */
+  .sidebar{
+    width:186px;flex:0 0 186px;
+    padding:14px 16px 10px;
+    display:flex;flex-direction:column;gap:2px;
+    border-right:1px solid rgba(34,74,92,.45);
+  }
+  .nav-item{
+    display:flex;flex-direction:column;align-items:center;gap:7px;
+    padding:9px 6px 10px;
+    border-radius:10px;
+    color:#9fc4d2;
+    cursor:pointer;
+    position:relative;
+    transition:background .18s,color .18s;
+  }
+  .nav-item svg{width:38px;height:38px;display:block;transition:filter .18s,transform .18s;}
+  .nav-item span{font-size:15px;letter-spacing:.5px;}
+  .nav-item:hover{background:rgba(69,210,228,.06);color:#d9f3fa;}
+  .nav-item:hover svg{transform:translateY(-1px);filter:drop-shadow(0 0 6px rgba(69,210,228,.35));}
+  .nav-item.active{color:#fff;}
+  .nav-item.active svg{color:var(--accent);filter:drop-shadow(0 0 8px rgba(69,210,228,.55));}
+  .nav-item.active span{
+    background:linear-gradient(180deg,rgba(69,210,228,.30),rgba(69,210,228,.14));
+    border:1px solid rgba(69,210,228,.55);
+    padding:1px 10px;border-radius:4px;
+    color:#fff;
+    text-shadow:0 0 10px rgba(69,210,228,.45);
+  }
+
+  /* 右侧内容 */
+  .content{
+    flex:1;min-width:0;
+    padding:16px 20px 0 22px;
+    display:flex;flex-direction:column;
+  }
+  .tabs{display:flex;gap:22px;flex:0 0 auto;}
+  .tab{
+    flex:1;height:62px;
+    display:grid;place-items:center;
+    background:linear-gradient(180deg,#0f2230,#0c1a24);
+    border:1px solid var(--line);
+    border-radius:6px;
+    font-size:19px;color:#cfe6ef;
+    cursor:pointer;
+    transition:.18s;
+  }
+  .tab:hover{border-color:#3a7f96;}
+  .tab.active{
+    border-color:var(--accent);
+    box-shadow:0 0 0 1px rgba(69,210,228,.35), 0 0 22px rgba(69,210,228,.16) inset;
+    color:#fff;
+    background:linear-gradient(180deg,#10303f,#0b1d27);
+  }
+
+  .panel{
+    margin-top:14px;
+    flex:1;min-height:0;
+    border:1px solid var(--line-soft);
+    border-radius:6px;
+    background:linear-gradient(180deg,rgba(14,32,44,.72),rgba(10,22,31,.72));
+    padding:0 0 8px;
+    display:flex;flex-direction:column;
+    position:relative;
+  }
+  .panel-head{
+    display:flex;align-items:center;
+    padding:10px 14px 8px 16px;
+  }
+  .panel-head h2{font-size:16px;font-weight:500;color:#cfe9f2;letter-spacing:.5px;}
+  .pager{margin-left:auto;display:flex;align-items:center;gap:10px;}
+  .pager button{
+    width:30px;height:30px;border-radius:5px;
+    border:1px solid var(--line);background:#0d1e28;color:#a9cfdd;
+    cursor:pointer;font-size:14px;line-height:1;
+    transition:.16s;
+  }
+  .pager button:hover{border-color:var(--accent);color:#fff;}
+  .pager .page{font-size:14px;color:#bfe0ea;min-width:52px;text-align:center;}
+
+  table{width:100%;border-collapse:collapse;}
+  thead th{
+    background:linear-gradient(180deg,#12293a,#0d202c);
+    border-top:1px solid var(--line-soft);
+    border-bottom:1px solid var(--line-soft);
+    height:56px;font-size:14px;font-weight:500;color:#a9cfdd;
+    position:sticky;top:0;
+  }
+  thead th:first-child{width:150px;text-align:center;}
+  thead th+th{border-left:1px solid rgba(34,74,92,.45);}
+  tbody td{height:64px;text-align:center;font-size:17px;color:#e8f6ff;}
+  tbody td:first-child{color:#d7eef7;font-size:16px;}
+  tbody tr+tr td{border-top:1px solid rgba(28,58,72,.45);}
+
+  /* 底部按钮 */
+  .footer{
+    flex:0 0 auto;
+    display:flex;align-items:center;
+    padding:16px 20px 18px 22px;
+  }
+  .btn{
+    height:46px;min-width:130px;
+    display:flex;align-items:center;justify-content:center;gap:9px;
+    border-radius:6px;font-size:17px;cursor:pointer;
+    border:1px solid var(--line);
+    background:linear-gradient(180deg,#102838,#0c1c26);
+    color:#cfe6ef;
+    transition:.18s;
+  }
+  .btn:hover{border-color:#4b93ab;color:#fff;}
+  .btn.primary{
+    background:linear-gradient(180deg,#1a4b60,#12333f);
+    border-color:#3d8ba3;color:#eafbff;
+    box-shadow:0 0 18px rgba(69,210,228,.12);
+  }
+  .btn.primary:hover{border-color:var(--accent);box-shadow:0 0 22px rgba(69,210,228,.28);}
+  .footer .right{margin-left:auto;display:flex;gap:16px;}
+
+  /* ================= 图标预览（透明背景） ================= */
+  .preview{
+    width:min(1024px,100%);
+    margin-top:26px;
+    border:1px solid #1d3d4d;border-radius:10px;
+    background:#0b161e;
+    padding:18px 20px 20px;
+  }
+  .preview h3{font-size:14px;font-weight:500;color:#cfe9f2;margin-bottom:4px;}
+  .preview p{font-size:12px;color:var(--text-dim);margin-bottom:16px;}
+  .icon-grid{
+    display:grid;grid-template-columns:repeat(6,1fr);gap:14px;
+  }
+  .icon-cell{
+    border-radius:8px;padding:14px 8px 10px;
+    display:flex;flex-direction:column;align-items:center;gap:8px;
+    background:
+      linear-gradient(45deg,#121e26 25%, transparent 25%) 0 0/16px 16px,
+      linear-gradient(45deg, transparent 75%, #121e26 75%) 0 0/16px 16px,
+      linear-gradient(45deg, transparent 75%, #121e26 75%) 8px -8px/16px 16px,
+      linear-gradient(45deg,#121e26 25%, #0b161e 25%) 8px -8px/16px 16px;
+    border:1px solid rgba(34,74,92,.5);
+  }
+  .icon-cell svg{width:52px;height:52px;color:var(--accent);filter:drop-shadow(0 0 10px rgba(69,210,228,.35));}
+  .icon-cell em{font-style:normal;font-size:12px;color:#a9cfdd;}
+  .hint{margin-top:14px;font-size:12px;color:#5f8194;line-height:1.7;}
+  .hint code{background:#101f29;border:1px solid #1d3d4d;border-radius:3px;padding:1px 5px;color:#8fd4e2;}
+
+  @media (max-width:760px){
+    .screen{aspect-ratio:auto;height:auto;}
+    .sidebar{width:120px;flex:0 0 120px;padding:10px 8px;}
+    .nav-item svg{width:30px;height:30px;}
+    .nav-item span{font-size:12px;}
+    .icon-grid{grid-template-columns:repeat(3,1fr);}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== 图标定义（全部为透明背景的描边图标，fill:none） ===== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- 1. 系统状态：显示器 + 对勾 -->
+    <symbol id="ico-status" viewBox="0 0 48 48">
+      <rect x="6" y="8" width="36" height="25" rx="3.5"
+            fill="none" stroke="currentColor" stroke-width="2.2"/>
+      <path d="M18 40h12M24 33v7"
+            fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M14.5 20.5l5 5 10-9.5"
+            fill="none" stroke="currentColor" stroke-width="2.4"
+            stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+
+    <!-- 2. 监控设置：显示器 + 调节滑杆 -->
+    <symbol id="ico-monitor" viewBox="0 0 48 48">
+      <rect x="6" y="7" width="36" height="26" rx="3.5"
+            fill="none" stroke="currentColor" stroke-width="2.2"/>
+      <path d="M18 40h12M24 33v7"
+            fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M13 15h22M13 20.5h22M13 26h22"
+            fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity=".55"/>
+      <circle cx="18" cy="15" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/>
+      <circle cx="29" cy="20.5" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/>
+      <circle cx="22" cy="26" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/>
+    </symbol>
+
+    <!-- 3. 版本查询：放大镜 + 镜内版本号 v -->
+    <symbol id="ico-version" viewBox="0 0 48 48">
+      <!-- 镜片 -->
+      <circle cx="23" cy="21" r="12" fill="none" stroke="currentColor" stroke-width="2.4"/>
+      <!-- 镜片内的版本号 v -->
+      <path d="M18 16.4l5 5.6 5-5.6"
+            fill="none" stroke="currentColor" stroke-width="2.6"
+            stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- 手柄 -->
+      <path d="M31.5 29.5L40 38" fill="none" stroke="currentColor"
+            stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+
+    <!-- 4. 系统时间：时钟 -->
+    <symbol id="ico-clock" viewBox="0 0 48 48">
+      <circle cx="24" cy="25" r="16" fill="none" stroke="currentColor" stroke-width="2.2"/>
+      <path d="M24 15.5V25l6.5 4" fill="none" stroke="currentColor"
+            stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M19 6.5h10" fill="none" stroke="currentColor"
+            stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M24 6.5v3" fill="none" stroke="currentColor"
+            stroke-width="2.2" stroke-linecap="round"/>
+    </symbol>
+
+    <!-- 5. 网络设置：地球 + 节点 -->
+    <symbol id="ico-network" viewBox="0 0 48 48">
+      <circle cx="24" cy="24" r="15.5" fill="none" stroke="currentColor" stroke-width="2.2"/>
+      <ellipse cx="24" cy="24" rx="7.2" ry="15.5" fill="none" stroke="currentColor" stroke-width="1.7" opacity=".8"/>
+      <path d="M9 24h30M11.5 16.5h25M11.5 31.5h25"
+            fill="none" stroke="currentColor" stroke-width="1.7" opacity=".8"/>
+      <circle cx="34.5" cy="34.5" r="6.2" fill="#0b161e" stroke="currentColor" stroke-width="2.2"/>
+      <path d="M34.5 31.4v1.5M34.5 36.2v1.4M31.4 34.5h1.5M36.2 34.5h1.4"
+            fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+    </symbol>
+
+    <!-- 6. 设备信息：信息卡 -->
+    <symbol id="ico-device" viewBox="0 0 48 48">
+      <rect x="10" y="6" width="28" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="2.2"/>
+      <path d="M16 14h16M16 19h10" fill="none" stroke="currentColor"
+            stroke-width="1.9" stroke-linecap="round" opacity=".7"/>
+      <circle cx="24" cy="30" r="7.6" fill="none" stroke="currentColor" stroke-width="2.2"/>
+      <path d="M24 26.6v.2M24 29.4v4" fill="none" stroke="currentColor"
+            stroke-width="2.1" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="stage-title">
+  <h1>状态信息页 · 图标重设计</h1>
+  <span>左侧导航图标改为透明背景矢量图标（描边 2.2px，主色 #45D2E4）</span>
+</div>
+
+<!-- ==================== 屏幕 ==================== -->
+<div class="screen">
+  <!-- 顶部 -->
+  <div class="topbar">
+    <div class="run-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round">
+        <rect x="3.2" y="4.2" width="17.6" height="15.6" rx="3"/>
+        <path d="M7.6 12.2l3 3 6-6.2" stroke-linecap="round"/>
+      </svg>
+      <span>正常运行</span>
+    </div>
+    <span class="lamp"></span>
+
+    <button class="stop-btn"><span class="ico"></span>停止工作</button>
+
+    <div class="clock">
+      <svg class="ring" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+        <circle cx="12" cy="12" r="8.6"/>
+        <path d="M12 7.4V12l3.2 2" stroke-linecap="round"/>
+        <path d="M9.4 2.6h5.2M12 2.6v1.6" stroke-linecap="round"/>
+      </svg>
+      <div class="t"><b>2026-12-02</b><i>12:28:42</i></div>
+    </div>
+  </div>
+
+  <!-- 主体 -->
+  <div class="body">
+    <!-- 左侧导航 -->
+    <nav class="sidebar">
+      <div class="nav-item active">
+        <svg><use href="#ico-status"/></svg><span>系统状态</span>
+      </div>
+      <div class="nav-item">
+        <svg><use href="#ico-monitor"/></svg><span>监控设置</span>
+      </div>
+      <div class="nav-item">
+        <svg><use href="#ico-version"/></svg><span>版本查询</span>
+      </div>
+      <div class="nav-item">
+        <svg><use href="#ico-clock"/></svg><span>系统时间</span>
+      </div>
+      <div class="nav-item">
+        <svg><use href="#ico-network"/></svg><span>网络设置</span>
+      </div>
+      <div class="nav-item">
+        <svg><use href="#ico-device"/></svg><span>设备信息</span>
+      </div>
+    </nav>
+
+    <!-- 右侧内容 -->
+    <section class="content">
+      <div class="tabs">
+        <div class="tab">检测状态</div>
+        <div class="tab active">AI检测状态</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>AI状态信息</h2>
+          <div class="pager">
+            <button aria-label="上一页">‹</button>
+            <span class="page">1 / 2</span>
+            <button aria-label="下一页">›</button>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>通道</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>前视丢包数</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+            <tr><td>后视丢包数</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+            <tr><td>前视推理耗时(ms)</td><td>1.63</td><td>1.72</td><td>1.77</td><td>1.75</td><td>1.64</td><td>1.69</td></tr>
+            <tr><td>后视推理耗时(ms)</td><td>1.67</td><td>1.76</td><td>1.79</td><td>1.67</td><td>1.72</td><td>1.68</td></tr>
+            <tr><td>前视延迟超时数</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+            <tr><td>后视延迟超时数</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="footer">
+        <button class="btn primary">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 12a8 8 0 10-2.6 5.9"/>
+            <path d="M20 7v5h-5"/>
+          </svg>
+          刷新
+        </button>
+        <div class="right">
+          <button class="btn">复位</button>
+          <button class="btn">返回</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ==================== 图标预览 ==================== -->
+<section class="preview">
+  <h3>图标预览 · 透明背景</h3>
+  <p>棋盘格代表透明区域；图标为纯描边矢量（fill:none），不携带任何底色，可直接导出 SVG / PNG 使用。</p>
+  <div class="icon-grid">
+    <div class="icon-cell"><svg><use href="#ico-status"/></svg><em>系统状态</em></div>
+    <div class="icon-cell"><svg><use href="#ico-monitor"/></svg><em>监控设置</em></div>
+    <div class="icon-cell"><svg><use href="#ico-version"/></svg><em>版本查询</em></div>
+    <div class="icon-cell"><svg><use href="#ico-clock"/></svg><em>系统时间</em></div>
+    <div class="icon-cell"><svg><use href="#ico-network"/></svg><em>网络设置</em></div>
+    <div class="icon-cell"><svg><use href="#ico-device"/></svg><em>设备信息</em></div>
+  </div>
+  <div class="hint">
+    设计规范：48×48 画布 · 2.2px 描边 · 圆角端点 · 主色 <code>#45D2E4</code>（选中态同色 + 发光）· 常态 <code>#9FC4D2</code>；<br>
+    语义：状态=显示器+对勾；监控设置=显示器+滑杆；版本查询=放大镜+版本号 v；系统时间=时钟；网络设置=地球+节点；设备信息=信息卡。
+  </div>
+</section>
+
+</body>
+</html>

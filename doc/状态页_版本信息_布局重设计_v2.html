@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Version Page · 参考总览布局 v2</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:1024px; height:768px; overflow:hidden; }
+  body {
+    font-family:"SF Pro Display","PingFang SC","Helvetica Neue",sans-serif;
+    background:
+      radial-gradient(1200px 520px at 70% -10%, rgba(20,82,110,.30), transparent 62%),
+      linear-gradient(160deg,#071521 0%,#06111c 60%,#040c14 100%);
+    color:#e8f6ff;
+  }
+
+  /* 顶栏 */
+  .topbar {
+    position:absolute; left:0; top:0; width:1024px; height:52px;
+    background:linear-gradient(180deg,rgba(14,36,52,.95),rgba(8,22,34,.95));
+    border-bottom:1px solid rgba(79,209,232,.28);
+    display:flex; align-items:center; gap:44px; padding:0 24px;
+  }
+  .topbar .item { display:flex; align-items:center; gap:10px; font-size:22px; color:#dff4ff; }
+  .dot { width:26px; height:26px; border-radius:50%; border:2px solid #9fd0e0; }
+
+  /* 左侧导航 */
+  .nav { position:absolute; left:0; top:50px; width:220px; bottom:0; padding-top:20px; }
+  .nav .n { display:flex; align-items:center; gap:14px; padding:12px 22px; font-size:21px; color:#bcd9e7; }
+  .nav .n .sq { width:34px; height:30px; border-radius:5px; background:linear-gradient(145deg,#2d7c9b,#14445c); }
+  .nav .n.active { background:linear-gradient(90deg,rgba(79,209,232,.22),transparent); color:#fff; }
+
+  /* 内容 */
+  .content { position:absolute; left:238px; top:60px; right:14px; bottom:12px; display:flex; flex-direction:column; }
+
+  /* 顶部统计条（软件版本在第一位） */
+  .stats { display:grid; grid-template-columns:1.35fr 1fr 1fr 1fr; gap:10px; height:86px; }
+  .stat {
+    border:1px solid rgba(79,209,232,.18); border-radius:8px;
+    background:linear-gradient(180deg,rgba(12,34,50,.72),rgba(7,20,32,.86));
+    padding:10px 14px;
+  }
+  .stat .k { font-family:"SF Mono",monospace; font-size:11px; letter-spacing:2px; color:#6FA0B8; }
+  .stat .v { margin-top:6px; font-family:"SF Mono",monospace; font-size:30px; letter-spacing:1px; color:#EAFBFF; }
+  .stat .v small { font-size:13px; color:#5F8EA3; letter-spacing:1px; }
+  .stat .v.ok { color:#5FE3C0; }
+  .stat .v.bad { color:#FF6B6B; }
+
+  /* 主体：左宽右窄 */
+  .main { flex:1; margin-top:10px; display:flex; gap:10px; min-height:0; }
+  .card {
+    position:relative; border:1px solid rgba(79,209,232,.18); border-radius:8px;
+    background:linear-gradient(180deg,rgba(10,30,46,.62),rgba(6,18,30,.82));
+    padding:12px 14px;
+  }
+  .card.left { flex:1; }
+  .card.right { width:320px; }
+
+  .card-title { display:flex; align-items:center; height:34px; }
+  .card-title .t { font-size:22px; letter-spacing:1px; color:#DFF4FF; }
+  .card-title .s { margin-left:12px; font-family:"SF Mono",monospace; font-size:11px; letter-spacing:2px; color:#5F8EA3; }
+  .card-title .pager { margin-left:auto; display:flex; align-items:center; gap:8px; }
+  .pg {
+    width:34px; height:28px; border-radius:5px; border:1px solid rgba(79,209,232,.35);
+    background:rgba(10,28,42,.85); color:#CFE8F6; font-size:16px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .pg.disabled { opacity:.3; }
+  .pg-num { font-family:"SF Mono",monospace; font-size:12px; color:#5F8EA3; }
+
+  /* 版本矩阵 */
+  .matrix { margin-top:8px; }
+  .mhead, .mrow { display:grid; grid-template-columns:90px 1fr 1fr 1fr 1fr; gap:8px; align-items:center; }
+  .mhead { height:40px; border-bottom:1px solid rgba(79,209,232,.22); }
+  .mhead div { font-size:17px; color:#CFE6F2; text-align:center; }
+  .mhead div:first-child { text-align:left; padding-left:6px; }
+
+  .mrow { height:64px; border-bottom:1px solid rgba(79,209,232,.06); }
+  .mrow .no { font-family:"SF Mono",monospace; font-size:22px; color:#EAFBFF; padding-left:10px; }
+
+  .chip {
+    height:42px; border-radius:6px; display:flex; align-items:center; justify-content:center; gap:8px;
+    font-family:"SF Mono",monospace; font-size:16px; letter-spacing:.5px;
+    border:1px solid rgba(95,227,192,.45); color:#DFFFF7; background:rgba(95,227,192,.07);
+  }
+  .chip.bad { border-color:rgba(255,107,107,.45); color:#FFB3B3; background:rgba(255,107,107,.07); }
+  .chip .dot2 { width:7px; height:7px; border-radius:50%; background:#5FE3C0; box-shadow:0 0 6px #5FE3C0; }
+  .chip.bad .dot2 { background:#FF6B6B; box-shadow:0 0 6px #FF6B6B; }
+
+  /* 右侧控制板 */
+  .ctrl-grid { margin-top:8px; display:grid; grid-template-columns:110px 1fr; gap:10px; align-items:center; }
+  .ctrl-grid .k { font-size:20px; color:#EAFBFF; }
+  .ctrl-grid .h { font-size:15px; color:#9FC6D8; text-align:center; }
+
+  .empty-hint { margin-top:12px; font-family:"SF Mono",monospace; font-size:11px; letter-spacing:2px; color:#3F6373; }
+
+  /* 底部按钮 */
+  .bottom { height:54px; display:flex; align-items:center; justify-content:flex-end; gap:14px; }
+  .btn {
+    height:44px; border-radius:8px; padding:0 26px;
+    border:1px solid rgba(79,209,232,.4);
+    background:linear-gradient(145deg,rgba(24,52,76,.9),rgba(13,33,51,.9));
+    color:#d8f1ff; font-size:20px; display:flex; align-items:center; gap:10px;
+  }
+  .btn .ico { width:20px; height:20px; border-radius:50%; border:2px solid #7FF0FF; box-shadow:0 0 8px rgba(127,240,255,.55); }
+</style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="item"><span class="dot"></span>Video</div>
+    <div class="item"><span class="dot"></span>Shutdown</div>
+    <div class="item"><span class="dot"></span>Save</div>
+    <div class="item"><span class="dot"></span>Work</div>
+  </div>
+
+  <div class="nav">
+    <div class="n"><span class="sq"></span>Status</div>
+    <div class="n"><span class="sq"></span>Alarm</div>
+    <div class="n active"><span class="sq"></span>Version</div>
+    <div class="n"><span class="sq"></span>System Time</div>
+    <div class="n"><span class="sq"></span>Network</div>
+    <div class="n"><span class="sq"></span>Device</div>
+  </div>
+
+  <div class="content">
+
+    <!-- 顶部统计：软件版本 + 检测汇总 -->
+    <div class="stats">
+      <div class="stat">
+        <div class="k">SOFTWARE VERSION</div>
+        <div class="v">V1.00 <small>/ 2026.11.26</small></div>
+      </div>
+      <div class="stat">
+        <div class="k">CAMERAS</div>
+        <div class="v ok">02 <small>/ 04</small></div>
+      </div>
+      <div class="stat">
+        <div class="k">AI BOARDS</div>
+        <div class="v ok">02 <small>/ 04</small></div>
+      </div>
+      <div class="stat">
+        <div class="k">CONTROL</div>
+        <div class="v bad">01 <small>/ 01 ERROR</small></div>
+      </div>
+    </div>
+
+    <div class="main">
+      <!-- 左侧：相机 + AI 板版本 -->
+      <div class="card left">
+        <div class="card-title">
+          <div class="t">CAMERA / AI MATRIX</div>
+          <div class="s">FIRMWARE VERSION · LIVE</div>
+          <div class="pager"><div class="pg disabled">‹</div><div class="pg-num">1 / 1</div><div class="pg">›</div></div>
+        </div>
+
+        <div class="matrix">
+          <div class="mhead">
+            <div>Chute</div><div>Front</div><div>Rear</div><div>AI Front</div><div>AI Rear</div>
+          </div>
+
+          <div class="mrow">
+            <div class="no">01</div>
+            <div class="chip bad"><span class="dot2"></span>NULL</div>
+            <div class="chip bad"><span class="dot2"></span>NULL</div>
+            <div class="chip bad"><span class="dot2"></span>NULL</div>
+            <div class="chip bad"><span class="dot2"></span>NULL</div>
+          </div>
+
+          <div class="mrow">
+            <div class="no">02</div>
+            <div class="chip"><span class="dot2"></span>V1.02</div>
+            <div class="chip"><span class="dot2"></span>V1.02</div>
+            <div class="chip"><span class="dot2"></span>V1.01</div>
+            <div class="chip"><span class="dot2"></span>V1.01</div>
+          </div>
+
+          <div class="mrow">
+            <div class="no">03</div>
+            <div class="chip"><span class="dot2"></span>V1.02</div>
+            <div class="chip"><span class="dot2"></span>V1.02</div>
+            <div class="chip"><span class="dot2"></span>V1.01</div>
+            <div class="chip"><span class="dot2"></span>V1.01</div>
+          </div>
+        </div>
+
+        <div class="empty-hint">版本按通道实时读取，NULL 表示未检测到对应板卡</div>
+      </div>
+
+      <!-- 右侧：控制板 -->
+      <div class="card right">
+        <div class="card-title">
+          <div class="t">CONTROL BOARD</div>
+          <div class="s">VERSION</div>
+        </div>
+
+        <div class="ctrl-grid">
+          <div class="k">CTRL</div>
+          <div class="h">CTRL-01</div>
+          <div class="k">Version</div>
+          <div class="chip bad"><span class="dot2"></span>NULL</div>
+        </div>
+
+        <div class="empty-hint">通信异常时版本显示 NULL</div>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <div class="btn"><span class="ico"></span>Refresh</div>
+      <div class="btn">Back</div>
+    </div>
+
+  </div>
+
+</body>
+</html>

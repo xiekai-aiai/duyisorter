@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>物料照片页 · 布局重设计 v2</title>
+<style>
+  :root{
+    --bg:#071722;--txt:#EAFBFF;--sub:#6FA0B8;--muted:#5F8EA3;
+    --cyan:#7FF0FF;--line:rgba(79,209,232,.38);--ok:#5FE3C0;--danger:#FF6B6B;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#040C14;color:var(--txt);
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    display:flex;flex-direction:column;align-items:center;gap:18px;padding:22px 0 40px}
+  .screen{position:relative;width:1024px;height:768px;overflow:hidden;padding:14px;
+    display:flex;flex-direction:column;gap:12px;
+    background:
+      radial-gradient(1100px 560px at 45% -10%, rgba(28,86,120,.32), transparent 60%),
+      radial-gradient(900px 520px at 100% 110%, rgba(20,64,92,.26), transparent 60%),
+      var(--bg);
+    border:1px solid rgba(79,209,232,.18);border-radius:6px;box-shadow:0 18px 60px rgba(0,0,0,.55)}
+  /* 页头 */
+  .head{height:40px;display:flex;align-items:center;gap:12px;padding:0 4px}
+  .head h1{font-size:24px;font-weight:600;letter-spacing:1px}
+  .head .sub{font-family:"DejaVu Sans Mono",monospace;font-size:11px;color:var(--muted);letter-spacing:2px}
+  .head .pageInfo{margin-left:auto;font-size:14px;color:#9FC6D8;
+    font-family:"DejaVu Sans Mono",monospace;border:1px solid rgba(79,209,232,.28);
+    border-radius:4px;padding:4px 12px;background:rgba(10,28,42,.7)}
+  /* 主体 */
+  .main{flex:1;display:flex;gap:12px;min-height:0}
+  .grid{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:14px}
+  /* 照片卡：照片铺满，胶囊按钮悬浮在卡内底部 */
+  .card{position:relative;border-radius:10px;overflow:hidden;
+    background:linear-gradient(180deg, rgba(13,34,50,.9), rgba(7,20,32,.95));
+    border:1px solid rgba(79,209,232,.20);display:flex;flex-direction:column;gap:10px;
+    align-items:center;justify-content:center;
+    color:#3E6076;font-size:13px;letter-spacing:1px}
+  .card.has{border-color:rgba(127,240,255,.45);
+    background:linear-gradient(180deg, rgba(16,52,74,.9), rgba(8,24,38,.95));color:#9FC6D8}
+  .card.on{border:2px solid var(--cyan);box-shadow:0 0 18px rgba(127,240,255,.22)}
+  .card .ph{width:52px;height:52px;border:2px dashed rgba(79,209,232,.26);border-radius:10px}
+  .card.has .ph{display:none}
+  .card .idx{position:absolute;left:12px;top:10px;font-family:"DejaVu Sans Mono",monospace;
+    font-size:13px;color:#7FA8BC;letter-spacing:1px}
+  .card.has .idx{color:var(--ok)}
+  /* 悬浮胶囊标签按钮 */
+  .tag{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);
+    width:156px;height:34px;display:flex;align-items:center;justify-content:center;gap:8px;
+    font-size:16px;color:#EAFBFF;border-radius:18px;
+    background:rgba(9,30,46,.86);border:1px solid rgba(79,209,232,.42);
+    box-shadow:0 2px 10px rgba(0,0,0,.45), inset 0 0 14px rgba(79,209,232,.10)}
+  .tag .pen{font-size:12px;color:var(--cyan);opacity:.9}
+  .tag.on{background:rgba(20,70,96,.92);border:2px solid var(--cyan);color:#F4FEFF;
+    box-shadow:0 0 16px rgba(127,240,255,.35)}
+  .tag.dim{color:#6C93A6;border-color:rgba(79,209,232,.20)}
+  /* 右侧面板 */
+  .side{width:214px;display:flex;flex-direction:column;
+    background:linear-gradient(160deg, rgba(22,58,82,.55), rgba(9,26,40,.72));
+    border:1px solid rgba(79,209,232,.22);border-radius:10px;padding:14px 12px;gap:12px}
+  .secTitle{font-size:12px;color:var(--muted);letter-spacing:2px;
+    font-family:"DejaVu Sans Mono",monospace;display:flex;align-items:center;gap:8px}
+  .secTitle::after{content:"";flex:1;height:1px;background:rgba(79,209,232,.20)}
+  /* 分段控件 */
+  .seg{display:flex;height:38px;border:1px solid rgba(79,209,232,.32);border-radius:6px;overflow:hidden}
+  .seg div{flex:1;display:flex;align-items:center;justify-content:center;font-size:16px;color:#BBD8E6;
+    background:linear-gradient(180deg, rgba(18,48,68,.9), rgba(9,26,40,.9))}
+  .seg div + div{border-left:1px solid rgba(79,209,232,.24)}
+  .seg div.on{color:#F4FEFF;background:linear-gradient(180deg, rgba(38,120,150,.75), rgba(14,52,72,.9));
+    box-shadow:inset 0 0 16px rgba(127,240,255,.22)}
+  /* 步进 */
+  .step{display:flex;align-items:center;gap:8px}
+  .sq{width:44px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:6px;
+    font-size:20px;color:var(--cyan);border:1px solid rgba(79,209,232,.32);
+    background:linear-gradient(180deg, rgba(20,54,78,.95), rgba(10,28,44,.95))}
+  .lcd{flex:1;height:40px;display:flex;align-items:center;justify-content:center;
+    font-family:"DejaVu Sans Mono",monospace;font-size:22px;letter-spacing:3px;color:#E6FBFF;
+    background:rgba(6,20,30,.92);border:1px solid rgba(79,209,232,.30);border-radius:6px}
+  .nameBox{height:36px;display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:6px;
+    background:rgba(14,39,57,.9);border:1px solid rgba(111,160,184,.30);font-size:15px;color:#CFE7F3}
+  .nameBox .pen{margin-left:auto;color:var(--cyan);font-size:12px}
+  .btn{height:38px;display:flex;align-items:center;justify-content:center;border-radius:6px;
+    font-size:16px;color:#DFF4FF;border:1px solid rgba(79,209,232,.32);
+    background:linear-gradient(180deg, rgba(20,54,78,.95), rgba(10,28,44,.95))}
+  .chkRow{display:flex;align-items:center;gap:10px;font-size:15px;color:#DCEFF8}
+  .chk{width:20px;height:20px;border:2px solid rgba(127,240,255,.75);border-radius:3px;position:relative}
+  .chk.on{background:rgba(127,240,255,.22)}
+  .chk.on::after{content:"✓";position:absolute;left:3px;top:-3px;color:var(--cyan);font-size:14px}
+  .divider{height:1px;background:rgba(79,209,232,.18)}
+  .bottomTools{margin-top:auto;display:flex;flex-direction:column;gap:10px}
+  .toolRow{display:flex;gap:8px}
+  .tool{flex:1;height:38px;display:flex;align-items:center;justify-content:center;border-radius:6px;
+    font-size:17px;color:var(--cyan);border:1px solid rgba(79,209,232,.32);
+    background:linear-gradient(180deg, rgba(18,50,72,.95), rgba(9,26,40,.95))}
+  .cta{height:46px;display:flex;align-items:center;justify-content:center;border-radius:8px;
+    font-size:18px;font-weight:600;letter-spacing:1px;color:#062030;
+    background:linear-gradient(180deg,#9FF7FF,#52C8DA);box-shadow:0 0 20px rgba(127,240,255,.35)}
+  /* 底部 */
+  .bottom{height:54px;display:flex;align-items:center;gap:12px}
+  .b{height:46px;display:flex;align-items:center;justify-content:center;border-radius:8px;
+    font-size:19px;color:#DFF4FF;border:1px solid rgba(79,209,232,.30);
+    background:linear-gradient(180deg, rgba(20,54,78,.95), rgba(10,28,44,.95))}
+  .b.primary{width:250px;color:#F4FEFF;border-color:rgba(127,240,255,.72);
+    box-shadow:0 0 18px rgba(127,240,255,.22), inset 0 0 18px rgba(127,240,255,.10)}
+  .b.danger{width:132px;color:#FFB3B3;border-color:rgba(255,107,107,.45)}
+  .b.dis{color:#456577;border-color:rgba(79,209,232,.14)}
+  .b.nav{width:132px}
+  .b.ret{width:132px;margin-left:auto}
+  /* 说明 */
+  .notes{width:1024px;background:#08141F;border:1px solid rgba(79,209,232,.18);border-radius:8px;
+    padding:16px 22px;color:#B9D8E6;font-size:13px;line-height:1.9}
+  .notes h2{font-size:15px;color:#7FF0FF;margin-bottom:8px;letter-spacing:1px}
+  .notes li{margin-left:18px}
+  .notes b{color:#EAFBFF}
+</style>
+</head>
+<body>
+
+<div class="screen">
+  <div class="head">
+    <h1>物料照片</h1>
+    <span class="sub">MATERIAL SAMPLES</span>
+    <span class="pageInfo">第 1 / 2 页</span>
+  </div>
+
+  <div class="main">
+    <div class="grid">
+      <div class="card has on"><span class="idx">01</span>物料照片<div class="tag on">物料 1<span class="pen">✎</span></div></div>
+      <div class="card has"><span class="idx">02</span>物料照片<div class="tag">物料 2<span class="pen">✎</span></div></div>
+      <div class="card"><div class="ph"></div><span class="idx">03</span>未拍摄<div class="tag dim">物料 3<span class="pen">✎</span></div></div>
+      <div class="card"><div class="ph"></div><span class="idx">04</span>未拍摄<div class="tag dim">物料 4<span class="pen">✎</span></div></div>
+      <div class="card"><div class="ph"></div><span class="idx">05</span>未拍摄<div class="tag dim">物料 5<span class="pen">✎</span></div></div>
+      <div class="card"><div class="ph"></div><span class="idx">06</span>未拍摄<div class="tag dim">物料 6<span class="pen">✎</span></div></div>
+    </div>
+
+    <div class="side">
+      <div class="secTitle">视角</div>
+      <div class="seg"><div class="on">前</div><div>后</div></div>
+
+      <div class="secTitle">通道</div>
+      <div class="step">
+        <div class="sq">－</div>
+        <div class="lcd">01</div>
+        <div class="sq">＋</div>
+      </div>
+
+      <div class="secTitle">物料</div>
+      <div class="nameBox">material<span class="pen">✎</span></div>
+      <div class="btn">单独设置</div>
+      <div class="chkRow"><span class="chk on"></span>同步拍照</div>
+
+      <div class="bottomTools">
+        <div class="divider"></div>
+        <div class="toolRow">
+          <div class="tool">🔧</div>
+          <div class="tool">🗑</div>
+        </div>
+        <div class="cta">智能分析</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="b primary">拍摄</div>
+    <div class="b danger">删除</div>
+    <div class="b nav dis">上一页</div>
+    <div class="b nav">下一页</div>
+    <div class="b ret">返回</div>
+  </div>
+</div>
+
+<div class="notes">
+  <h2>v2 设计说明（与 v1 的差异）</h2>
+  <ul>
+    <li><b>标签按钮改为「卡片内悬浮胶囊」</b>：156×34、圆角 18px、半透明深底 + 青色描边，浮在照片卡内底部居中，不再占用卡片外部高度 → <b>照片可视面积比 v1 大 40px</b>（v1 的按钮在卡外，占掉一行）。</li>
+    <li><b>卡片改为整块照片 + 左上角两位序号</b>：已拍序号为绿色、未拍为灰；选中卡加 2px 青色高亮，悬浮按钮同步高亮。</li>
+    <li><b>右侧面板简化为一列</b>：视角用分段控件（前 / 后 一体式）、通道加大号数码框（22px）、物料名可点击改名，其余功能保持：单独设置 / 同步拍照 / 工具 / 智能分析。</li>
+    <li><b>底部操作条</b>：拍摄（250px 主按钮）、删除（红系）、上一页 / 下一页 / 返回（右对齐），分页语义不变。</li>
+    <li>配色与 v1 一致（#EAFBFF / #6FA0B8 / #7FF0FF / #5FE3C0），便于二选一后直接落地。</li>
+  </ul>
+</div>
+
+</body>
+</html>

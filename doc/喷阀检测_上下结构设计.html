@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>喷阀检测 · 上下结构</title>
+<style>
+    :root{
+        --cyan:#7FF0FF;
+        --cyan-2:#4FD1E8;
+        --cyan-deep:#1B6E8C;
+        --line:rgba(79,209,232,.30);
+        --text:#EAFBFF;
+        --text-dim:#5F8EA3;
+        --ok:#5FE3C0;
+    }
+
+    *{box-sizing:border-box;margin:0;padding:0;}
+
+    html,body{
+        height:100%;background:#01070C;overflow:hidden;
+        font-family:"HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+        color:var(--text);user-select:none;
+    }
+
+    #stage{
+        position:absolute;left:50%;top:50%;
+        width:1024px;height:768px;
+        transform:translate(-50%,-50%) scale(var(--s,1));
+        background:
+            radial-gradient(900px 480px at 12% -6%, rgba(27,110,140,.22), transparent 62%),
+            radial-gradient(760px 420px at 96% 106%, rgba(79,209,232,.08), transparent 62%),
+            linear-gradient(168deg,#061522 0%,#040F1A 52%,#02090F 100%);
+        overflow:hidden;
+    }
+    #stage::before{
+        content:"";position:absolute;inset:0;pointer-events:none;
+        background-image:
+            linear-gradient(rgba(79,209,232,.045) 1px,transparent 1px),
+            linear-gradient(90deg,rgba(79,209,232,.045) 1px,transparent 1px);
+        background-size:48px 48px;
+        mask-image:radial-gradient(110% 85% at 50% 42%,#000 42%,transparent 100%);
+    }
+    #stage::after{
+        content:"";position:absolute;inset:-40% -20%;pointer-events:none;
+        background:linear-gradient(115deg,transparent 42%,rgba(127,240,255,.04) 50%,transparent 58%);
+        animation:sheen 16s linear infinite;
+    }
+    @keyframes sheen{0%{transform:translateX(-30%);}100%{transform:translateX(30%);}}
+
+    /* ---------------- 顶栏 ---------------- */
+    header{
+        position:relative;height:72px;display:flex;align-items:center;
+        padding:0 26px;gap:30px;
+    }
+    .op{display:flex;align-items:center;gap:9px;font-size:17px;color:#D6EEF9;cursor:pointer;transition:.18s;}
+    .op svg{width:25px;height:25px;stroke:var(--cyan);fill:none;stroke-width:1.7;}
+    .op:hover{color:#fff;filter:drop-shadow(0 0 8px rgba(127,240,255,.55));}
+    .clock{margin-left:auto;text-align:right;line-height:1.2;}
+    .clock .d{font-size:13px;color:#6C93A6;letter-spacing:1px;}
+    .clock .t{font-size:22px;font-weight:600;letter-spacing:2px;font-family:"DejaVu Sans Mono",monospace;
+              text-shadow:0 0 12px rgba(127,240,255,.30);}
+    header .edge{position:absolute;left:0;right:0;bottom:0;height:1px;
+        background:linear-gradient(90deg,rgba(79,209,232,.05),rgba(79,209,232,.45) 18%,rgba(79,209,232,.12) 70%,transparent);}
+
+    /* ---------------- 主体：上下结构 ---------------- */
+    main{
+        height:calc(768px - 72px - 58px - 58px);
+        padding:14px 20px 10px;
+        display:flex;flex-direction:column;gap:14px;
+    }
+
+    .card{
+        position:relative;border-radius:8px;
+        background:linear-gradient(160deg,rgba(22,58,82,.78),rgba(9,26,40,.94));
+        border:1px solid var(--line);
+        box-shadow:inset 0 1px 0 rgba(127,240,255,.06);
+    }
+    .card .bar{
+        position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;
+        background:linear-gradient(180deg,transparent,var(--cyan),transparent);opacity:.5;
+    }
+
+    /* ---- 第一行：设置 ---- */
+    .setup{
+        flex:0 0 72px;
+        display:flex;align-items:center;gap:18px;
+        padding:0 22px;
+    }
+    .group{display:flex;align-items:center;gap:12px;}
+    .gName{font-size:12.5px;letter-spacing:2px;color:#5F8EA3;}
+    .divider{width:1px;height:30px;background:linear-gradient(180deg,transparent,rgba(79,209,232,.28),transparent);}
+
+    .seg{display:flex;gap:6px;}
+    .segItem{
+        height:40px;padding:0 22px;
+        display:flex;align-items:center;justify-content:center;
+        font-size:15px;letter-spacing:1px;color:#CFEAF6;
+        background:linear-gradient(180deg,rgba(15,44,64,.95),rgba(8,22,33,.95));
+        border:1px solid rgba(79,233,255,.22);border-radius:4px;
+        cursor:pointer;transition:.15s;
+    }
+    .segItem:hover{border-color:rgba(127,240,255,.5);}
+    .segItem.on{
+        color:#EFFFFF;border-color:rgba(127,240,255,.8);
+        background:linear-gradient(180deg,rgba(31,92,120,.95),rgba(11,40,56,.95));
+        box-shadow:inset 0 0 16px rgba(127,240,255,.16),0 0 10px rgba(127,240,255,.18);
+    }
+
+    /* 连续喷阀：按钮式，按下=开启（实底），弹起=关闭（描边） */
+    .loopBtn{
+        height:44px;padding:0 26px;border-radius:4px;
+        display:flex;align-items:center;justify-content:center;
+        font-size:15px;letter-spacing:1px;color:#CFEAF6;
+        background:linear-gradient(180deg,rgba(15,44,64,.95),rgba(8,22,33,.95));
+        border:1px solid rgba(79,233,255,.24);
+        cursor:pointer;transition:.16s;
+    }
+    .loopBtn:hover{border-color:rgba(127,240,255,.5);}
+    .loopBtn.on{
+        color:#04222E;font-weight:700;
+        background:linear-gradient(180deg,#C8FAFF,#4FD1E8);
+        border-color:#C8FAFF;
+        box-shadow:0 0 16px rgba(127,240,255,.40);
+    }
+
+    .runState{
+        margin-left:auto;display:flex;align-items:center;gap:9px;
+        height:38px;padding:0 16px;border-radius:4px;
+        border:1px dashed rgba(79,209,232,.20);background:rgba(3,12,19,.35);
+        font-size:13.5px;color:#8FB6C6;
+    }
+    .runState i{
+        width:8px;height:8px;border-radius:50%;background:#3D5A69;
+        transform:scale(1);transition:background .2s;
+    }
+    .runState.on{color:#DFFBF4;border-color:rgba(95,227,192,.45);}
+    /* 检测过程中：绿色呼吸灯（胀缩 + 光晕明暗交替） */
+    .runState.on i{
+        background:var(--ok);
+        animation:breathe 1.6s ease-in-out infinite;
+    }
+    @keyframes breathe{
+        0%,100%{
+            opacity:.35;transform:scale(.82);
+            box-shadow:0 0 3px rgba(95,227,192,.45);
+        }
+        50%{
+            opacity:1;transform:scale(1.20);
+            box-shadow:0 0 12px rgba(95,227,192,.95),0 0 26px rgba(95,227,192,.45);
+        }
+    }
+
+    /* ---- 第二行：喷阀序号 ---- */
+    .counter{
+        flex:1;min-height:0;
+        display:flex;flex-direction:column;
+        padding:14px 22px 18px;
+        gap:6px;
+    }
+    .cTitle{display:flex;align-items:baseline;gap:10px;}
+    .cTitle .cn{font-size:13px;letter-spacing:2px;color:#8FB6C6;}
+    .cTitle .en{font-size:10px;letter-spacing:2.5px;color:#456F82;font-family:"DejaVu Sans Mono",monospace;}
+    .cTitle .now{
+        margin-left:auto;font-size:12px;letter-spacing:1px;color:#5F8EA3;
+        font-family:"DejaVu Sans Mono",monospace;
+    }
+    .cTitle .now b{color:var(--cyan);font-size:15px;}
+
+    .digitRow{flex:1;display:flex;align-items:center;justify-content:center;gap:28px;}
+
+    .adj{
+        width:74px;height:74px;flex:0 0 auto;border-radius:10px;
+        display:flex;align-items:center;justify-content:center;
+        font-size:34px;line-height:1;color:var(--cyan);
+        background:linear-gradient(180deg,rgba(18,50,72,.95),rgba(9,26,40,.95));
+        border:1px solid rgba(79,233,255,.34);cursor:pointer;transition:.15s;
+    }
+    .adj:hover{border-color:var(--cyan);box-shadow:0 0 16px rgba(127,240,255,.38);}
+    .adj:active{transform:scale(.96);background:rgba(20,70,96,.95);}
+
+    .digit{
+        position:relative;min-width:250px;height:104px;
+        display:flex;flex-direction:column;align-items:center;justify-content:center;
+        border-radius:10px;
+        background:
+            radial-gradient(120% 100% at 50% 0%, rgba(27,110,140,.35), transparent 72%),
+            #04131D;
+        border:1px solid rgba(79,233,255,.34);
+        box-shadow:inset 0 0 30px rgba(127,240,255,.10),0 0 20px rgba(27,110,140,.25);
+    }
+    .digit .num{
+        font-size:54px;font-weight:700;line-height:1;letter-spacing:5px;
+        font-family:"DejaVu Sans Mono",monospace;color:var(--cyan);
+        text-shadow:0 0 18px rgba(127,240,255,.50);
+    }
+    .digit .tag{
+        position:absolute;top:7px;right:12px;font-size:10px;letter-spacing:2.5px;
+        color:#4E7E93;font-family:"DejaVu Sans Mono",monospace;
+    }
+
+    /* ---- 喷阀条：贴卡片底部、横跨整页宽度；数量随机型变化，不显示刻度 ---- */
+    .sldWrap{
+        flex:0 0 auto;display:flex;align-items:center;gap:16px;
+        padding-top:12px;border-top:1px solid rgba(79,209,232,.12);
+    }
+    .sHeadTag{flex:0 0 auto;font-size:12px;letter-spacing:2px;color:#5F8EA3;}
+    .sld{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:32px;background:transparent;cursor:pointer;}
+    .sld::-webkit-slider-runnable-track{
+        height:10px;border-radius:5px;
+        background:linear-gradient(90deg,#1B6E8C,#7FF0FF) no-repeat;
+        background-size:var(--p,0%) 100%;
+        background-color:rgba(127,240,255,.08);
+        border:1px solid rgba(79,209,232,.20);
+        box-shadow:inset 0 0 10px rgba(0,0,0,.45);
+    }
+    /* 手柄：竖条 */
+    .sld::-webkit-slider-thumb{
+        -webkit-appearance:none;width:14px;height:30px;border-radius:4px;margin-top:-10px;
+        background:linear-gradient(180deg,#DFFEFF,#7FF0FF 55%,#2A8FB0);
+        border:1px solid rgba(127,240,255,.95);
+        box-shadow:0 0 12px rgba(127,240,255,.85),0 0 24px rgba(127,240,255,.30);
+    }
+
+    /* ---- 第四行：操作按钮 ---- */
+    .actions{flex:0 0 66px;display:flex;align-items:center;justify-content:center;gap:18px;}
+    .big{
+        height:62px;display:flex;align-items:center;justify-content:center;
+        font-size:20px;letter-spacing:3px;border-radius:6px;cursor:pointer;transition:.18s;
+    }
+    .big.start{
+        width:340px;color:#04222E;font-weight:700;
+        background:linear-gradient(180deg,#C8FAFF,#4FD1E8);
+        border:1px solid #C8FAFF;box-shadow:0 0 22px rgba(127,240,255,.35);
+    }
+    .big.start:hover{box-shadow:0 0 30px rgba(127,240,255,.55);}
+    .big.stop{
+        width:220px;color:#FFB4B4;
+        background:linear-gradient(180deg,rgba(46,26,32,.95),rgba(22,12,16,.95));
+        border:1px solid rgba(255,107,107,.45);
+    }
+    .big.stop:hover{border-color:#FF6B6B;box-shadow:0 0 16px rgba(255,107,107,.28);}
+
+    /* ---------------- 工具行 ---------------- */
+    .dock{height:58px;padding:0 22px;display:flex;align-items:center;gap:18px;}
+    .dockTitle{display:flex;align-items:baseline;gap:10px;}
+    .dockTitle .cn{font-size:17px;letter-spacing:2px;color:#D6EEF9;}
+    .dockTitle .en{font-size:11px;letter-spacing:2.5px;color:#4E7E93;font-family:"DejaVu Sans Mono",monospace;}
+    .backBtn{
+        margin-left:auto;height:38px;padding:0 22px;border-radius:4px;
+        display:flex;align-items:center;gap:8px;
+        font-size:15px;color:#CFEAF6;
+        background:linear-gradient(180deg,rgba(17,46,68,.96),rgba(8,23,35,.96));
+        border:1px solid rgba(79,233,255,.22);cursor:pointer;transition:.18s;
+    }
+    .backBtn:hover{border-color:rgba(127,240,255,.5);color:#fff;}
+    .backBtn svg{width:18px;height:18px;stroke:var(--cyan);fill:none;stroke-width:2;}
+
+    /* ---------------- 底部功能键 ---------------- */
+    footer{height:58px;padding:0 16px 12px;display:flex;gap:10px;}
+    .fn{
+        position:relative;flex:1;display:flex;align-items:center;justify-content:center;
+        font-size:17px;letter-spacing:1px;color:#CFEAF6;
+        background:linear-gradient(180deg,rgba(17,46,68,.96),rgba(8,23,35,.96));
+        border:1px solid rgba(79,233,255,.22);border-radius:5px;
+        cursor:pointer;transition:.18s;
+    }
+    .fn:hover{color:#fff;border-color:rgba(127,240,255,.5);}
+    .fn.cur{color:#EFFFFF;border-color:rgba(127,240,255,.75);
+        box-shadow:inset 0 0 18px rgba(127,240,255,.10),0 0 12px rgba(127,240,255,.16);}
+    .fn.cur::before{
+        content:"";position:absolute;left:18%;right:18%;top:-1px;height:2px;border-radius:2px;
+        background:linear-gradient(90deg,transparent,var(--cyan),transparent);
+        box-shadow:0 0 10px rgba(127,240,255,.8);
+    }
+</style>
+</head>
+<body>
+<div id="stage">
+
+    <header>
+        <div class="op">
+            <svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="12.5" height="13" rx="2.5"/><path d="M15 10.2l6.2-3.1v9.8L15 13.8"/></svg>
+            视频采集
+        </div>
+        <div class="op">
+            <svg viewBox="0 0 24 24"><path d="M12 3.2v8.6"/><path d="M6.4 6.4a8 8 0 1 0 11.2 0"/></svg>
+            关机
+        </div>
+        <div class="op">
+            <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.2 9.2h7.6M8.2 12h7.6M8.2 14.8h4.6"/></svg>
+            参数保存
+        </div>
+        <div class="op">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M10.2 8.6l5.6 3.4-5.6 3.4z"/></svg>
+            开始工作
+        </div>
+
+        <div class="clock">
+            <div class="d" id="date">2026-11-28 星期六</div>
+            <div class="t" id="time">18:22:00</div>
+        </div>
+        <div class="edge"></div>
+    </header>
+
+    <main>
+        <!-- 1. 设置行 -->
+        <section class="card setup">
+            <span class="bar"></span>
+
+            <div class="group">
+                <span class="gName">速度</span>
+                <div class="seg" id="speedSeg">
+                    <div class="segItem">高速</div>
+                    <div class="segItem on">低速</div>
+                </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="loopBtn" id="loopBtn">连续喷阀</div>
+
+            <div class="runState" id="runState"><i></i><span id="runText">就绪</span></div>
+        </section>
+
+        <!-- 2. 喷阀序号 + 喷阀条（合并为一张控制卡） -->
+        <section class="card counter">
+            <span class="bar"></span>
+
+            <div class="cTitle">
+                <span class="cn">喷阀序号</span>
+                <span class="en">EJECTOR NO.</span>
+                <span class="now">当前 <b id="curTxt">001</b></span>
+            </div>
+
+            <div class="digitRow">
+                <div class="adj" id="minus">−</div>
+                <div class="digit">
+                    <span class="tag">EJECTOR</span>
+                    <span class="num" id="num">001</span>
+                </div>
+                <div class="adj" id="plus">+</div>
+            </div>
+
+            <div class="sldWrap">
+                <span class="sHeadTag">喷阀条</span>
+                <input class="sld" id="sld" type="range" min="1" max="64" value="1">
+            </div>
+        </section>
+
+        <!-- 3. 操作 -->
+        <div class="actions">
+            <div class="big start" id="startBtn">开始检测</div>
+            <div class="big stop" id="stopBtn">停止</div>
+        </div>
+    </main>
+
+    <div class="dock">
+        <div class="dockTitle">
+            <span class="cn">喷阀检测</span>
+            <span class="en">EJECTOR TEST</span>
+        </div>
+        <div class="backBtn">
+            <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+            返回
+        </div>
+    </div>
+
+    <footer>
+        <div class="fn">方案选择</div>
+        <div class="fn">感度调节</div>
+        <div class="fn">清扫</div>
+        <div class="fn cur">喷阀检测</div>
+        <div class="fn">供料速度</div>
+        <div class="fn">算法设置</div>
+        <div class="fn">系统参数</div>
+    </footer>
+</div>
+
+<script>
+function fit(){
+    const s = Math.min(innerWidth/1024, innerHeight/768);
+    document.getElementById('stage').style.setProperty('--s', s);
+}
+addEventListener('resize', fit); fit();
+
+const wk = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+function tick(){
+    const d = new Date(), p = n => String(n).padStart(2,'0');
+    document.getElementById('date').textContent =
+        `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${wk[d.getDay()]}`;
+    document.getElementById('time').textContent =
+        `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+tick(); setInterval(tick, 1000);
+
+/* ---------- 喷阀条 ---------- */
+const N = 64;
+let cur = 1;
+
+const sld = document.getElementById('sld');
+const numEl = document.getElementById('num');
+
+function setValve(v){
+    cur = Math.min(N, Math.max(1, v));
+    sld.value = cur;
+    sld.style.setProperty('--p', ((cur - 1) / (N - 1) * 100) + '%');
+
+    numEl.textContent = String(cur).padStart(3, '0');
+    document.getElementById('curTxt').textContent = String(cur).padStart(3, '0');
+
+    if (running) {
+        document.getElementById('runText').textContent = `检测中 · 喷阀 ${cur}`;
+    }
+}
+
+document.getElementById('minus').onclick = () => setValve(cur - 1);
+document.getElementById('plus').onclick  = () => setValve(cur + 1);
+sld.oninput = () => setValve(+sld.value);
+setValve(1);
+
+/* ---------- 分段选择 ---------- */
+function bindSeg(id){
+    const box = document.getElementById(id);
+    [...box.children].forEach(it => {
+        it.onclick = () => {
+            [...box.children].forEach(x => x.classList.remove('on'));
+            it.classList.add('on');
+        };
+    });
+}
+bindSeg('speedSeg');
+
+/* ---------- 连续喷阀：按下/弹起两态 ---------- */
+const loopBtn = document.getElementById('loopBtn');
+loopBtn.onclick = () => loopBtn.classList.toggle('on');
+
+/* ---------- 开始 / 停止 ---------- */
+const runState = document.getElementById('runState');
+const runText = document.getElementById('runText');
+let running = false;
+
+document.getElementById('startBtn').onclick = () => {
+    running = true;
+    runState.classList.add('on');
+    runText.textContent = `检测中 · 喷阀 ${String(cur).padStart(3,'0')}`;
+};
+document.getElementById('stopBtn').onclick = () => {
+    running = false;
+    runState.classList.remove('on');
+    runText.textContent = '就绪';
+};
+</script>
+</body>
+</html>

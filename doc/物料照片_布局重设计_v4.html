@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>物料照片页 · 布局重设计 v4（好料/坏料三态）</title>
+<style>
+  :root{
+    --bg:#071722;--txt:#EAFBFF;--sub:#6FA0B8;--muted:#5F8EA3;
+    --cyan:#7FF0FF;--ok:#5FE3C0;--danger:#FF6B6B;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#040C14;color:var(--txt);
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    display:flex;flex-direction:column;align-items:center;gap:18px;padding:22px 0 40px}
+  .screen{position:relative;width:1024px;height:768px;overflow:hidden;padding:14px;
+    display:flex;flex-direction:column;gap:12px;
+    background:
+      radial-gradient(1100px 560px at 45% -10%, rgba(28,86,120,.32), transparent 60%),
+      radial-gradient(900px 520px at 100% 110%, rgba(20,64,92,.26), transparent 60%),
+      var(--bg);
+    border:1px solid rgba(79,209,232,.18);border-radius:6px;box-shadow:0 18px 60px rgba(0,0,0,.55)}
+
+  /* ---------- 页头 ---------- */
+  .head{height:38px;display:flex;align-items:center;gap:12px;padding:0 4px}
+  .head h1{font-size:23px;font-weight:600;letter-spacing:1px}
+  .head .sub{font-family:"DejaVu Sans Mono",monospace;font-size:11px;color:var(--muted);letter-spacing:2px}
+  .head .legend{margin-left:16px;display:flex;align-items:center;gap:14px;font-size:12px;color:#7FA8BC}
+  .head .legend i{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:-1px}
+  .head .legend .g{background:var(--ok);box-shadow:0 0 8px rgba(95,227,192,.6)}
+  .head .legend .r{background:var(--danger);box-shadow:0 0 8px rgba(255,107,107,.6)}
+  .head .legend .n{background:#3A5F73}
+  .head .pageInfo{margin-left:auto;font-size:14px;color:#9FC6D8;
+    font-family:"DejaVu Sans Mono",monospace;border:1px solid rgba(79,209,232,.28);
+    border-radius:4px;padding:4px 12px;background:rgba(10,28,42,.7)}
+
+  /* ---------- 照片网格 ---------- */
+  .grid{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:14px;min-height:0}
+  .card{position:relative;border-radius:10px;overflow:hidden;cursor:pointer;
+    background:linear-gradient(180deg, rgba(13,34,50,.9), rgba(7,20,32,.95));
+    border:1px solid rgba(79,209,232,.20)}
+  .card.sel{border:2px solid var(--cyan);box-shadow:0 0 20px rgba(127,240,255,.25)}
+  /* 照片区 */
+  .photo{position:absolute;inset:0;border-radius:9px;opacity:0;
+    background:
+      repeating-linear-gradient(0deg, rgba(127,240,255,.03) 0 1px, transparent 1px 4px),
+      radial-gradient(120% 90% at 30% 18%, rgba(30,92,124,.45), rgba(6,18,28,.92) 72%)}
+  .card.has .photo{opacity:1}
+  .card.has .photo::after{content:"";position:absolute;left:50%;top:48%;width:44%;height:36%;
+    transform:translate(-50%,-50%);
+    border-radius:50% 48% 52% 50%/55% 52% 48% 45%;
+    background:radial-gradient(circle at 35% 30%, rgba(180,240,255,.30), rgba(60,150,180,.13) 58%, transparent 72%);
+    filter:blur(1.5px)}
+  /* 未拍摄占位 */
+  .placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:10px;color:#3E6076;font-size:13px;letter-spacing:1px}
+  .card.has .placeholder{display:none}
+  .placeholder .ph{width:52px;height:52px;border:2px dashed rgba(79,209,232,.26);border-radius:10px}
+  /* 上下压暗，保证文字可读 */
+  .card::before{content:"";position:absolute;left:0;right:0;top:0;height:52px;z-index:1;
+    background:linear-gradient(180deg, rgba(4,12,20,.72), transparent)}
+  .card::after{content:"";position:absolute;left:0;right:0;bottom:0;height:64px;z-index:1;
+    background:linear-gradient(0deg, rgba(4,12,20,.86), transparent)}
+
+  /* 卡内信息 */
+  .idx{position:absolute;left:12px;top:10px;z-index:2;
+    font-family:"DejaVu Sans Mono",monospace;font-size:13px;color:#7FA8BC;letter-spacing:1px}
+  .card.has .idx{color:var(--ok)}
+  .layerTag{position:absolute;right:10px;top:8px;z-index:2;display:none;align-items:center;
+    height:22px;padding:0 9px;border-radius:11px;font-size:12px;color:#FFD9A8;
+    background:rgba(58,38,14,.72);border:1px solid rgba(255,184,107,.55)}
+  .screen.sep-on .layerTag{display:flex}
+
+  /* 底部状态行：好料 / 坏料 / 取样 */
+  .verdict{position:absolute;left:0;right:0;bottom:10px;z-index:2;
+    display:flex;align-items:center;justify-content:center;gap:8px}
+  .vbtn{height:30px;padding:0 15px;display:flex;align-items:center;justify-content:center;
+    border-radius:15px;font-size:15px;color:#8FB4C6;white-space:nowrap;cursor:pointer;
+    background:rgba(9,30,46,.88);border:1px solid rgba(79,209,232,.28);
+    transition:background .12s,border-color .12s,color .12s}
+  .vbtn.good.on{color:#04251D;background:linear-gradient(180deg,#8BF3D6,#43C9A6);
+    border-color:#5FE3C0;font-weight:600;box-shadow:0 0 14px rgba(95,227,192,.45)}
+  .vbtn.bad.on{color:#2A0808;background:linear-gradient(180deg,#FFA6A6,#EF5A5A);
+    border-color:#FF6B6B;font-weight:600;box-shadow:0 0 14px rgba(255,107,107,.45)}
+  .cnt{font-family:"DejaVu Sans Mono",monospace;font-size:13px;color:#7FA8BC;
+    letter-spacing:1px;white-space:nowrap;min-width:70px;text-align:left}
+  .cnt b{color:#CFEFFA;font-weight:600}
+  /* 未拍摄：两个 pill 禁用 */
+  .card.unshot{opacity:.86}
+  .card.unshot .vbtn{color:#3F5F70;border-color:rgba(79,209,232,.14);
+    background:rgba(8,24,36,.7);cursor:not-allowed}
+  .card.unshot .cnt{color:#3F5F70}
+
+  /* ---------- 控制条 ---------- */
+  .controls{height:72px;display:flex;align-items:center;gap:10px;padding:0 14px;white-space:nowrap;
+    border-radius:10px;background:linear-gradient(160deg, rgba(22,58,82,.55), rgba(9,26,40,.75));
+    border:1px solid rgba(79,209,232,.22)}
+  .grp{display:flex;align-items:center;gap:8px}
+  .glab{font-size:12px;color:var(--muted);letter-spacing:1px;font-family:"DejaVu Sans Mono",monospace}
+  .seg{display:flex;height:38px;width:120px;white-space:nowrap;
+    border:1px solid rgba(79,209,232,.32);border-radius:6px;overflow:hidden}
+  .seg div{flex:1;display:flex;align-items:center;justify-content:center;font-size:16px;color:#BBD8E6;
+    background:linear-gradient(180deg, rgba(18,48,68,.9), rgba(9,26,40,.9))}
+  .seg div + div{border-left:1px solid rgba(79,209,232,.24)}
+  .seg div.on{color:#F4FEFF;background:linear-gradient(180deg, rgba(38,120,150,.75), rgba(14,52,72,.9));
+    box-shadow:inset 0 0 16px rgba(127,240,255,.22)}
+  .sq{width:40px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:6px;
+    font-size:19px;color:var(--cyan);border:1px solid rgba(79,209,232,.32);cursor:pointer;
+    background:linear-gradient(180deg, rgba(20,54,78,.95), rgba(10,28,44,.95))}
+  .lcd{width:66px;height:38px;display:flex;align-items:center;justify-content:center;
+    font-family:"DejaVu Sans Mono",monospace;font-size:20px;letter-spacing:3px;color:#E6FBFF;
+    background:rgba(6,20,30,.92);border:1px solid rgba(79,209,232,.30);border-radius:6px}
+  .nameBox{width:160px;height:38px;display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:6px;
+    background:rgba(14,39,57,.9);border:1px solid rgba(111,160,184,.30);font-size:15px;color:#CFE7F3}
+  .nameBox .pen{margin-left:auto;color:var(--cyan);font-size:12px}
+  .btn{height:38px;padding:0 14px;white-space:nowrap;display:flex;align-items:center;justify-content:center;
+    border-radius:6px;font-size:16px;color:#DFF4FF;border:1px solid rgba(79,209,232,.32);cursor:pointer;
+    background:linear-gradient(180deg, rgba(20,54,78,.95), rgba(10,28,44,.95))}
+  .btn.on{color:#062030;font-weight:600;border-color:rgba(127,240,255,.85);
+    background:linear-gradient(180deg,#9FF7FF,#52C8DA);box-shadow:0 0 16px rgba(127,240,255,.35)}
+  .chkRow{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:15px;color:#DCEFF8}
+  .chk{width:20px;height:20px;border:2px solid rgba(127,240,255,.75);border-radius:3px;position:relative}
+  .chk.on{background:rgba(127,240,255,.22)}
+  .chk.on::after{content:"✓";position:absolute;left:3px;top:-3px;color:var(--cyan);font-size:14px}
+  .tool{width:42px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:6px;
+    font-size:17px;color:var(--cyan);border:1px solid rgba(79,209,232,.32);
+    background:linear-gradient(180deg, rgba(18,50,72,.95), rgba(9,26,40,.95))}
+  .sep{width:1px;height:34px;background:rgba(79,209,232,.20)}
+  .cta{margin-left:auto;width:146px;white-space:nowrap;height:44px;display:flex;align-items:center;
+    justify-content:center;border-radius:8px;font-size:18px;font-weight:600;letter-spacing:1px;color:#062030;
+    background:linear-gradient(180deg,#9FF7FF,#52C8DA);box-shadow:0 0 20px rgba(127,240,255,.35)}
+
+  /* ---------- 底部操作条 ---------- */
+  .bottom{height:52px;display:flex;align-items:center;gap:12px}
+  .b{height:46px;display:flex;align-items:center;justify-content:center;border-radius:8px;
+    font-size:19px;color:#DFF4FF;border:1px solid rgba(79,209,232,.30);
+    background:linear-gradient(180deg, rgba(20,54,78,.95), rgba(10,28,44,.95))}
+  .b.primary{width:250px;color:#F4FEFF;border-color:rgba(127,240,255,.72);
+    box-shadow:0 0 18px rgba(127,240,255,.22), inset 0 0 18px rgba(127,240,255,.10)}
+  .b.danger{width:132px;color:#FFB3B3;border-color:rgba(255,107,107,.45)}
+  .b.dis{color:#456577;border-color:rgba(79,209,232,.14)}
+  .b.nav{width:132px}
+  .b.ret{width:132px;margin-left:auto}
+
+  /* ---------- 说明 ---------- */
+  .notes{width:1024px;background:#08141F;border:1px solid rgba(79,209,232,.18);border-radius:8px;
+    padding:16px 22px;color:#B9D8E6;font-size:13px;line-height:1.9}
+  .notes h2{font-size:15px;color:#7FF0FF;margin-bottom:8px;letter-spacing:1px}
+  .notes li{margin-left:18px}
+  .notes b{color:#EAFBFF}
+  .notes code{font-family:"DejaVu Sans Mono",monospace;color:#9FE8F5}
+</style>
+</head>
+<body>
+
+<div class="screen sep-on">
+  <div class="head">
+    <h1>物料照片</h1>
+    <span class="sub">MATERIAL SAMPLES</span>
+    <span class="legend">
+      <span><i class="g"></i>好料</span>
+      <span><i class="r"></i>坏料</span>
+      <span><i class="n"></i>未参与训练</span>
+    </span>
+    <span class="pageInfo">第 1 / 2 页</span>
+  </div>
+
+  <!-- 照片网格 -->
+  <div class="grid">
+
+    <!-- 01 已拍摄 · 好料 · 当前选中 -->
+    <div class="card has sel" data-state="good">
+      <div class="photo"></div>
+      <div class="placeholder"><div class="ph"></div>未拍摄</div>
+      <span class="idx">01 物料1</span>
+      <span class="layerTag">仅本层</span>
+      <div class="verdict">
+        <div class="vbtn good on">好料</div>
+        <div class="vbtn bad">坏料</div>
+        <span class="cnt">取样 <b>128</b></span>
+      </div>
+    </div>
+
+    <!-- 02 已拍摄 · 坏料 -->
+    <div class="card has" data-state="bad">
+      <div class="photo"></div>
+      <div class="placeholder"><div class="ph"></div>未拍摄</div>
+      <span class="idx">02 物料2</span>
+      <span class="layerTag">仅本层</span>
+      <div class="verdict">
+        <div class="vbtn good">好料</div>
+        <div class="vbtn bad on">坏料</div>
+        <span class="cnt">取样 <b>96</b></span>
+      </div>
+    </div>
+
+    <!-- 03 已拍摄 · 未分类（对应 CLASS_NULL：不参与训练） -->
+    <div class="card has" data-state="null">
+      <div class="photo"></div>
+      <div class="placeholder"><div class="ph"></div>未拍摄</div>
+      <span class="idx">03 物料3</span>
+      <span class="layerTag">仅本层</span>
+      <div class="verdict">
+        <div class="vbtn good">好料</div>
+        <div class="vbtn bad">坏料</div>
+        <span class="cnt">取样 <b>64</b></span>
+      </div>
+    </div>
+
+    <!-- 04~06 未拍摄：pill 禁用 -->
+    <div class="card unshot">
+      <div class="photo"></div>
+      <div class="placeholder"><div class="ph"></div>未拍摄</div>
+      <span class="idx">04 物料4</span>
+      <span class="layerTag">仅本层</span>
+      <div class="verdict">
+        <div class="vbtn good">好料</div>
+        <div class="vbtn bad">坏料</div>
+        <span class="cnt">取样 <b>0</b></span>
+      </div>
+    </div>
+
+    <div class="card unshot">
+      <div class="photo"></div>
+      <div class="placeholder"><div class="ph"></div>未拍摄</div>
+      <span class="idx">05 物料5</span>
+      <span class="layerTag">仅本层</span>
+      <div class="verdict">
+        <div class="vbtn good">好料</div>
+        <div class="vbtn bad">坏料</div>
+        <span class="cnt">取样 <b>0</b></span>
+      </div>
+    </div>
+
+    <div class="card unshot">
+      <div class="photo"></div>
+      <div class="placeholder"><div class="ph"></div>未拍摄</div>
+      <span class="idx">06 物料6</span>
+      <span class="layerTag">仅本层</span>
+      <div class="verdict">
+        <div class="vbtn good">好料</div>
+        <div class="vbtn bad">坏料</div>
+        <span class="cnt">取样 <b>0</b></span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 控制条 -->
+  <div class="controls">
+    <div class="grp"><div class="seg"><div class="on">前</div><div>后</div></div></div>
+    <div class="sep"></div>
+    <div class="grp">
+      <div class="sq">－</div>
+      <div class="lcd">01</div>
+      <div class="sq">＋</div>
+    </div>
+    <div class="sep"></div>
+    <div class="grp"><div class="nameBox">material<span class="pen">✎</span></div></div>
+    <div class="btn on" id="sepBtn">单独设置</div>
+    <div class="chkRow"><span class="chk on"></span>同步拍照</div>
+    <div class="sep"></div>
+    <div class="tool">🔧</div>
+    <div class="tool">🗑</div>
+    <div class="cta">智能分析</div>
+  </div>
+
+  <!-- 底部操作条 -->
+  <div class="bottom">
+    <div class="b primary">拍摄</div>
+    <div class="b danger">删除</div>
+    <div class="b nav dis">上一页</div>
+    <div class="b nav">下一页</div>
+    <div class="b ret">返回</div>
+  </div>
+</div>
+
+<div class="notes">
+  <h2>v4 设计说明（物料按钮 → 好料 / 坏料 / 不参与训练 三态）</h2>
+  <ul>
+    <li><b>物料按钮拆解</b>：原来照片下方 `物料1`…`物料6` 是一个三态循环按钮（<code>CLASS_NULL → GOOD → BAD → NULL</code>），现在改为卡内两个互斥开关：<b>好料</b> / <b>坏料</b>，<b>两个都不亮 = 不参与训练</b>（对应 <code>CLASS_NULL</code>），三态语义完全保留。</li>
+    <li><b>交互保真</b>：点击已亮的那个按钮会熄灭（回到 `CLASS_NULL`），点击另一个会直接切换，等价于原来的循环；未拍摄的卡片两个开关置灰不可点。</li>
+    <li><b>卡片状态轴拆开</b>：v3 用一个 <code>has</code> 混了“已拍摄”和“已分类”，v4 拆成两条独立轴 —— `has` 只管是否有照片（照片区、占位虚线、取样数），好料/坏料只管分类，避免代码里 <code>m_nDisPixelNum</code> 与 <code>m_nStatOfImg</code> 被同一个 class 表达。</li>
+    <li><b>取样数</b>：右下角 `取样 N` 只读显示 <code>myAIShare.m_nDisPixelNum[]</code>；未拍摄显示 0。</li>
+    <li><b>当前选中</b>：2px 青色描边 + 辉光（对应 <code>m_nIndexOfImg</code>），通道号 <code>01</code> 同步显示。</li>
+    <li><b>单独设置</b>：控制条按钮高亮时，所有已拍摄卡片右上角出现 <code>仅本层</code> 角标，提示“只改当前前/后视层”；关闭则作用于所有层（对应 <code>m_bCalSet</code>）。</li>
+    <li><b>图例</b>：页头新增 好料 / 坏料 / 未参与训练 三色圆点，操作员不必记忆颜色含义。</li>
+    <li><b>保留 v3 骨架</b>：3×2 整宽网格 + 底部横向控制条（72px）+ 底部操作条（52px），尺寸核算 768 = 28(padding) + 38(页头) + 12 + 网格 + 12 + 72 + 12 + 52。</li>
+  </ul>
+</div>
+
+<script>
+  /* 好料 / 坏料：互斥 + 再点熄灭 = 三态 */
+  document.querySelectorAll('.card').forEach(function (card) {
+    card.addEventListener('click', function () {
+      if (card.classList.contains('unshot')) return;
+      document.querySelectorAll('.card').forEach(function (c) { c.classList.remove('sel'); });
+      card.classList.add('sel');
+    });
+
+    card.querySelectorAll('.vbtn').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (card.classList.contains('unshot')) return;
+
+        var wasOn = btn.classList.contains('on');
+        card.querySelectorAll('.vbtn').forEach(function (b) { b.classList.remove('on'); });
+        if (!wasOn) { btn.classList.add('on'); }
+
+        card.classList.add('sel');
+        card.setAttribute('data-state',
+          wasOn ? 'null' : (btn.classList.contains('good') ? 'good' : 'bad'));
+      });
+    });
+  });
+
+  /* 单独设置开关：控制“仅本层”角标 */
+  var sepBtn = document.getElementById('sepBtn');
+  var screenEl = document.querySelector('.screen');
+  sepBtn.addEventListener('click', function () {
+    sepBtn.classList.toggle('on');
+    screenEl.classList.toggle('sep-on');
+  });
+</script>
+
+</body>
+</html>

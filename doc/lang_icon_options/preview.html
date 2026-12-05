@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>语言切换图标 · 10 个方案</title>
+<style>
+    *{box-sizing:border-box;margin:0;padding:0;}
+    html,body{height:100%;background:#04121C;font-family:"PingFang SC","Hiragino Sans GB",sans-serif;color:#E8FAFF;}
+    .wrap{padding:26px 30px;}
+    h1{font-size:20px;font-weight:600;letter-spacing:2px;}
+    h1 span{font-size:12px;color:#5F8EA3;letter-spacing:3px;margin-left:10px;font-weight:400;}
+    .grid{margin-top:22px;display:grid;grid-template-columns:repeat(5,1fr);gap:18px;}
+    .item{background:linear-gradient(160deg,rgba(22,58,82,.85),rgba(9,26,40,.95));
+          border:1px solid rgba(79,209,232,.30);border-radius:8px;padding:14px 10px 10px;text-align:center;}
+    .key{width:86px;height:86px;margin:0 auto;border-radius:6px;display:flex;align-items:center;justify-content:center;
+         background:linear-gradient(180deg,rgba(24,64,88,.95),rgba(9,28,42,.95));
+         border:1px solid rgba(79,233,255,.22);}
+    .key.small{width:66px;height:66px;}
+    .key img{width:44px;height:44px;display:block;}
+    .key.small img{width:34px;height:34px;}
+    .row2{margin-top:8px;display:flex;align-items:center;justify-content:center;gap:6px;}
+    .no{margin-top:10px;font-size:12px;color:#7FF0FF;font-family:"DejaVu Sans Mono",monospace;letter-spacing:1px;}
+    .nm{font-size:11px;color:#5F8EA3;margin-top:2px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+    <h1>语言切换图标 · 10 个方案<span>LANGUAGE SWITCH ICON</span></h1>
+    <div class="grid" id="g"></div>
+</div>
+<script>
+    const names = ["中/A 斜切叠字","地球经纬 + 中","圆角框内 中 A","双向弧箭头绕中","中 | A 分隔线",
+                   "六边形 + 中","⇄ 切换 + 中A","文 方框 + A","环形箭头 + 中","徽标上下 中/A",
+                   "中 / A / a 三分栏"];
+    const g = document.getElementById('g');
+    names.forEach((n,i)=>{
+        const id = String(i+1).padStart(2,'0');
+        g.insertAdjacentHTML('beforeend', `
+        <div class="item">
+            <div class="key"><img src="${id}.png"></div>
+            <div class="row2"><div class="key small"><img src="${id}.png"></div></div>
+            <div class="no">${id}</div>
+            <div class="nm">${n}</div>
+        </div>`);
+    });
+</script>
+</body>
+</html>

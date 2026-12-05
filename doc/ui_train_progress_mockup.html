@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>AI 模型页 · 训练阶段细线进度条</title>
+<style>
+  :root{
+    --bg:#08141b;
+    --page:#0d1b24;
+    --text:#e8f2f7;
+    --muted:#7f97a6;
+    --cyan:#2fa8d8;
+    --green:#2ecc71;
+    --red:#ff4d4f;
+    --btn:#1b3546;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{width:100%;height:100%;background:#050d12;overflow:hidden;
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;}
+  #stageWrap{position:absolute;left:50%;top:50%;width:1024px;height:768px;
+    transform-origin:center center;}
+  .screen{position:relative;width:1024px;height:768px;background:
+    radial-gradient(1200px 600px at 50% -10%, #123040 0%, #0b1922 42%, #08141b 100%);
+    color:var(--text);overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.65);}
+
+  /* ── 顶栏 ── */
+  .brand{position:absolute;left:30px;top:24px;font-size:17px;letter-spacing:1px;}
+  .topbtns{position:absolute;right:24px;top:10px;display:flex;align-items:center;gap:10px;height:40px;}
+  .btn{height:40px;padding:0 14px;border-radius:4px;border:1px solid #2c4d60;
+    background:linear-gradient(180deg,#1e3b4d,#17303f);color:#dfeef7;font-size:13px;
+    display:flex;align-items:center;justify-content:center;white-space:nowrap;}
+  .btn.solid{background:linear-gradient(180deg,#1d4157,#143446);border-color:#35657d;}
+
+  /* 心跳灯：未开始训练时熄灭；训练中绿色跳动；异常红色跳动 */
+  .lamp{width:20px;height:20px;border-radius:50%;flex:0 0 20px;margin-right:2px;position:relative;}
+  .lamp .dot{position:absolute;inset:3px;border-radius:50%;background:#2ecc71;}
+  .lamp.off .dot{background:#152834;border:1px solid #2b4452;box-shadow:none;}
+  .lamp.running .dot{animation:pulseGreen .9s ease-in-out infinite;}
+  @keyframes pulseGreen{
+    0%,100%{opacity:1;box-shadow:0 0 10px 3px rgba(46,204,113,.75);transform:scale(1);}
+    50%{opacity:.28;box-shadow:0 0 3px 0 rgba(46,204,113,.15);transform:scale(.72);}
+  }
+
+  /* ── 提示行 ── */
+  #tipText{position:absolute;left:5px;top:60px;height:40px;line-height:40px;
+    font-size:14px;color:#fff;letter-spacing:.2px;}
+
+  /* ── 细线三段式进度条（替代原白线） ── */
+  .stagebar{position:absolute;left:5px;top:102px;width:1014px;height:3px;
+    display:flex;gap:10px;}
+  .seg{position:relative;flex:1;height:3px;border-radius:2px;background:#233744;overflow:hidden;}
+  .seg.w1{flex:1;}
+  .seg.w6{flex:6;}
+  .seg .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--cyan);}
+  .seg.done .fill{width:100%;background:var(--green);}
+  .seg.active .fill{width:50%;background:var(--cyan);
+    box-shadow:0 0 6px rgba(47,168,216,.8);}
+
+  .stageLabels{position:absolute;left:5px;top:111px;width:1014px;height:14px;
+    display:flex;gap:10px;font-size:11px;line-height:14px;}
+  .stageLabels div{flex:1;color:#7f97a6;}
+  .stageLabels div.w1{flex:1;}
+  .stageLabels div.w6{flex:6;}
+  .stageLabels div.done{color:var(--green);}
+  .stageLabels div.active{color:var(--cyan);}
+
+  /* ── 类别行 ── */
+  .classrow{position:absolute;left:5px;top:132px;width:1014px;height:40px;display:flex;align-items:center;}
+  .chip{height:32px;border-radius:4px;border:1px solid #2a4658;background:#122c3b;
+    display:flex;align-items:center;gap:8px;padding:0 10px;font-size:13px;margin-right:10px;}
+  .sw{width:14px;height:14px;border-radius:3px;}
+  .spacer{flex:1;}
+  .field{display:flex;align-items:center;gap:10px;font-size:13px;margin-left:18px;color:#dbe9f1;}
+  .valuebox{width:62px;height:30px;border-radius:3px;border:1px solid #2c4d60;background:#0e2230;
+    display:flex;align-items:center;justify-content:center;font-size:14px;}
+  .divider{position:absolute;left:0;width:1024px;height:1px;background:#22404f;}
+
+  /* ── 预览区 ── */
+  .preview{position:absolute;left:0;top:173px;width:1024px;height:270px;background:#0a161d;}
+  .imgstrip{position:absolute;left:5px;top:96px;width:1014px;height:64px;
+    border:2px solid #39ff7a;background:
+      linear-gradient(180deg,#3d5dff 0%,#5f7bff 48%,#3d5dff 100%);
+    box-shadow:0 0 0 1px rgba(57,255,122,.25);overflow:hidden;}
+  .imgstrip::before{content:"";position:absolute;inset:0;background-image:
+    radial-gradient(circle at 12% 55%, #fff 0 3px, transparent 4px),
+    radial-gradient(circle at 24% 35%, #fff 0 2px, transparent 3px),
+    radial-gradient(circle at 31% 70%, #fff 0 4px, transparent 5px),
+    radial-gradient(circle at 46% 30%, #fff 0 2px, transparent 3px),
+    radial-gradient(circle at 52% 62%, #fff 0 5px, transparent 6px),
+    radial-gradient(circle at 63% 42%, #fff 0 3px, transparent 4px),
+    radial-gradient(circle at 71% 62%, #fff 0 4px, transparent 5px),
+    radial-gradient(circle at 84% 40%, #fff 0 3px, transparent 4px),
+    radial-gradient(circle at 92% 62%, #fff 0 2px, transparent 3px);
+    opacity:.95;}
+  .redbox{position:absolute;left:43.5%;top:8px;width:14px;height:14px;border:2px solid #ff4d4f;}
+
+  /* ── 操作行 ── */
+  .toolrow{position:absolute;left:5px;top:466px;height:40px;display:flex;gap:6px;width:1010px;}
+  .tbtn{height:40px;padding:0 12px;border-radius:3px;border:1px solid #2a4658;background:#0f2532;
+    color:#cfdde6;font-size:12px;display:flex;align-items:center;justify-content:center;white-space:nowrap;}
+  .tbtn.disabled{color:#4f6a78;border-color:#1e3542;}
+
+  /* ── 图片列表 ── */
+  .listwrap{position:absolute;left:5px;top:516px;width:901px;height:128px;display:flex;flex-wrap:wrap;gap:10px 10px;}
+  .thumb{width:165px;height:55px;border:2px solid #39ff7a;position:relative;overflow:hidden;
+    background:linear-gradient(180deg,#3d5dff,#5f7bff 50%,#3d5dff);}
+  .thumb::before{content:"";position:absolute;inset:0;background-image:
+    radial-gradient(circle at 20% 55%, #fff 0 2px, transparent 3px),
+    radial-gradient(circle at 45% 35%, #fff 0 2px, transparent 3px),
+    radial-gradient(circle at 62% 65%, #fff 0 2px, transparent 3px),
+    radial-gradient(circle at 82% 40%, #fff 0 2px, transparent 3px);opacity:.9;}
+  .thumb.sel{box-shadow:0 0 10px rgba(57,255,122,.65);}
+  .fname{position:absolute;left:5px;top:574px;width:165px;text-align:center;font-size:12px;color:#d6e5ee;}
+
+  .pager{position:absolute;right:23px;top:516px;width:80px;display:flex;flex-direction:column;gap:9px;}
+  .pbtn{height:40px;border-radius:3px;border:1px solid #2a4658;background:#0f2532;color:#cfdde6;
+    font-size:12px;display:flex;align-items:center;justify-content:center;}
+  .pbtn.disabled{color:#4f6a78;border-color:#1e3542;}
+  .pinput{height:30px;border-radius:3px;border:1px solid #2c4d60;background:#0e2230;
+    display:flex;align-items:center;justify-content:center;font-size:14px;}
+
+  .pageinfo{position:absolute;right:23px;top:646px;font-size:12px;color:#a9c0cd;}
+
+  /* ── 底栏 ── */
+  .bottomrow{position:absolute;left:5px;top:686px;height:51px;display:flex;gap:10px;width:1010px;align-items:center;}
+  .bbtn{height:51px;padding:0 16px;border-radius:4px;border:1px solid #2c4d60;
+    background:linear-gradient(180deg,#1e3b4d,#17303f);color:#dfeef7;font-size:13px;
+    display:flex;align-items:center;justify-content:center;white-space:nowrap;}
+  .bbtn.disabled{color:#5a7686;border-color:#223b49;background:#132a37;}
+  .bottomrow .spacer{flex:1;}
+</style>
+</head>
+<body>
+<div id="stageWrap">
+  <div class="screen">
+    <!-- 顶栏 -->
+    <div class="brand">RT</div>
+    <div class="topbtns">
+      <div class="lamp off"><div class="dot"></div></div>
+      <div class="btn solid">开始训练</div>
+      <div class="btn solid">训练配置</div>
+      <div class="btn solid">模型管理</div>
+      <div class="btn solid">新建模型</div>
+    </div>
+
+    <!-- 提示行（未开始训练；中文不显示 normal） -->
+    <div id="tipText">就绪，等待开始训练</div>
+
+    <!-- 细线三段式训练进度条 -->
+    <div class="stagebar">
+      <div class="seg w1"><i class="fill"></i></div>
+      <div class="seg w6"><i class="fill"></i></div>
+      <div class="seg w1"><i class="fill"></i></div>
+    </div>
+    <div class="stageLabels">
+      <div class="w1">数据准备中</div>
+      <div class="w6">训练中</div>
+      <div class="w1">模型转换中</div>
+    </div>
+
+    <!-- 类别行 -->
+    <div class="classrow">
+      <div class="chip"><i class="sw" style="background:#2ecc71"></i>G: 107</div>
+      <div class="chip"><i class="sw" style="background:#ff6b4a"></i>B: 46</div>
+      <div class="spacer"></div>
+      <div class="field">面积阈值 <div class="valuebox">50</div></div>
+      <div class="field">色差阈值 <div class="valuebox">30</div></div>
+    </div>
+    <div class="divider" style="top:172px"></div>
+
+    <!-- 预览区 -->
+    <div class="preview">
+      <div class="imgstrip"><div class="redbox"></div></div>
+    </div>
+
+    <!-- 操作行 -->
+    <div class="toolrow">
+      <div class="tbtn">自动拉框</div>
+      <div class="tbtn">一键标注</div>
+      <div class="tbtn">点击标注</div>
+      <div class="tbtn">拉框标注</div>
+      <div class="tbtn">删除标注</div>
+      <div class="tbtn">选大小</div>
+      <div class="tbtn disabled">上一步标注</div>
+      <div class="tbtn">+ 添加训练</div>
+      <div class="tbtn">- 从训练删除</div>
+      <div class="tbtn">+ 有标注</div>
+      <div class="tbtn">- 全部删除</div>
+    </div>
+
+    <!-- 图片列表 -->
+    <div class="listwrap">
+      <div class="thumb sel"></div><div class="thumb"></div><div class="thumb"></div>
+      <div class="thumb"></div><div class="thumb"></div><div class="thumb"></div>
+    </div>
+    <div class="fname">img_0_309.jpg</div>
+
+    <div class="pager">
+      <div class="pbtn">上一页</div>
+      <div class="pinput">5</div>
+      <div class="pbtn disabled">下一页</div>
+    </div>
+    <div class="pageinfo">第5页/共5页 | 当前第1张/共6张</div>
+
+    <!-- 底栏 -->
+    <div class="bottomrow">
+      <div class="bbtn">图片管理</div>
+      <div class="bbtn">合并标注目录</div>
+      <div class="bbtn disabled">仿真</div>
+      <div class="bbtn disabled">仿真vs标注</div>
+      <div class="spacer"></div>
+      <div class="bbtn">返回</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function fit(){
+    const s = Math.min(window.innerWidth / 1060, window.innerHeight / 800, 1);
+    document.getElementById('stageWrap').style.transform = `translate(-50%,-50%) scale(${s})`;
+  }
+  window.addEventListener('resize', fit);
+  fit();
+</script>
+</body>
+</html>

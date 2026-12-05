@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Version Page · 参考开机板卡检测的布局重设计</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:1024px; height:768px; overflow:hidden; }
+  body {
+    font-family:"SF Pro Display","PingFang SC","Helvetica Neue",sans-serif;
+    background:
+      radial-gradient(1100px 480px at 72% -8%, rgba(20,82,110,.32), transparent 62%),
+      linear-gradient(160deg,#071521 0%,#06111c 60%,#040c14 100%);
+    color:#e8f6ff;
+  }
+
+  /* 顶栏 */
+  .topbar {
+    position:absolute; left:0; top:0; width:1024px; height:52px;
+    background:linear-gradient(180deg,rgba(14,36,52,.95),rgba(8,22,34,.95));
+    border-bottom:1px solid rgba(79,209,232,.28);
+    box-shadow:0 1px 12px rgba(79,209,232,.12);
+    display:flex; align-items:center; gap:44px; padding:0 24px;
+  }
+  .topbar .item { display:flex; align-items:center; gap:10px; font-size:22px; color:#dff4ff; }
+  .dot { width:26px; height:26px; border-radius:50%; border:2px solid #9fd0e0; }
+
+  /* 左侧导航 */
+  .nav { position:absolute; left:0; top:50px; width:220px; bottom:0; padding-top:20px; }
+  .nav .n { display:flex; align-items:center; gap:14px; padding:12px 22px; font-size:21px; color:#bcd9e7; }
+  .nav .n .sq { width:34px; height:30px; border-radius:5px; background:linear-gradient(145deg,#2d7c9b,#14445c); }
+  .nav .n.active { background:linear-gradient(90deg,rgba(79,209,232,.22),transparent); color:#fff; }
+
+  /* 内容 */
+  .content { position:absolute; left:238px; top:70px; right:16px; bottom:16px; display:flex; flex-direction:column; }
+
+  .head-row { display:flex; align-items:center; height:40px; }
+  .sec-title { font-size:22px; letter-spacing:1px; color:#eaf8ff; }
+  .sec-title::before {
+    content:""; display:inline-block; width:4px; height:20px; margin-right:10px;
+    background:linear-gradient(180deg,#7FF0FF,#2C8FB8); border-radius:2px;
+    box-shadow:0 0 8px rgba(127,240,255,.8); vertical-align:-3px;
+  }
+  /* 检测状态：整体 OK / 异常计数 */
+  .scan-state { margin-left:auto; display:flex; align-items:center; gap:18px; font-family:"SF Mono",monospace; font-size:13px; letter-spacing:1px; }
+  .scan-state .ok { color:#5FE3C0; }
+  .scan-state .err { color:#FF6B6B; }
+
+  /* 2×2 板卡卡片 */
+  .cards { flex:1; margin-top:10px; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:14px; }
+
+  .card {
+    position:relative; border-radius:10px; padding:14px 16px 12px;
+    background:linear-gradient(180deg,rgba(10,30,46,.74),rgba(6,18,30,.88));
+    border:1px solid rgba(79,209,232,.22);
+    box-shadow:inset 0 0 24px rgba(6,26,40,.8);
+  }
+  .card::before {
+    content:""; position:absolute; left:16px; right:16px; top:44px; height:1px;
+    background:linear-gradient(90deg,rgba(79,209,232,.45),rgba(79,209,232,.05));
+  }
+  .corner { position:absolute; width:12px; height:12px; border-color:#4FD1E8; border-style:solid; opacity:.85; }
+  .c-tl { left:-1px; top:-1px; border-width:2px 0 0 2px; border-top-left-radius:10px; }
+  .c-br { right:-1px; bottom:-1px; border-width:0 2px 2px 0; border-bottom-right-radius:10px; }
+
+  .card-head { display:flex; align-items:center; height:30px; }
+  .card-name { font-family:"SF Mono",monospace; font-size:13px; letter-spacing:3px; color:#A8D6E8; }
+  .card-ver {
+    margin-left:auto; font-family:"SF Mono",monospace; font-size:15px; color:#EAFBFF;
+  }
+  .pill {
+    margin-left:10px; padding:2px 10px; border-radius:10px; font-size:12px; letter-spacing:1px;
+    border:1px solid rgba(95,227,192,.55); color:#5FE3C0; background:rgba(95,227,192,.10);
+  }
+  .pill.bad { border-color:rgba(255,107,107,.55); color:#FF8A8A; background:rgba(255,107,107,.10); }
+
+  /* 卡片内每行：名称 + 数值 */
+  .row { display:flex; align-items:center; height:46px; border-bottom:1px solid rgba(79,209,232,.07); }
+  .row:last-child { border-bottom:none; }
+  .row .k { font-size:18px; color:#CFE6F2; }
+  .row .v {
+    margin-left:auto; font-family:"SF Mono",monospace; font-size:22px; color:#EAFBFF;
+    letter-spacing:1px;
+  }
+  .row .v.bad { color:#FF6B6B; }
+
+  /* 相机卡片：Chute 表格 */
+  .cam-grid { display:grid; grid-template-columns:70px 1fr 1fr; gap:6px 10px; margin-top:6px; align-items:center; }
+  .cam-grid .h { font-size:15px; color:#9FC6D8; font-family:"SF Mono",monospace; letter-spacing:1px; text-align:center; }
+  .cam-grid .no { font-family:"SF Mono",monospace; font-size:18px; color:#EAFBFF; text-align:center; }
+  .cam-grid .v { font-family:"SF Mono",monospace; font-size:18px; text-align:center; }
+  .cam-grid .v.bad { color:#FF6B6B; }
+  .cam-grid .v.ok { color:#5FE3C0; }
+
+  /* 底部按钮 */
+  .bottom { height:56px; display:flex; align-items:center; }
+  .btn-refresh {
+    display:flex; align-items:center; gap:10px; padding:0 22px; height:46px; border-radius:8px;
+    border:1px solid rgba(79,209,232,.4);
+    background:linear-gradient(145deg,rgba(24,52,76,.9),rgba(13,33,51,.9));
+    color:#d8f1ff; font-size:20px;
+  }
+  .btn-refresh .ico { width:22px; height:22px; border-radius:50%; border:2px solid #7FF0FF; box-shadow:0 0 8px rgba(127,240,255,.6); }
+  .btn-back {
+    margin-left:auto; width:150px; height:46px; border-radius:8px;
+    border:1px solid rgba(79,209,232,.35);
+    background:linear-gradient(145deg,rgba(24,52,76,.9),rgba(13,33,51,.9));
+    color:#d8f1ff; font-size:21px; display:flex; align-items:center; justify-content:center;
+  }
+  .hint { font-family:"SF Mono",monospace; font-size:11px; letter-spacing:2px; color:#4f7f96; margin-left:18px; }
+</style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="item"><span class="dot"></span>Video</div>
+    <div class="item"><span class="dot"></span>Shutdown</div>
+    <div class="item"><span class="dot"></span>Save</div>
+    <div class="item"><span class="dot"></span>Work</div>
+  </div>
+
+  <div class="nav">
+    <div class="n"><span class="sq"></span>Status</div>
+    <div class="n"><span class="sq"></span>Alarm</div>
+    <div class="n active"><span class="sq"></span>Version</div>
+    <div class="n"><span class="sq"></span>System Time</div>
+    <div class="n"><span class="sq"></span>Network</div>
+    <div class="n"><span class="sq"></span>Device</div>
+  </div>
+
+  <div class="content">
+    <div class="head-row">
+      <div class="sec-title">VERSION INFORMATION</div>
+      <div class="scan-state">
+        <span class="ok">● OK 2</span>
+        <span class="err">● ERROR 2</span>
+        <span>LAST SCAN 21:08:16</span>
+      </div>
+    </div>
+
+    <div class="cards">
+      <!-- SCREEN -->
+      <div class="card">
+        <span class="corner c-tl"></span><span class="corner c-br"></span>
+        <div class="card-head">
+          <div class="card-name">SCREEN</div>
+          <div class="pill">OK</div>
+        </div>
+        <div class="row" style="margin-top:6px;">
+          <div class="k">Software Version</div>
+          <div class="v">V1.00</div>
+        </div>
+      </div>
+
+      <!-- INTERFACE -->
+      <div class="card">
+        <span class="corner c-tl"></span><span class="corner c-br"></span>
+        <div class="card-head">
+          <div class="card-name">INTERFACE</div>
+          <div class="pill bad">ERROR</div>
+        </div>
+        <div class="row" style="margin-top:6px;">
+          <div class="k">Board 1</div>
+          <div class="v bad">NULL</div>
+        </div>
+        <div class="row">
+          <div class="k">USB</div>
+          <div class="v bad">NULL</div>
+        </div>
+      </div>
+
+      <!-- CAMERA -->
+      <div class="card">
+        <span class="corner c-tl"></span><span class="corner c-br"></span>
+        <div class="card-head">
+          <div class="card-name">CAMERA</div>
+          <div class="pill bad">ERROR</div>
+        </div>
+        <div class="cam-grid">
+          <div class="h">Chute</div><div class="h">Front</div><div class="h">Rear</div>
+          <div class="no">1</div><div class="v bad">NULL</div><div class="v bad">NULL</div>
+          <div class="no">2</div><div class="v ok">V1.02</div><div class="v ok">V1.02</div>
+        </div>
+      </div>
+
+      <!-- CONTROL -->
+      <div class="card">
+        <span class="corner c-tl"></span><span class="corner c-br"></span>
+        <div class="card-head">
+          <div class="card-name">CONTROL</div>
+          <div class="pill bad">ERROR</div>
+        </div>
+        <div class="row" style="margin-top:6px;">
+          <div class="k">Board 1</div>
+          <div class="v bad">NULL</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <div class="btn-refresh"><span class="ico"></span>Refresh</div>
+      <div class="hint">TOUCH REFRESH TO RE-DETECT ALL BOARDS</div>
+      <div class="btn-back">Back</div>
+    </div>
+  </div>
+
+</body>
+</html>

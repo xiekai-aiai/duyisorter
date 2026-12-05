@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Test Output - Embedded Panel</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:1024px; height:768px; overflow:hidden; }
+  body {
+    font-family:"SF Pro Display","PingFang SC","Helvetica Neue",sans-serif;
+    background:linear-gradient(160deg,#0a1a28 0%,#081521 55%,#06111b 100%);
+    color:#e8f6ff; position:relative;
+  }
+
+  .grid {
+    position:absolute; left:20px; top:20px; width:984px;
+    display:grid; grid-template-columns:repeat(4,222px); gap:18px 32px;
+  }
+  .card {
+    height:66px; border-radius:8px;
+    border:1px solid rgba(79,209,232,.20);
+    background:linear-gradient(145deg,rgba(18,40,58,.75),rgba(10,24,36,.75));
+    display:flex; align-items:center; padding-left:16px;
+    color:#9cc9dd; font-size:15px; opacity:.55;
+  }
+
+  /* ===== bottom embedded panel ===== */
+  .panel {
+    position:absolute; left:20px; bottom:84px; width:964px; height:250px;
+    border:1px solid rgba(79,209,232,.35); border-radius:10px;
+    background:linear-gradient(180deg,rgba(14,38,58,.94),rgba(8,22,36,.96));
+    box-shadow:inset 0 1px 0 rgba(160,235,255,.07), 0 10px 30px rgba(0,0,0,.45);
+  }
+  .panel::before {
+    content:""; position:absolute; inset:6px; border-radius:6px;
+    border:1px dashed rgba(79,209,232,.08); pointer-events:none;
+  }
+
+  .p-title {
+    position:absolute; left:20px; top:10px;
+    font-family:"SF Mono",monospace; font-size:11px; letter-spacing:3px; color:#5f9fbe;
+  }
+
+  .group { position:absolute; top:28px; width:440px; }
+  .g0 { left:20px; } .g1 { left:520px; }
+
+  .thead { display:flex; height:18px; align-items:center; color:#e2f5ff; font-size:12px; }
+  .thead .h1 { width:60px; text-align:center; }
+  .thead .h2 { width:150px; margin-left:8px; text-align:center; }
+  .thead .h3 { width:150px; margin-left:8px; text-align:center; }
+
+  .rows { margin-top:2px; }
+  .row { display:flex; height:20px; align-items:center; margin-bottom:0; }
+  .row .no { width:60px; text-align:center; font-size:13px; color:#e2f5ff; }
+  .box {
+    width:150px; height:18px; margin-left:8px; border-radius:4px;
+    border:1px solid rgba(79,209,232,.30); background:rgba(9,24,38,.75);
+    display:flex; align-items:center; justify-content:center;
+    font-family:"SF Mono",monospace; font-size:13px; color:#e9eef2;
+  }
+
+  .line { position:absolute; left:20px; right:20px; top:172px; height:1px; background:rgba(79,209,232,.14); }
+
+  .summary { position:absolute; left:20px; top:176px; width:924px; height:22px; display:flex; align-items:center; }
+  .summary .tag { width:260px; text-align:center; font-size:14px; color:#e2f5ff; }
+  .summary .v1 { width:180px; margin-left:20px; text-align:center; font-size:16px; font-weight:600; font-family:"SF Mono",monospace; }
+  .summary .v2 { width:180px; margin-left:140px; text-align:center; font-size:16px; font-weight:600; font-family:"SF Mono",monospace; }
+
+  .btn {
+    position:absolute; height:36px; border-radius:8px;
+    border:1px solid rgba(79,209,232,.45);
+    background:linear-gradient(145deg,rgba(24,52,76,.9),rgba(13,33,51,.9));
+    color:#cfefff; font-size:15px; display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .btn .ico { width:18px; height:18px; border-radius:3px; background:linear-gradient(135deg,#7FF0FF,#2C8FB8); }
+  .btn.config { left:20px; bottom:10px; width:230px; }
+  .btn.back { right:20px; bottom:10px; width:110px; }
+</style>
+</head>
+<body>
+
+  <div class="grid">
+    <div class="card">Camera</div><div class="card">Machine Type</div>
+    <div class="card">Language</div><div class="card">Deep Learning</div>
+    <div class="card">Test Output</div><div class="card">VIB Voltage</div>
+    <div class="card">Screen Saver</div><div class="card">Frequency Drive</div>
+  </div>
+
+  <!-- ===== Test Output embedded panel (up to 12 channels, two columns) ===== -->
+  <div class="panel">
+    <div class="p-title">TEST OUTPUT</div>
+
+    <!-- group 1 : chute 1..6 -->
+    <div class="group g0">
+      <div class="thead"><div class="h1">Chute</div><div class="h2">This Time (kg)</div><div class="h3">Total (kg)</div></div>
+      <div class="rows">
+        <div class="row"><div class="no">1</div><div class="box">0</div><div class="box">0</div></div>
+        <div class="row"><div class="no">2</div><div class="box">0</div><div class="box">0</div></div>
+        <div class="row"><div class="no">3</div><div class="box">0</div><div class="box">0</div></div>
+        <div class="row"><div class="no">4</div><div class="box">0</div><div class="box">0</div></div>
+        <div class="row"><div class="no">5</div><div class="box">0</div><div class="box">0</div></div>
+        <div class="row"><div class="no">6</div><div class="box">0</div><div class="box">0</div></div>
+      </div>
+    </div>
+
+    <!-- group 2 : chute 7..12 -->
+    <div class="group g1">
+      <div class="thead"><div class="h1">Chute</div><div class="h2">This Time (kg)</div><div class="h3">Total (kg)</div></div>
+      <div class="rows">
+        <div class="row"><div class="no">7</div><div class="box">0</div><div class="box">0</div></div>
+        <div class="row"><div class="no">8</div><div class="box">0</div><div class="box">0</div></div>
+        <div class="row"><div class="no">9</div><div class="box">0</div><div class="box">0</div></div>
+        <div class="row"><div class="no">10</div><div class="box">0</div><div class="box">0</div></div>
+        <div class="row"><div class="no">11</div><div class="box">0</div><div class="box">0</div></div>
+        <div class="row"><div class="no">12</div><div class="box">0</div><div class="box">0</div></div>
+      </div>
+    </div>
+
+    <div class="line"></div>
+
+    <div class="summary">
+      <div class="tag">Summary (kg)</div>
+      <div class="v1">0</div>
+      <div class="v2">0</div>
+    </div>
+
+    <div class="btn config"><span class="ico"></span>Test Settings</div>
+    <div class="btn back">Back</div>
+  </div>
+
+</body>
+</html>

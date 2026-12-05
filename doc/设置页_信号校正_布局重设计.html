@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Calibration · 页面布局重设计</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:1024px; height:768px; overflow:hidden; }
+  body {
+    font-family:"SF Pro Display","PingFang SC","Helvetica Neue",sans-serif;
+    background: linear-gradient(160deg,#0a1a28 0%,#081521 55%,#06111b 100%);
+    color:#e8f6ff; position:relative;
+  }
+
+  /* ========== 顶部图表区（保持原样） ========== */
+  .chart-area {
+    position:absolute; left:20px; top:28px; width:980px; height:468px;
+    border:1px solid rgba(79,209,232,.22); border-radius:8px;
+    background:rgba(7,20,31,.55);
+  }
+  .chart-title { position:absolute; left:14px; top:10px; font-family:"SF Mono",monospace; font-size:10px; letter-spacing:2px; color:#3f6c86; }
+  .plot { position:absolute; left:56px; top:36px; right:210px; bottom:44px; }
+  .plot .grid {
+    position:absolute; inset:0;
+    background-image:
+      linear-gradient(rgba(79,209,232,.10) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,209,232,.10) 1px, transparent 1px);
+    background-size:83px 83px;
+    border-left:1px solid rgba(160,200,220,.5);
+    border-bottom:1px solid rgba(160,200,220,.5);
+  }
+  .ylabels { position:absolute; left:14px; top:36px; bottom:44px; width:38px; display:flex; flex-direction:column; justify-content:space-between; align-items:flex-end; font-family:"SF Mono",monospace; font-size:11px; color:#8fb6c8; }
+  .xlabels { position:absolute; left:56px; right:210px; bottom:20px; display:flex; justify-content:space-between; font-family:"SF Mono",monospace; font-size:11px; color:#8fb6c8; }
+
+  .chute { position:absolute; right:12px; top:8px; width:180px; height:452px; border:1px solid rgba(79,209,232,.25); border-radius:6px; background:rgba(10,26,40,.5); }
+  .chute h4 { text-align:center; margin:10px 0 14px; font-size:19px; font-weight:600; color:#eaf7ff; }
+  .chute .ctl { display:flex; flex-direction:column; align-items:center; gap:17px; }
+  .chute .front { width:72px; height:36px; border:1px solid #4FD1E8; border-radius:6px; color:#dff6ff; font-size:15px; display:flex; align-items:center; justify-content:center; background:rgba(16,48,68,.9); }
+  .chute .sq { width:44px; height:40px; border:1px solid rgba(79,209,232,.55); border-radius:5px; color:#8ee9f7; font-size:20px; display:flex; align-items:center; justify-content:center; background:rgba(12,32,48,.8); }
+  .chute .num { width:44px; height:34px; border:1px solid rgba(160,200,220,.55); border-radius:4px; background:#e9eef2; color:#0a1a28; font-family:"SF Mono",monospace; font-size:15px; display:flex; align-items:center; justify-content:center; }
+
+  /* ========== 底部：左信号卡片 + 右操作列 ========== */
+  .bottom { position:absolute; left:20px; right:20px; bottom:20px; height:238px; display:flex; gap:18px; }
+
+  .signal-card {
+    flex:1; border:1px solid rgba(79,209,232,.35); border-radius:10px;
+    background:linear-gradient(180deg, rgba(14,38,58,.94), rgba(8,22,36,.96));
+    box-shadow:inset 0 1px 0 rgba(160,235,255,.08);
+    padding:14px 18px 12px; position:relative; display:flex; flex-direction:column;
+  }
+  .signal-card::before { content:""; position:absolute; inset:6px; border:1px dashed rgba(79,209,232,.09); border-radius:6px; pointer-events:none; }
+
+  .card-head { display:flex; align-items:center; justify-content:space-between; position:relative; z-index:1; }
+  .card-title { font-family:"SF Mono",monospace; font-size:11px; letter-spacing:3px; color:#5f9fbe; }
+
+  /* 颜色选择：大色块 + 文字，无底框 */
+  .colors { display:flex; align-items:center; gap:26px; }
+  .color-item { display:flex; align-items:center; gap:8px; font-size:14px; color:#9cc9dd; padding-bottom:4px; border-bottom:2px solid transparent; }
+  .color-item .dot { width:18px; height:18px; border-radius:3px; box-shadow:0 0 10px rgba(0,0,0,.4); }
+  .color-item.active { color:#ffffff; font-weight:600; border-bottom:2px solid #4FD1E8; }
+  .dot.red { background:#E4555A; box-shadow:0 0 10px rgba(228,85,90,.55); }
+  .dot.green { background:#37D29B; box-shadow:0 0 10px rgba(55,210,155,.55); }
+  .dot.blue { background:#3E7BFF; box-shadow:0 0 10px rgba(62,123,255,.55); }
+
+  /* 三行数值 + 微调滑条 */
+  .rows { margin-top:12px; display:flex; flex-direction:column; gap:9px; position:relative; z-index:1; }
+  .row { display:flex; align-items:center; height:42px; }
+  .row .name { width:172px; font-size:15px; color:#dceff9; letter-spacing:.3px; }
+  .step {
+    width:38px; height:34px; border-radius:6px; flex:none;
+    border:1px solid rgba(79,209,232,.55); color:#8ee9f7; font-size:18px;
+    display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(145deg, rgba(20,46,68,.9), rgba(11,28,44,.9));
+  }
+  .value {
+    width:150px; height:34px; margin:0 8px; border-radius:5px;
+    border:1px solid rgba(160,200,220,.55); background:#E9EEF2; color:#0A1A28;
+    font-family:"SF Mono",monospace; font-size:20px; font-weight:600;
+    display:flex; align-items:center; justify-content:flex-end; padding:0 12px;
+    box-shadow:inset 0 -2px 0 rgba(10,26,40,.15);
+  }
+  .unit { font-family:"SF Mono",monospace; font-size:10px; color:#5f9fbe; letter-spacing:1px; margin-left:2px; }
+
+  .tiny { margin-top:8px; display:flex; align-items:center; gap:10px; position:relative; z-index:1; }
+  .tiny .name { width:172px; font-size:15px; color:#dceff9; }
+  .tiny .val { width:58px; height:30px; border-radius:5px; border:1px solid rgba(160,200,220,.55); background:#E9EEF2; color:#0A1A28; font-family:"SF Mono",monospace; font-size:16px; display:flex; align-items:center; justify-content:center; }
+  .slider { flex:1; position:relative; height:30px; }
+  .slider .track { position:absolute; left:0; right:0; top:13px; height:4px; border-radius:2px; background:rgba(79,209,232,.18); }
+  .slider .fill { position:absolute; left:0; top:13px; height:4px; width:42%; border-radius:2px; background:linear-gradient(90deg,#2C8FB8,#7FF0FF); box-shadow:0 0 8px rgba(79,209,232,.5); }
+  .slider .knob { position:absolute; left:42%; top:8px; width:14px; height:14px; margin-left:-7px; border-radius:50%; background:#7FF0FF; box-shadow:0 0 12px rgba(79,209,232,.8); }
+  .slider .end { position:absolute; top:6px; width:22px; height:18px; color:#8ee9f7; font-size:12px; display:flex; align-items:center; justify-content:center; }
+  .slider .end.l { left:-2px; } .slider .end.r { right:-2px; }
+
+  /* 右侧操作列 */
+  .actions { width:250px; display:flex; flex-direction:column; gap:10px; }
+  .btn {
+    height:44px; border-radius:8px; border:1px solid rgba(79,209,232,.45);
+    background:linear-gradient(145deg, rgba(24,52,76,.9), rgba(13,33,51,.9));
+    color:#cfefff; font-size:15px; letter-spacing:1px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .btn.primary { border-color:#4FD1E8; color:#fff; font-weight:600; box-shadow:0 0 14px rgba(79,209,232,.35), inset 0 1px 0 rgba(160,235,255,.12); }
+  .actions .grow { flex:1; }
+  .btn.back { height:40px; }
+</style>
+</head>
+<body>
+
+  <!-- ===== 顶部图表区（保持不变） ===== -->
+  <div class="chart-area">
+    <div class="chart-title">SIGNAL CURVE · REALTIME</div>
+    <div class="plot"><div class="grid"></div></div>
+    <div class="ylabels"><span>250</span><span>200</span><span>150</span><span>100</span><span>50</span></div>
+    <div class="xlabels">
+      <span>100</span><span>200</span><span>300</span><span>400</span><span>500</span>
+      <span>600</span><span>700</span><span>800</span><span>900</span><span>1000</span>
+    </div>
+    <div class="chute">
+      <h4>Chute</h4>
+      <div class="ctl">
+        <div class="front">Front</div>
+        <div class="sq">+</div>
+        <div class="num">1</div>
+        <div class="sq">−</div>
+        <div class="sq">▮▮</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 底部 ===== -->
+  <div class="bottom">
+    <!-- 左：信号校正卡片 -->
+    <div class="signal-card">
+      <div class="card-head">
+        <div class="card-title">SIGNAL TARGET · GAIN</div>
+        <div class="colors">
+          <div class="color-item active"><span class="dot red"></span>Red</div>
+          <div class="color-item"><span class="dot green"></span>Green</div>
+          <div class="color-item"><span class="dot blue"></span>Blue</div>
+        </div>
+      </div>
+
+      <div class="rows">
+        <div class="row">
+          <div class="name">Target Value</div>
+          <div class="step">−</div>
+          <div class="value">150</div>
+          <div class="step">+</div>
+          <span class="unit">DN</span>
+        </div>
+        <div class="row">
+          <div class="name">Analog Gain</div>
+          <div class="step">−</div>
+          <div class="value">5</div>
+          <div class="step">+</div>
+          <span class="unit">x</span>
+        </div>
+        <div class="row">
+          <div class="name">Digital Gain</div>
+          <div class="step">−</div>
+          <div class="value">2</div>
+          <div class="step">+</div>
+          <span class="unit">x</span>
+        </div>
+      </div>
+
+      <div class="tiny">
+        <div class="name">Tiny</div>
+        <div class="val">21</div>
+        <div class="slider">
+          <div class="end l">◀</div>
+          <div class="track"></div>
+          <div class="fill"></div>
+          <div class="knob"></div>
+          <div class="end r">▶</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右：操作列 -->
+    <div class="actions">
+      <div class="btn primary">CAPTURE</div>
+      <div class="btn">AUTO</div>
+      <div class="grow"></div>
+      <div class="btn back">BACK</div>
+    </div>
+  </div>
+
+</body>
+</html>

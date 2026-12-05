@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>供料速度 · 布局设计稿</title>
+<style>
+  :root{
+    --bg:#071723;
+    --bg2:#0A1C29;
+    --line:rgba(79,209,232,.30);
+    --line-soft:rgba(79,209,232,.16);
+    --txt:#EAFBFF;
+    --dim:#9DB9C6;
+    --cyan:#7FF0FF;
+    --pill:#16222C;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;background:#02090E;
+    font-family:"Noto Sans SC","Microsoft YaHei","PingFang SC",sans-serif;
+    -webkit-font-smoothing:antialiased;overflow:hidden;}
+  #stage{
+    position:absolute;left:50%;top:50%;width:1024px;height:768px;
+    transform-origin:center center;overflow:hidden;
+    background:radial-gradient(120% 90% at 50% 0%,#0B2231 0%,#071723 55%,#05121B 100%);
+    color:var(--txt);
+  }
+
+  /* ---------------- 顶部状态栏 ---------------- */
+  header{
+    position:absolute;left:0;top:0;right:0;height:61px;
+    display:flex;align-items:center;gap:56px;padding:0 30px 0 55px;
+    border-bottom:1px solid rgba(79,209,232,.42);
+    background:linear-gradient(180deg,rgba(14,39,57,.55),rgba(7,23,35,0));
+  }
+  .hitem{display:flex;align-items:center;gap:12px;white-space:nowrap;}
+  .hitem svg{width:30px;height:30px;flex:none;}
+  .hitem span{font-size:23px;color:var(--txt);letter-spacing:.5px;}
+  .clock{margin-left:auto;display:flex;align-items:center;gap:10px;}
+  .clock svg{width:32px;height:32px;}
+  .clock .t1{font-size:15px;color:#D9EFF8;line-height:18px;}
+  .clock .t2{font-size:17px;color:#D9EFF8;line-height:20px;letter-spacing:.5px;}
+
+  /* ---------------- 供料区 ---------------- */
+  .feeders{
+    position:absolute;left:55px;top:177px;
+    display:grid;grid-template-columns:repeat(4,238px);
+    row-gap:114px;
+  }
+  .funit{display:flex;align-items:center;}
+  .flabel{width:118px;font-size:22px;color:#F2FEFF;letter-spacing:.5px;}
+  .fval{
+    width:68px;height:34px;border-radius:6px;background:var(--pill);
+    border:1px solid rgba(79,209,232,.10);
+    display:flex;align-items:center;justify-content:center;
+    font-size:14px;color:#A9C4D1;font-family:"DejaVu Sans Mono",monospace;
+    cursor:pointer;transition:.15s;
+  }
+  .fval:hover{border-color:rgba(127,240,255,.55);color:#EAFBFF;}
+
+  /* ---------------- 底部左侧维护按钮 ---------------- */
+  .maint{
+    position:absolute;left:30px;bottom:84px;width:116px;height:62px;
+    border-radius:8px;border:1px solid rgba(96,176,255,.38);
+    background:linear-gradient(180deg,rgba(30,66,99,.95),rgba(14,38,56,.95));
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+    box-shadow:inset 0 0 18px rgba(79,160,255,.12);
+  }
+  .maint svg{width:42px;height:42px;filter:drop-shadow(0 0 6px rgba(79,168,240,.55));}
+
+  /* ---------------- 料位监控 ---------------- */
+  .level{
+    position:absolute;left:601px;transform:translateX(-50%);bottom:102px;
+    width:208px;height:33px;border-radius:4px;
+    background:#16303F;border:1px solid rgba(79,209,232,.25);
+    color:#BFD8E4;font-size:16px;letter-spacing:1px;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+  }
+  .level:hover{border-color:rgba(127,240,255,.6);color:#EAFBFF;}
+
+  /* ---------------- 底部功能键 ---------------- */
+  footer{
+    position:absolute;left:0;right:0;bottom:0;height:93px;
+    border-top:1px solid var(--line-soft);
+    background:linear-gradient(180deg,rgba(10,28,41,.65),rgba(8,22,33,.95));
+    display:flex;align-items:center;gap:10px;padding:12px 24px 0;
+  }
+  .opb{
+    flex:1;height:46px;border-radius:3px;
+    background:linear-gradient(180deg,#17323F,#122838);
+    border:1px solid rgba(79,209,232,.26);
+    color:#D7EEF8;font-size:18px;letter-spacing:.5px;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;transition:.15s;
+  }
+  .opb:hover{color:#F2FEFF;border-color:rgba(127,240,255,.55);}
+  .opb.on{
+    background:linear-gradient(180deg,#21607B,#143F53);
+    border:1px solid #7FF0FF;color:#F5FEFF;
+    box-shadow:0 0 12px rgba(127,240,255,.28),inset 0 0 12px rgba(127,240,255,.12);
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- 顶部状态栏 -->
+  <header>
+    <div class="hitem">
+      <svg viewBox="0 0 32 32" fill="none">
+        <rect x="2.5" y="7.5" width="21" height="17" rx="3" stroke="#7FF0FF" stroke-width="2"/>
+        <path d="M23.5 13.5l6-3.2v11.4l-6-3.2z" stroke="#7FF0FF" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="13" cy="16" r="3.2" stroke="#7FF0FF" stroke-width="2"/>
+      </svg>
+      <span>视频采集</span>
+    </div>
+    <div class="hitem">
+      <svg viewBox="0 0 32 32" fill="none">
+        <circle cx="16" cy="16" r="13" stroke="#7FF0FF" stroke-width="2"/>
+        <path d="M16 8.5v8" stroke="#7FF0FF" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M11.6 11.4a6.6 6.6 0 1 0 8.8 0" stroke="#7FF0FF" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+      <span>关机</span>
+    </div>
+    <div class="hitem">
+      <svg viewBox="0 0 32 32" fill="none">
+        <circle cx="16" cy="16" r="13" stroke="#7FF0FF" stroke-width="2"/>
+        <path d="M11 9.5h8.2l3.3 3.3V22a1.5 1.5 0 0 1-1.5 1.5H11A1.5 1.5 0 0 1 9.5 22V11A1.5 1.5 0 0 1 11 9.5z" stroke="#7FF0FF" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M16 14v6m0 0l-2.4-2.4M16 20l2.4-2.4" stroke="#7FF0FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>参数保存</span>
+    </div>
+    <div class="hitem">
+      <svg viewBox="0 0 32 32" fill="none">
+        <circle cx="16" cy="16" r="13" stroke="#7FF0FF" stroke-width="2"/>
+        <path d="M13 11l8 5-8 5z" fill="#7FF0FF"/>
+      </svg>
+      <span>开始工作</span>
+    </div>
+    <div class="clock">
+      <svg viewBox="0 0 32 32" fill="none">
+        <circle cx="16" cy="16" r="12.5" stroke="#7FF0FF" stroke-width="2"/>
+        <path d="M16 9v7.4l4.6 2.8" stroke="#7FF0FF" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <div class="t1" id="date">2026-11-28</div>
+        <div class="t2" id="time">15:52:51</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 12 路供料 -->
+  <section class="feeders" id="feeders"></section>
+
+  <!-- 左下维护 -->
+  <div class="maint" title="维护">
+    <svg viewBox="0 0 48 48" fill="none">
+      <path d="M33.5 8.8a10 10 0 0 0-12.9 12.3L8.9 32.8a4.6 4.6 0 0 0 6.5 6.5l11.7-11.7a10 10 0 0 0 12.3-12.9l-5.6 5.6-5.9-1.4-1.4-5.9z"
+            fill="#3FA9F5" stroke="#8FD4FF" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M12 39.5l4.5-4.5" stroke="#0B2536" stroke-width="2.6" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+  <!-- 料位监控 -->
+  <div class="level">料位监控</div>
+
+  <!-- 底部功能键 -->
+  <footer>
+    <div class="opb">方案选择</div>
+    <div class="opb">感度调节</div>
+    <div class="opb">清扫</div>
+    <div class="opb">喷阀检测</div>
+    <div class="opb on">供料速度</div>
+    <div class="opb">算法设置</div>
+    <div class="opb">系统参数</div>
+  </footer>
+</div>
+
+<script>
+  /* 12 路供料 */
+  const box = document.getElementById('feeders');
+  for (let i = 1; i <= 12; i++) {
+    const d = document.createElement('div');
+    d.className = 'funit';
+    d.innerHTML = `<span class="flabel">供料 ${i}</span><span class="fval">0%</span>`;
+    box.appendChild(d);
+  }
+
+  /* 自适应缩放 */
+  function fit() {
+    const s = Math.min(window.innerWidth / 1024, window.innerHeight / 768);
+    document.getElementById('stage').style.transform =
+      `translate(-50%,-50%) scale(${s})`;
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
+  /* 顶部时钟 */
+  function tick() {
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    document.getElementById('date').textContent =
+      `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    document.getElementById('time').textContent =
+      `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  }
+  tick();
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>

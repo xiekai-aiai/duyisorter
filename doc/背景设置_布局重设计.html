@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>背景设置页 · 布局重设计</title>
+<style>
+  :root{
+    --bg:#071722;
+    --txt:#EAFBFF;
+    --sub:#6FA0B8;
+    --muted:#5F8EA3;
+    --cyan:#7FF0FF;
+    --line:rgba(79,209,232,.38);
+    --ok:#5FE3C0;
+    --warn:#FFB86B;
+    --panel:linear-gradient(135deg, rgba(22,58,82,.92), rgba(9,26,40,.92));
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:#040C14;
+    color:var(--txt);
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    display:flex;flex-direction:column;align-items:center;gap:18px;
+    padding:22px 0 40px;
+  }
+  .screen{
+    position:relative;width:1024px;height:768px;overflow:hidden;
+    background:
+      radial-gradient(1200px 600px at 50% -10%, rgba(28,86,120,.35), transparent 60%),
+      radial-gradient(900px 500px at 100% 100%, rgba(20,64,92,.28), transparent 60%),
+      var(--bg);
+    border:1px solid rgba(79,209,232,.18);
+    border-radius:6px;
+    box-shadow:0 18px 60px rgba(0,0,0,.55);
+  }
+  /* ---------- 顶部工具条 ---------- */
+  .topbar{height:50px;display:flex;align-items:center;gap:44px;padding:0 30px}
+  .topbar .item{display:flex;align-items:center;gap:10px;font-size:19px;letter-spacing:.5px;color:var(--txt)}
+  .topbar .ico{width:26px;height:26px;border-radius:50%;border:2px solid var(--cyan);
+    display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--cyan)}
+  .topbar .clock{margin-left:auto;text-align:right;line-height:1.15}
+  .topbar .clock b{display:block;font-size:14px;font-weight:500;color:#CFE9F5;font-family:"DejaVu Sans Mono",monospace}
+  .topbar .clock span{font-size:13px;color:#9FC6D8;font-family:"DejaVu Sans Mono",monospace}
+  .hline{height:2px;background:rgb(209,243,249);opacity:.9}
+  /* ---------- 页签 ---------- */
+  .tabs{height:58px;display:flex;justify-content:center;align-items:center;gap:10px}
+  .tab{width:150px;height:40px;display:flex;align-items:center;justify-content:center;
+    font-size:19px;color:#D7EEF8;border-radius:4px;
+    background:linear-gradient(180deg, rgba(17,44,64,.9), rgba(9,25,38,.9));
+    border:1px solid rgba(79,209,232,.28);
+  }
+  .tab.on{color:#F2FEFF;border:2px solid var(--cyan);
+    box-shadow:0 0 14px rgba(127,240,255,.35), inset 0 0 18px rgba(127,240,255,.12);
+    background:linear-gradient(180deg, rgba(20,58,84,.95), rgba(8,26,40,.95));
+  }
+  /* ---------- 内容区 ---------- */
+  .content{flex:1;display:flex;flex-direction:column;padding:6px 22px 12px;gap:12px}
+  .curveRow{display:flex;gap:10px;height:316px}
+  .plotCard{flex:1;position:relative;border-radius:6px;
+    background:linear-gradient(180deg, rgba(9,26,40,.55), rgba(6,18,28,.55));
+    border:1px solid rgba(79,209,232,.14);}
+  .plotCard svg{display:block;width:100%;height:100%;overflow:visible}
+  /* 右侧通道组：标题放进框内 */
+  .chWrap{width:150px;display:flex;flex-direction:column;padding-top:0}
+  .chGroup{flex:1;width:100%;border:1px solid rgba(79,209,232,.38);border-radius:6px;
+    display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:8px 0}
+  .chGroup .cap{font-size:20px;color:#F2FEFF;letter-spacing:2px;line-height:1}
+  .chGroup .chDivider{width:74%;height:1px;background:rgba(79,209,232,.35)}
+  .chBtn{width:52px;height:36px;display:flex;align-items:center;justify-content:center;
+    font-size:15px;color:#EAFBFF;border-radius:4px;border:1px solid var(--line);
+    background:linear-gradient(180deg, rgba(18,50,72,.95), rgba(9,26,40,.95));}
+  .chBtn.on{border:2px solid var(--cyan);color:#F2FEFF;
+    box-shadow:0 0 12px rgba(127,240,255,.35), inset 0 0 14px rgba(127,240,255,.12)}
+  .chBtn.ic{font-size:22px;color:var(--cyan);width:44px}
+  .chLcd{width:44px;height:36px;display:flex;align-items:center;justify-content:center;
+    font-family:"DejaVu Sans Mono",monospace;font-size:20px;color:#CFEFFA;letter-spacing:1px;
+    background:rgba(6,20,30,.9);border:1px solid rgba(79,209,232,.28);border-radius:4px}
+  /* ---------- 参数卡 ---------- */
+  .paramCard{border-radius:8px;padding:10px 16px 12px;
+    background:linear-gradient(135deg, rgba(22,58,82,.55), rgba(9,26,40,.65));
+    border:1px solid rgba(79,209,232,.22);}
+  .prow{display:flex;align-items:center;gap:14px;height:44px}
+  .prow .lab{font-size:19px;color:#DCEFF8;white-space:nowrap}
+  .prow .gap{flex:1}
+  .val{width:130px;height:32px;display:flex;align-items:center;justify-content:center;
+    font-family:"DejaVu Sans Mono",monospace;font-size:17px;color:#EAFBFF;
+    background:#0E2739;border:1px solid rgba(111,160,184,.35);border-radius:4px}
+  .colorSel{display:flex;align-items:center;gap:12px}
+  .colorSel .val{width:96px;color:#7FF0FF}
+  .arrow{width:30px;height:30px;display:flex;align-items:center;justify-content:center;
+    border:1px solid rgba(79,209,232,.5);border-radius:4px;color:var(--cyan);font-size:15px}
+  .pdiv{height:1px;background:rgba(79,209,232,.20);margin:6px 0 8px}
+  /* 三行数值表 */
+  .tbl{width:100%;border-collapse:separate;border-spacing:0 8px}
+  .tbl th{font-size:19px;font-weight:600;color:#F2FEFF;height:30px}
+  .tbl td{padding:0}
+  .tbl .rowlab{width:210px;padding-left:10px;font-size:18px;color:#DCEFF8;
+    display:flex;align-items:center;gap:12px}
+  .tbl .cell{text-align:center}
+  .tbl .cell .val{width:150px;margin:0 auto;height:30px;font-size:16px}
+  .chk{width:20px;height:20px;border:2px solid rgba(127,240,255,.75);border-radius:3px;display:inline-block}
+  .tbl tr.autoRow td.rowlab{color:#EAFBFF}
+  /* ---------- 底部 ---------- */
+  .bottomBar{height:62px;display:flex;align-items:center;gap:12px;padding:0 6px 14px}
+  .funcBtn{flex:1;height:50px;display:flex;align-items:center;justify-content:center;
+    font-size:20px;color:#DFF4FF;border-radius:8px;
+    background:linear-gradient(180deg, rgba(20,54,78,.95), rgba(10,28,44,.95));
+    border:1px solid rgba(79,209,232,.30);
+    box-shadow:inset 0 0 18px rgba(79,209,232,.06);
+  }
+  .funcBtn.on{border-color:rgba(127,240,255,.75)}
+  /* ---------- 说明 ---------- */
+  .notes{width:1024px;background:#08141F;border:1px solid rgba(79,209,232,.18);
+    border-radius:8px;padding:16px 22px;color:#B9D8E6;font-size:13px;line-height:1.9}
+  .notes h2{font-size:15px;color:#7FF0FF;margin-bottom:8px;letter-spacing:1px}
+  .notes li{margin-left:18px}
+  .notes b{color:#EAFBFF}
+</style>
+</head>
+<body>
+
+<div class="screen">
+  <!-- 顶部工具条 -->
+  <div class="topbar">
+    <div class="item"><span class="ico">▣</span>视频采集</div>
+    <div class="item"><span class="ico">⏻</span>关机</div>
+    <div class="item"><span class="ico">▤</span>参数保存</div>
+    <div class="item"><span class="ico">▶</span>开始工作</div>
+    <div class="clock"><b>2026-11-27</b><span>13:51:04</span></div>
+  </div>
+  <div class="hline"></div>
+
+  <!-- 页签 -->
+  <div class="tabs">
+    <div class="tab">算法选择</div>
+    <div class="tab">辅助参数</div>
+    <div class="tab">吹气时间</div>
+    <div class="tab">灯光设置</div>
+    <div class="tab on">背景设置</div>
+  </div>
+
+  <!-- 内容区 -->
+  <div class="content">
+
+    <!-- 曲线 + 通道组 -->
+    <div class="curveRow">
+      <div class="plotCard">
+        <svg viewBox="0 0 925 316" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <linearGradient id="axisGlow" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#7FF0FF" stop-opacity=".55"/>
+              <stop offset="1" stop-color="#7FF0FF" stop-opacity=".10"/>
+            </linearGradient>
+          </defs>
+          <!-- 纵向网格 + 刻度文字 -->
+          <g font-family="DejaVu Sans Mono, monospace" font-size="13" fill="#9FC6D8">
+            <!-- y 轴 -->
+            <!-- 绘图区: x 44..897, y 10..282 -->
+            <g stroke="rgba(79,209,232,.16)" stroke-dasharray="3 4">
+              <line x1="44" y1="282" x2="897" y2="282"/>
+              <line x1="44" y1="227" x2="897" y2="227"/>
+              <line x1="44" y1="173" x2="897" y2="173"/>
+              <line x1="44" y1="118" x2="897" y2="118"/>
+              <line x1="44" y1="64"  x2="897" y2="64"/>
+              <line x1="44" y1="10"  x2="897" y2="10"/>
+            </g>
+            <g text-anchor="end">
+              <text x="34" y="287">50</text>
+              <text x="34" y="232">100</text>
+              <text x="34" y="178">150</text>
+              <text x="34" y="123">200</text>
+              <text x="34" y="69">250</text>
+            </g>
+            <!-- x 轴刻度 -->
+            <g text-anchor="middle">
+              <text x="120" y="304">100</text>
+              <text x="197" y="304">200</text>
+              <text x="274" y="304">300</text>
+              <text x="351" y="304">400</text>
+              <text x="428" y="304">500</text>
+              <text x="505" y="304">600</text>
+              <text x="582" y="304">700</text>
+              <text x="659" y="304">800</text>
+              <text x="736" y="304">900</text>
+              <text x="812" y="304">1000</text>
+              <text x="897" y="304">1100</text>
+            </g>
+            <!-- 坐标轴 -->
+            <g stroke="rgba(127,240,255,.55)" stroke-width="1.5">
+              <line x1="44" y1="10" x2="44" y2="282"/>
+              <line x1="44" y1="282" x2="897" y2="282"/>
+            </g>
+            <!-- 小刻度 -->
+            <g stroke="rgba(127,240,255,.45)">
+              <line x1="40" y1="10" x2="44" y2="10"/>
+              <line x1="40" y1="64" x2="44" y2="64"/>
+              <line x1="40" y1="118" x2="44" y2="118"/>
+              <line x1="40" y1="173" x2="44" y2="173"/>
+              <line x1="40" y1="227" x2="44" y2="227"/>
+              <line x1="40" y1="282" x2="44" y2="282"/>
+              <line x1="120" y1="282" x2="120" y2="286"/>
+              <line x1="197" y1="282" x2="197" y2="286"/>
+              <line x1="274" y1="282" x2="274" y2="286"/>
+              <line x1="351" y1="282" x2="351" y2="286"/>
+              <line x1="428" y1="282" x2="428" y2="286"/>
+              <line x1="505" y1="282" x2="505" y2="286"/>
+              <line x1="582" y1="282" x2="582" y2="286"/>
+              <line x1="659" y1="282" x2="659" y2="286"/>
+              <line x1="736" y1="282" x2="736" y2="286"/>
+              <line x1="812" y1="282" x2="812" y2="286"/>
+              <line x1="897" y1="282" x2="897" y2="286"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <div class="chWrap">
+        <div class="chGroup">
+          <div class="cap">通道</div>
+          <div class="chDivider"></div>
+          <div class="chBtn on">前视</div>
+          <div class="chBtn ic">＋</div>
+          <div class="chLcd">01</div>
+          <div class="chBtn ic">－</div>
+          <div class="chBtn ic">‖</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 参数卡 -->
+    <div class="paramCard">
+      <div class="prow">
+        <span class="lab">背景亮度</span>
+        <div class="val">70</div>
+        <span class="gap"></span>
+        <div class="colorSel">
+          <div class="arrow">◁</div>
+          <div class="val">蓝</div>
+          <div class="arrow">▷</div>
+        </div>
+        <span class="gap"></span>
+        <span class="lab">背景角度</span>
+        <div class="val">40%</div>
+      </div>
+
+      <div class="pdiv"></div>
+
+      <table class="tbl">
+        <tr>
+          <th></th>
+          <th>红</th>
+          <th>绿</th>
+          <th>蓝</th>
+        </tr>
+        <tr class="autoRow">
+          <td class="rowlab"><span class="chk"></span>自动</td>
+          <td class="cell"><div class="val">50</div></td>
+          <td class="cell"><div class="val">50</div></td>
+          <td class="cell"><div class="val">50</div></td>
+        </tr>
+        <tr>
+          <td class="rowlab">前背景灯</td>
+          <td class="cell"><div class="val">140</div></td>
+          <td class="cell"><div class="val">140</div></td>
+          <td class="cell"><div class="val">140</div></td>
+        </tr>
+        <tr>
+          <td class="rowlab">后背景灯</td>
+          <td class="cell"><div class="val">140</div></td>
+          <td class="cell"><div class="val">140</div></td>
+          <td class="cell"><div class="val">140</div></td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="hline"></div>
+
+  <!-- 底部功能键 -->
+  <div class="bottomBar">
+    <div class="funcBtn">方案选择</div>
+    <div class="funcBtn">感度调节</div>
+    <div class="funcBtn">清扫</div>
+    <div class="funcBtn">喷阀检测</div>
+    <div class="funcBtn">供料速度</div>
+    <div class="funcBtn on">算法设置</div>
+    <div class="funcBtn">系统参数</div>
+  </div>
+</div>
+
+<div class="notes">
+  <h2>设计说明</h2>
+  <ul>
+    <li><b>曲线区 316px</b>（原 400px）：右移出 84px 给下方参数区，纵轴 50–250、横轴 100–1000 刻度不变。</li>
+    <li><b>通道组与曲线同高</b>：前视 / ＋ / 通道号 / － / 暂停 五项等高均分，通道号改为正常宽度的数字框（原来被压成一条细线）。</li>
+    <li><b>参数区做成三行表格</b>：自适应范围 / 前背景灯 / 后背景灯 行高统一，左列标签固定 210px，红绿蓝三列等宽对齐，保证最下面一行完整落在白线以上。</li>
+    <li><b>第一行保留原有功能</b>：背景亮度、背景颜色（◁ 蓝 ▷）、背景角度，数值框统一 130×32、等宽字体。</li>
+    <li><b>底部白线与 7 个功能键</b>位置不变（已下移贴底），参数卡高度 240px，与白线之间留 12px 间隙，不再被压住。</li>
+    <li><b>颜色规范</b>：主文字 #EAFBFF，次要 #6FA0B8，强调 #7FF0FF，正常 #5FE3C0，告警 #FFB86B。</li>
+  </ul>
+</div>
+
+</body>
+</html>

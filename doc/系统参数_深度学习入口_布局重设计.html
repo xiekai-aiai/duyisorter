@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>系统参数 · 布局重设计 v2</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #050C12;
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #EAFBFF;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh;
+  }
+  .app {
+    width: 1024px; height: 768px;
+    background: radial-gradient(120% 90% at 20% 0%, #123043 0%, #0A1B26 55%, #071219 100%);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ---------- 顶部工具条 ---------- */
+  .topbar {
+    height: 56px; flex: 0 0 56px;
+    display: flex; align-items: center; gap: 34px;
+    padding: 0 22px;
+    border-bottom: 1px solid rgba(79,209,232,.14);
+  }
+  .tool { display: flex; align-items: center; gap: 9px; font-size: 18px; color: #EAFBFF; }
+  .tool .ico {
+    width: 30px; height: 30px; border-radius: 50%;
+    border: 2px solid #7FF0FF; color: #7FF0FF;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; box-shadow: 0 0 10px rgba(127,240,255,.35);
+  }
+  .clock { margin-left: auto; display: flex; align-items: center; gap: 9px;
+           font-family: "DejaVu Sans Mono", monospace; font-size: 15px; line-height: 1.15; }
+
+  /* ---------- 页面标题 ---------- */
+  .pagetitle {
+    height: 44px; flex: 0 0 44px;
+    display: flex; align-items: center; padding: 0 22px; gap: 10px;
+  }
+  .pagetitle h1 { font-size: 22px; font-weight: 600; letter-spacing: 1px; }
+  .ver { font-size: 12px; color: #6E93A6; }
+  .chip {
+    margin-left: 14px;
+    font-size: 11px; color: #7FF0FF;
+    border: 1px solid rgba(127,240,255,.5);
+    background: rgba(127,240,255,.10);
+    border-radius: 10px; padding: 2px 10px;
+  }
+  .standby {
+    margin-left: auto;
+    width: 110px; height: 32px;
+    background: rgba(10,32,46,.9);
+    border: 1px solid rgba(79,209,232,.35);
+    border-radius: 6px; color: #CFEAF5; font-size: 14px;
+  }
+
+  /* ---------- 主内容 ---------- */
+  .content {
+    flex: 1 1 auto; min-height: 0;
+    display: flex; gap: 16px;
+    padding: 0 20px 14px 20px;
+  }
+
+  /* 左列：运行概览 + 功能框 */
+  .leftCol { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+
+  .overview {
+    flex: 0 0 318px;
+    border: 1px solid rgba(79,209,232,.22);
+    border-radius: 10px;
+    background: linear-gradient(160deg, rgba(17,46,64,.55), rgba(8,24,34,.65));
+    padding: 14px 16px;
+    display: flex; flex-direction: column;
+  }
+  .secHead { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+  .secHead b { font-size: 20px; font-weight: 600; }
+  .secHead span { font-size: 12px; color: #6E93A6; }
+  .grid4 { flex: 1 1 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ovCard {
+    border: 1px solid rgba(79,209,232,.20);
+    border-radius: 8px;
+    background: linear-gradient(180deg, rgba(14,40,56,.65), rgba(8,22,32,.75));
+    padding: 10px 14px;
+    display: flex; flex-direction: column; justify-content: center; gap: 8px;
+  }
+  .ovCard .k { font-size: 12px; color: #86A9BA; }
+  .ovCard .v {
+    font-family: "DejaVu Sans Mono", monospace;
+    font-size: 30px; letter-spacing: 2px; color: #F4FEFF;
+  }
+
+  /* 功能键（保持底部原位置） */
+  .funcbar {
+    height: 58px; flex: 0 0 58px;
+    display: flex; gap: 14px; padding: 6px 20px 14px 20px;
+  }
+  .func {
+    flex: 1 1 0;
+    border: 1px solid rgba(79,209,232,.24);
+    border-radius: 6px;
+    background: linear-gradient(180deg, rgba(20,52,72,.92), rgba(9,28,40,.96));
+    color: #EAFBFF; font-size: 16px; letter-spacing: 1px;
+    cursor: pointer;
+  }
+  .func:hover { border-color: rgba(127,240,255,.6); }
+  .func.on {
+    border-color: rgba(127,240,255,.8);
+    background: linear-gradient(180deg, rgba(40,124,155,.95), rgba(14,52,72,1));
+    box-shadow: 0 0 14px rgba(127,240,255,.16);
+  }
+
+  /* 右侧竖排入口 */
+  .side {
+    flex: 0 0 352px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .entry {
+    position: relative;
+    border: 1px solid rgba(79,209,232,.30);
+    border-radius: 10px;
+    background: linear-gradient(150deg, rgba(20,58,80,.85), rgba(9,28,40,.92));
+    padding: 18px 20px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    cursor: pointer;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .entry:hover { border-color: rgba(127,240,255,.75); box-shadow: 0 0 18px rgba(127,240,255,.18); }
+  .entry .t { font-size: 21px; font-weight: 600; letter-spacing: 1px; }
+  .entry .s { font-size: 12px; color: #6E93A6; margin-top: 10px; }
+  .entry .arrow {
+    position: absolute; right: 18px; top: 50%; transform: translateY(-50%);
+    color: #7FF0FF; font-size: 24px; line-height: 1;
+  }
+  .entry.main { flex: 1.15 1 0; }
+  .entry.deep { flex: 0.85 1 0; padding: 14px 20px; }
+  .entry.deep .t { font-size: 18px; }
+  .entry.deep .s { margin-top: 6px; font-size: 11px; }
+  .entry.deep .tag {
+    position: absolute; right: 46px; top: 12px;
+    font-size: 10px; color: #8BF3D6;
+    border: 1px solid rgba(139,243,214,.45);
+    background: rgba(139,243,214,.10);
+    border-radius: 8px; padding: 1px 7px;
+  }
+
+  /* 设备状态框（原底部状态条，移入左列；两排布局） */
+  .statusBox {
+    flex: 1 1 auto; min-height: 0;
+    border: 1px solid rgba(79,209,232,.22);
+    border-radius: 10px;
+    background: linear-gradient(160deg, rgba(17,46,64,.55), rgba(8,24,34,.65));
+    padding: 12px 16px 14px 16px;
+    display: flex; flex-direction: column;
+  }
+  .statusGrid {
+    flex: 1 1 auto;
+    display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr 1fr; gap: 10px;
+  }
+  .st {
+    border: 1px solid rgba(79,209,232,.18);
+    border-radius: 8px;
+    background: rgba(9,26,38,.7);
+    padding: 8px 12px;
+    display: flex; flex-direction: column; justify-content: center; gap: 6px;
+    font-size: 12px; color: #86A9BA;
+    overflow: hidden;
+  }
+  .st b { font-size: 15px; font-weight: 500; white-space: nowrap; }
+  .ok { color: #8BF3D6; } .warn { color: #FFC46B; } .off { color: #6E93A6; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- 顶部工具条 -->
+  <div class="topbar">
+    <div class="tool"><div class="ico">◉</div>视频采集</div>
+    <div class="tool"><div class="ico">⏻</div>关机</div>
+    <div class="tool"><div class="ico">▤</div>参数保存</div>
+    <div class="tool"><div class="ico">▶</div>开始工作</div>
+    <div class="clock"><div class="ico" style="width:26px;height:26px;font-size:12px;">◔</div>
+      <div>2026-11-27<br>20:51:10</div>
+    </div>
+  </div>
+
+  <!-- 页面标题 -->
+  <div class="pagetitle">
+    <h1>系统参数</h1><span class="ver">1.00</span>
+    <span class="chip">深度学习已使能</span>
+    <button class="standby">待机</button>
+  </div>
+
+  <!-- 主内容 -->
+  <div class="content">
+
+    <!-- 左列 -->
+    <div class="leftCol">
+
+      <!-- 运行概览 -->
+      <div class="overview">
+        <div class="secHead"><b>运行概览</b><span>实时</span></div>
+        <div class="grid4">
+          <div class="ovCard"><div class="k">本次运行</div><div class="v">00:05:46</div></div>
+          <div class="ovCard"><div class="k">累计运行</div><div class="v">00:55:00</div></div>
+          <div class="ovCard"><div class="k">本次供料</div><div class="v">00:00:00</div></div>
+          <div class="ovCard"><div class="k">累计供料</div><div class="v">00:00:00</div></div>
+        </div>
+      </div>
+
+      <!-- 设备状态框（原底部状态条，移入左列） -->
+      <div class="statusBox">
+        <div class="secHead" style="margin-bottom:8px;"><b style="font-size:16px;">设备状态</b><span>实时</span></div>
+        <div class="statusGrid">
+          <div class="st">气压状态<b class="ok">● 正常</b></div>
+          <div class="st">供料状态<b class="off">● 关</b></div>
+          <div class="st">喷阀状态<b class="warn">● 开</b></div>
+          <div class="st">皮带1状态<b class="off">● 关</b></div>
+          <div class="st">温度监控<b class="off">--</b></div>
+          <div class="st">通信报警<b class="ok">● 正常</b></div>
+          <div class="st">U盘<b class="ok">● 已插入</b></div>
+          <div class="st">硬盘<b>65.7 G</b></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧竖排入口 -->
+    <div class="side">
+      <div class="entry main">
+        <div class="t">客户模式</div>
+        <div class="s">操作模式</div>
+        <div class="arrow">›</div>
+      </div>
+
+      <div class="entry main">
+        <div class="t">高级设置</div>
+        <div class="s">工程师入口</div>
+        <div class="arrow">›</div>
+      </div>
+
+      <div class="entry deep">
+        <div class="t">深度学习模型</div>
+        <div class="s">模型选择与切换</div>
+        <div class="tag">DL</div>
+        <div class="arrow">›</div>
+      </div>
+
+      <div class="entry deep">
+        <div class="t">深度学习设置</div>
+        <div class="s">训练参数配置</div>
+        <div class="tag">DL</div>
+        <div class="arrow">›</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部功能键（保持原位置） -->
+  <div class="funcbar">
+    <button class="func">方案选择</button>
+    <button class="func">感度调节</button>
+    <button class="func">清扫</button>
+    <button class="func">喷阀检测</button>
+    <button class="func">供料速度</button>
+    <button class="func">算法设置</button>
+    <button class="func on">系统参数</button>
+  </div>
+
+</div>
+</body>
+</html>

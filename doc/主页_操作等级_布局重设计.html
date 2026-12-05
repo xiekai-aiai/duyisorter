@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Home · Operation Level 布局重设计</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:1024px; height:768px; overflow:hidden; }
+  body {
+    font-family:"SF Pro Display","PingFang SC","Helvetica Neue",sans-serif;
+    background:
+      radial-gradient(1200px 520px at 70% -10%, rgba(20,82,110,.35), transparent 60%),
+      linear-gradient(160deg,#071521 0%,#06111c 60%,#040c14 100%);
+    color:#e8f6ff;
+  }
+  body::before {
+    content:""; position:absolute; inset:0; pointer-events:none; opacity:.35;
+    background-image:
+      linear-gradient(rgba(79,209,232,.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,209,232,.05) 1px, transparent 1px);
+    background-size:32px 32px;
+  }
+
+  /* 顶栏 */
+  .topbar {
+    position:absolute; left:0; top:0; width:1024px; height:52px;
+    background:linear-gradient(180deg,rgba(14,36,52,.95),rgba(8,22,34,.95));
+    border-bottom:1px solid rgba(79,209,232,.28);
+    box-shadow:0 1px 12px rgba(79,209,232,.12);
+    display:flex; align-items:center; gap:44px; padding:0 24px; z-index:2;
+  }
+  .topbar .item { display:flex; align-items:center; gap:10px; font-size:22px; color:#dff4ff; }
+  .dot { width:26px; height:26px; border-radius:50%; border:2px solid #9fd0e0; box-shadow:0 0 10px rgba(79,209,232,.35) inset; }
+  .topbar .clock { margin-left:auto; text-align:right; font-family:"SF Mono",monospace; font-size:13px; color:#9fc6d8; line-height:1.25; }
+
+  /* 内容区 */
+  .content { position:absolute; left:16px; top:64px; right:16px; bottom:78px; display:flex; flex-direction:column; gap:12px; z-index:1; }
+
+  /* 标题行 */
+  .head { display:flex; align-items:center; height:46px; flex:none; }
+  .head .title { font-size:26px; letter-spacing:1px; color:#EAFBFF; }
+  .head .sub { margin-left:14px; font-family:"SF Mono",monospace; font-size:11px; letter-spacing:3px; color:#5F8EA3; }
+  .head .state {
+    margin-left:auto; display:flex; align-items:center; gap:10px;
+    height:38px; padding:0 18px; border-radius:8px;
+    border:1px solid rgba(95,227,192,.45); background:rgba(95,227,192,.07);
+    font-family:"SF Mono",monospace; font-size:16px; letter-spacing:2px; color:#DFFFF7;
+  }
+  .head .state .dot2 { width:9px; height:9px; border-radius:50%; background:#5FE3C0; box-shadow:0 0 10px #5FE3C0; }
+
+  /* 卡片通用 */
+  .card {
+    position:relative; border-radius:10px; padding:12px 16px 14px;
+    background:linear-gradient(180deg,rgba(10,30,46,.72),rgba(6,18,30,.85));
+    border:1px solid rgba(79,209,232,.22);
+    box-shadow:inset 0 0 26px rgba(6,26,40,.85), 0 0 24px rgba(79,209,232,.06);
+    display:flex; flex-direction:column; min-height:0;
+  }
+  .corner { position:absolute; width:14px; height:14px; border-color:#4FD1E8; border-style:solid; opacity:.9; }
+  .c-tl { left:-1px; top:-1px; border-width:2px 0 0 2px; border-top-left-radius:10px; }
+  .c-tr { right:-1px; top:-1px; border-width:2px 2px 0 0; border-top-right-radius:10px; }
+  .c-bl { left:-1px; bottom:-1px; border-width:0 0 2px 2px; border-bottom-left-radius:10px; }
+  .c-br { right:-1px; bottom:-1px; border-width:0 2px 2px 0; border-bottom-right-radius:10px; }
+
+  .card-title { display:flex; align-items:center; height:32px; flex:none; }
+  .card-title .t { font-size:21px; letter-spacing:1px; color:#DFF4FF; }
+  .card-title .t::before {
+    content:""; display:inline-block; width:4px; height:18px; margin-right:10px;
+    background:linear-gradient(180deg,#7FF0FF,#2C8FB8); border-radius:2px;
+    box-shadow:0 0 8px rgba(127,240,255,.8); vertical-align:-2px;
+  }
+  .card-title .s { margin-left:12px; font-family:"SF Mono",monospace; font-size:10px; letter-spacing:2px; color:#5F8EA3; }
+
+  /* 主体 */
+  .main { flex:1; display:flex; gap:12px; min-height:0; }
+
+  /* 左：运行概览 */
+  .card.overview { flex:1; }
+  .metric-grid { flex:1; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:10px; margin-top:8px; }
+  .metric {
+    border:1px solid rgba(79,209,232,.12); border-radius:8px;
+    background:linear-gradient(180deg,rgba(12,34,50,.55),rgba(7,20,32,.75));
+    padding:10px 16px; display:flex; flex-direction:column; justify-content:center;
+  }
+  .metric .k { font-family:"SF Mono",monospace; font-size:11px; letter-spacing:2px; color:#6FA0B8; }
+  .metric .v { margin-top:8px; font-family:"SF Mono",monospace; font-size:34px; letter-spacing:1px; color:#EAFBFF; text-shadow:0 0 12px rgba(79,209,232,.45); }
+
+  /* 右列：入口 */
+  .side { width:360px; display:flex; flex-direction:column; gap:12px; }
+
+  .entry {
+    position:relative; flex:1; border-radius:10px; padding:16px 18px;
+    display:flex; align-items:center; gap:16px;
+    background:linear-gradient(145deg,rgba(20,54,78,.85),rgba(9,26,40,.9));
+    border:1px solid rgba(79,209,232,.28);
+    box-shadow:inset 0 0 24px rgba(6,26,40,.8), 0 0 20px rgba(79,209,232,.06);
+  }
+  .entry.primary { border-color:rgba(79,209,232,.55); box-shadow:inset 0 0 24px rgba(6,26,40,.8), 0 0 26px rgba(79,209,232,.16); }
+  .entry .ico {
+    width:64px; height:64px; border-radius:12px; flex:none;
+    background:linear-gradient(145deg,#2d7c9b,#14445c);
+    border:1px solid rgba(127,240,255,.55);
+    box-shadow:0 0 18px rgba(79,209,232,.25) inset, 0 0 14px rgba(79,209,232,.18);
+    display:flex; align-items:center; justify-content:center;
+    font-family:"SF Mono",monospace; font-size:24px; color:#DFF4FF;
+  }
+  .entry .tx { display:flex; flex-direction:column; gap:6px; }
+  .entry .tx .n { font-size:24px; color:#EAFBFF; letter-spacing:.5px; }
+  .entry .tx .d { font-family:"SF Mono",monospace; font-size:11px; letter-spacing:2px; color:#5F8EA3; }
+  .entry .arrow { margin-left:auto; font-size:28px; color:#7FF0FF; text-shadow:0 0 10px rgba(127,240,255,.6); }
+
+  /* 状态条 */
+  .status-strip { height:108px; flex:none; display:grid; grid-template-columns:repeat(6,1fr); gap:12px; }
+  .sbox {
+    border:1px solid rgba(79,209,232,.16); border-radius:8px;
+    background:linear-gradient(180deg,rgba(12,34,50,.6),rgba(7,20,32,.8));
+    padding:10px 14px; display:flex; flex-direction:column; justify-content:center; gap:8px;
+  }
+  .sbox .k { font-size:13px; color:#9FC6D8; letter-spacing:.3px; }
+  .sbox .v {
+    font-family:"SF Mono",monospace; font-size:20px; letter-spacing:1px; color:#EAFBFF;
+    display:flex; align-items:center; gap:8px;
+  }
+  .sbox .v .dot2 { width:8px; height:8px; border-radius:50%; background:#5FE3C0; box-shadow:0 0 8px #5FE3C0; }
+  .sbox .v.off { color:#5F8EA3; }
+  .sbox .v.off .dot2 { background:#3F6373; box-shadow:none; }
+  .sbox .v.warn { color:#FFD9AE; }
+  .sbox .v.warn .dot2 { background:#FFB86B; box-shadow:0 0 8px #FFB86B; }
+  .sbox .v.bad { color:#FFB3B3; }
+  .sbox .v.bad .dot2 { background:#FF6B6B; box-shadow:0 0 8px #FF6B6B; }
+
+  /* 底部导航 */
+  .bottomnav {
+    position:absolute; left:16px; right:16px; bottom:14px; height:54px;
+    display:grid; grid-template-columns:repeat(7,1fr); gap:10px; z-index:2;
+  }
+  .navitem {
+    border:1px solid rgba(79,209,232,.28); border-radius:8px;
+    background:linear-gradient(180deg,rgba(16,40,58,.9),rgba(8,22,34,.9));
+    display:flex; align-items:center; justify-content:center;
+    font-size:19px; color:#bcd9e7; letter-spacing:.5px;
+  }
+  .navitem.active {
+    border-color:#4FD1E8; color:#FFFFFF;
+    background:linear-gradient(180deg,rgba(20,58,80,.95),rgba(10,30,46,.95));
+    box-shadow:0 0 18px rgba(79,209,232,.22), inset 0 0 18px rgba(79,209,232,.08);
+  }
+</style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="item"><span class="dot"></span>Video</div>
+    <div class="item"><span class="dot"></span>Shutdown</div>
+    <div class="item"><span class="dot"></span>Save</div>
+    <div class="item"><span class="dot"></span>Work</div>
+    <div class="clock">2026-11-26<br>22:37:32</div>
+  </div>
+
+  <div class="content">
+
+    <!-- 标题行 -->
+    <div class="head">
+      <div class="title">Operation Level</div>
+      <div class="sub">CF-600G · V1.00</div>
+      <div class="state"><span class="dot2"></span>WORKING</div>
+    </div>
+
+    <!-- 主体 -->
+    <div class="main">
+
+      <!-- 左：运行概览 -->
+      <div class="card overview">
+        <span class="corner c-tl"></span><span class="corner c-tr"></span>
+        <span class="corner c-bl"></span><span class="corner c-br"></span>
+        <div class="card-title">
+          <span class="t">Machine Overview</span>
+          <span class="s">LIVE</span>
+        </div>
+        <div class="metric-grid">
+          <div class="metric">
+            <div class="k">THIS RUN</div>
+            <div class="v">00:03:08</div>
+          </div>
+          <div class="metric">
+            <div class="k">TOTAL RUN</div>
+            <div class="v">00:47:21</div>
+          </div>
+          <div class="metric">
+            <div class="k">THIS FEED</div>
+            <div class="v">00:00:00</div>
+          </div>
+          <div class="metric">
+            <div class="k">TOTAL FEED</div>
+            <div class="v">00:00:00</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右：功能入口 -->
+      <div class="side">
+
+        <div class="entry primary">
+          <div class="ico">◈</div>
+          <div class="tx">
+            <div class="n">Customer</div>
+            <div class="d">OPERATION MODE</div>
+          </div>
+          <div class="arrow">›</div>
+        </div>
+
+        <div class="entry">
+          <div class="ico">⚙</div>
+          <div class="tx">
+            <div class="n">System Setting</div>
+            <div class="d">ENGINEER ACCESS</div>
+          </div>
+          <div class="arrow">›</div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- 状态条 -->
+    <div class="status-strip">
+      <div class="sbox">
+        <div class="k">Pressure</div>
+        <div class="v"><span class="dot2"></span>Normal</div>
+      </div>
+      <div class="sbox">
+        <div class="k">Feed Status</div>
+        <div class="v off"><span class="dot2"></span>Off</div>
+      </div>
+      <div class="sbox">
+        <div class="k">Eject Status</div>
+        <div class="v warn"><span class="dot2"></span>On</div>
+      </div>
+      <div class="sbox">
+        <div class="k">Belt-1 Status</div>
+        <div class="v off"><span class="dot2"></span>Off</div>
+      </div>
+      <div class="sbox">
+        <div class="k">Temperature</div>
+        <div class="v">-- <span style="font-size:12px;color:#5F8EA3;">°C</span></div>
+      </div>
+      <div class="sbox">
+        <div class="k">Comm Alarm</div>
+        <div class="v"><span class="dot2"></span>Normal</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 底部导航 -->
+  <div class="bottomnav">
+    <div class="navitem">Scheme</div>
+    <div class="navitem">Sens Set</div>
+    <div class="navitem">Wiper</div>
+    <div class="navitem">Test Ejector</div>
+    <div class="navitem">Feeder</div>
+    <div class="navitem">Algorithm</div>
+    <div class="navitem">System</div>
+  </div>
+
+</body>
+</html>

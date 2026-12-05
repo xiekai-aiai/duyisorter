@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>图像下载对话框 · 逐板进度设计稿</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+    background: radial-gradient(1200px 700px at 50% 30%, #10242e 0%, #0a141a 70%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #cfe3ea;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* 模拟 1024×768 板卡屏幕 */
+  .screen {
+    position: relative;
+    width: 1024px;
+    height: 768px;
+    background: #0a141a;
+    overflow: hidden;
+    border: 1px solid #16303b;
+  }
+  .screen::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(600px 300px at 20% 0%, rgba(34, 211, 238, .06), transparent 70%),
+      radial-gradient(500px 260px at 90% 100%, rgba(34, 211, 238, .04), transparent 70%);
+    pointer-events: none;
+  }
+
+  /* 弹窗 */
+  .dialog {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 720px;
+    background: #0c161c;
+    border: 1px solid #1e3a4a;
+    border-radius: 8px;
+    box-shadow: 0 18px 60px rgba(0, 0, 0, .65), 0 0 0 1px rgba(34, 211, 238, .04);
+    overflow: hidden;
+  }
+
+  .dialog-head {
+    height: 44px;
+    padding: 0 12px 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #16303b;
+    background: #0d1a21;
+  }
+  .dialog-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #e6f6fa;
+    letter-spacing: .5px;
+  }
+  .close {
+    width: 24px;
+    height: 24px;
+    line-height: 22px;
+    text-align: center;
+    border-radius: 4px;
+    color: #6b8794;
+    font-size: 16px;
+    cursor: default;
+  }
+  .close:hover { background: #16222c; color: #cfe3ea; }
+
+  .dialog-body { padding: 18px 24px 14px; }
+
+  /* 总进度 */
+  .progress-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .progress-label { font-size: 12px; color: #6b8794; }
+  .progress-pct {
+    font-size: 16px;
+    font-weight: 600;
+    color: #22d3ee;
+    font-family: Consolas, monospace;
+  }
+  .track {
+    margin-top: 8px;
+    height: 10px;
+    background: #0a141a;
+    border: 1px solid #16303b;
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .fill {
+    height: 100%;
+    border-radius: 4px;
+    background: #22d3ee;
+  }
+  .fill.total { width: 78%; }
+
+  .divider {
+    margin: 18px 0 14px;
+    height: 1px;
+    background: #16303b;
+  }
+
+  /* 逐板进度 */
+  .board {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 30px;
+  }
+  .board + .board { margin-top: 10px; }
+  .dot {
+    flex: 0 0 10px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #2c424e;
+  }
+  .dot.ok { background: #34d399; }
+  .dot.live { background: #22d3ee; }
+  .board-name {
+    flex: 0 0 190px;
+    font-size: 12px;
+    color: #cfe3ea;
+    white-space: nowrap;
+  }
+  .board-track {
+    flex: 1;
+    height: 6px;
+    background: #0a141a;
+    border: 1px solid #16303b;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .board-fill {
+    height: 100%;
+    border-radius: 2px;
+  }
+  .board-fill.ok {
+    width: 100%;
+    background: #34d399;
+  }
+  .board-fill.live {
+    width: 58%;
+    background: #22d3ee;
+  }
+  .board-right {
+    flex: 0 0 90px;
+    text-align: right;
+    font-size: 11px;
+    color: #6b8794;
+  }
+  .board-right.ok { color: #34d399; }
+
+  .summary {
+    margin-top: 14px;
+    font-size: 11px;
+    color: #3f5a66;
+  }
+
+  .dialog-foot {
+    padding: 12px 24px 14px;
+    border-top: 1px solid #16303b;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .hint {
+    font-size: 11px;
+    color: #3f5a66;
+  }
+  .btn {
+    min-width: 100px;
+    height: 34px;
+    padding: 0 22px;
+    border-radius: 4px;
+    font-size: 13px;
+    background: #0d1a21;
+    border: 1px solid #1e3a4a;
+    color: #cfe3ea;
+    cursor: default;
+    font-family: inherit;
+  }
+  .btn:hover { border-color: #155e6b; color: #22d3ee; }
+
+  .caption {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 18px;
+    text-align: center;
+    font-size: 12px;
+    color: #3f5a66;
+    letter-spacing: .5px;
+  }
+</style>
+</head>
+<body>
+  <div class="screen">
+    <div class="dialog">
+      <div class="dialog-head">
+        <div class="dialog-title">图像下载</div>
+        <div class="close">×</div>
+      </div>
+
+      <div class="dialog-body">
+        <div class="progress-top">
+          <span class="progress-label">总进度</span>
+          <span class="progress-pct">78%</span>
+        </div>
+        <div class="track">
+          <div class="fill total"></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="board">
+          <div class="dot ok"></div>
+          <div class="board-name">AI 板卡 1 · 192.168.4.126</div>
+          <div class="board-track">
+            <div class="board-fill ok"></div>
+          </div>
+          <div class="board-right ok">完成</div>
+        </div>
+
+        <div class="board">
+          <div class="dot live"></div>
+          <div class="board-name">AI 板卡 2 · 192.168.4.127</div>
+          <div class="board-track">
+            <div class="board-fill live"></div>
+          </div>
+          <div class="board-right">7/12 张</div>
+        </div>
+
+        <div class="summary">已完成 1 / 2 块板卡，下载并发进行中</div>
+      </div>
+
+      <div class="dialog-foot">
+        <div class="hint">正在从 AI 板卡下载图像…</div>
+        <button class="btn">关闭</button>
+      </div>
+    </div>
+
+    <div class="caption">保留多板并行下载，新增逐板进度显示</div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>算法图标设计稿 · Algorithm Icon Set</title>
+<style>
+  :root{
+    --bg0:#050E16; --bg1:#071B26; --bg2:#0A2333;
+    --line:rgba(79,209,232,.28);
+    --cyan:#7FF0FF; --cyan2:#35D6E6; --teal:#2C8FB8;
+    --blue:#4F8CFF; --text:#DFF4FF; --muted:#5F93B0; --dim:#2C4756;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 50% -10%, rgba(53,214,230,.10), transparent 60%),
+      linear-gradient(180deg, #06121C 0%, var(--bg0) 100%);
+    color:var(--text);
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    min-height:100vh;
+    padding:28px 24px 48px;
+  }
+  .wrap{max-width:1180px;margin:0 auto;}
+
+  /* ---------- 页头 ---------- */
+  .page-head{display:flex;align-items:flex-start;gap:14px;margin-bottom:22px;}
+  .bar{width:6px;height:46px;border-radius:3px;
+    background:linear-gradient(180deg,var(--cyan),var(--teal));}
+  .page-head h1{margin:0;font-size:26px;letter-spacing:3px;font-weight:600;color:#EAFBFF;}
+  .page-head p{margin:6px 0 0;font-size:12px;letter-spacing:3px;color:var(--muted);}
+  .page-head .right{margin-left:auto;font-family:ui-monospace,Menlo,Consolas,monospace;
+    font-size:12px;color:var(--dim);letter-spacing:1px;padding-top:8px;}
+
+  /* ---------- 区块 ---------- */
+  .section{margin-top:26px;}
+  .sec-title{display:flex;align-items:center;gap:10px;margin:0 0 14px;}
+  .sec-title i{width:4px;height:18px;border-radius:2px;
+    background:linear-gradient(180deg,var(--cyan),var(--teal));display:block;}
+  .sec-title h2{margin:0;font-size:16px;font-weight:600;letter-spacing:2px;color:#CFEFF5;}
+  .sec-title em{margin-left:auto;font-style:normal;font-size:12px;letter-spacing:1px;color:var(--muted);}
+
+  /* ---------- 图标卡片 ---------- */
+  .iconset{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+  .icon-card{
+    display:flex;align-items:center;gap:14px;
+    padding:14px 16px;border-radius:12px;
+    border:1px solid var(--line);
+    background:linear-gradient(180deg, rgba(10,34,50,.85), rgba(6,20,32,.92));
+  }
+  .icon-card .names{margin-left:auto;text-align:right;}
+  .icon-card .names b{display:block;font-size:13px;color:#CFEFF5;font-weight:600;letter-spacing:1px;}
+  .icon-card .names span{display:block;margin-top:4px;font-size:11px;color:var(--muted);letter-spacing:.5px;}
+  .icon-card h3{margin:0;font-size:15px;letter-spacing:2px;color:#EAFBFF;font-weight:600;}
+  .icon-card .desc{margin:5px 0 0;font-size:11px;color:var(--muted);letter-spacing:.5px;}
+
+  /* 图标底片 */
+  .ico{
+    width:58px;height:58px;flex:0 0 58px;
+    display:grid;place-items:center;
+    background:transparent;
+  }
+  .ico svg{width:38px;height:38px;display:block;overflow:visible;}
+  .ico.sm{width:42px;height:42px;flex:0 0 42px;}
+  .ico.sm svg{width:27px;height:27px;}
+
+  /* ---------- 页面模拟 ---------- */
+  .mock-frame{
+    border-radius:16px;border:1px solid var(--line);overflow:hidden;
+    background:linear-gradient(180deg,#071B26,#050F18);
+    box-shadow:0 30px 70px rgba(0,0,0,.55);
+  }
+  .mock-top{display:flex;align-items:center;gap:10px;padding:9px 16px;
+    border-bottom:1px solid rgba(79,209,232,.16);background:rgba(4,14,22,.7);}
+  .mock-top .dot{width:8px;height:8px;border-radius:50%;background:#35D6E6;box-shadow:0 0 10px #35D6E6;}
+  .mock-top span{font-size:12px;letter-spacing:2px;color:var(--muted);}
+  .mock-top .ver{margin-left:auto;font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--dim);}
+
+  .mock-body{padding:16px 20px 18px;}
+
+  .tabs{display:flex;gap:10px;margin-bottom:14px;}
+  .tab{
+    padding:9px 26px;border-radius:6px;font-size:14px;letter-spacing:2px;color:#9FC6D8;
+    border:1px solid rgba(79,209,232,.25);
+    background:linear-gradient(180deg, rgba(15,42,60,.85), rgba(8,22,34,.9));
+  }
+  .tab.on{
+    color:#EAFBFF;border-color:var(--cyan2);
+    background:linear-gradient(180deg, rgba(25,74,102,.95), rgba(10,34,50,.95));
+    box-shadow:0 0 14px rgba(53,214,230,.25), inset 0 0 12px rgba(53,214,230,.12);
+  }
+
+  .combo{
+    display:flex;align-items:center;
+    height:44px;padding:0 16px;margin-bottom:14px;border-radius:6px;
+    border:1px solid rgba(79,209,232,.3);
+    background:linear-gradient(180deg, rgba(12,34,50,.9), rgba(7,20,32,.95));
+    font-size:15px;color:#BBDDEA;letter-spacing:1px;
+  }
+  .combo .caret{margin-left:auto;color:#5F93B0;font-size:12px;}
+
+  .algo-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px 14px;}
+  .algo-row{display:flex;align-items:center;gap:10px;}
+  .cb{
+    width:22px;height:22px;flex:0 0 22px;border-radius:3px;
+    border:1px solid rgba(79,209,232,.45);background:rgba(6,20,32,.8);
+    display:grid;place-items:center;
+  }
+  .cb svg{width:14px;height:14px;opacity:0;}
+  .algo-row.on .cb{border-color:var(--cyan2);box-shadow:0 0 10px rgba(53,214,230,.35);}
+  .algo-row.on .cb svg{opacity:1;}
+
+  .algo-card{
+    flex:1;display:flex;align-items:center;gap:14px;
+    height:56px;padding:0 16px;border-radius:7px;
+    border:1px solid rgba(79,209,232,.24);
+    background:linear-gradient(180deg, rgba(13,37,54,.85), rgba(7,20,32,.92));
+    font-size:16px;letter-spacing:1px;color:#DCEFF8;
+  }
+  .algo-card .nm{flex:1;text-align:center;}
+  .algo-card .idx{font-family:ui-monospace,Menlo,monospace;font-size:10px;color:rgba(95,147,176,.75);}
+  .algo-row.on .algo-card{
+    border-color:var(--cyan2);
+    background:linear-gradient(90deg, rgba(24,88,112,.95), rgba(10,36,54,.95));
+    box-shadow:0 0 18px rgba(53,214,230,.28), inset 0 0 18px rgba(53,214,230,.10);
+    color:#F2FEFF;
+  }
+  .algo-card .ico.sm{opacity:.95;}
+
+  .mock-foot{display:flex;justify-content:flex-end;margin-top:16px;}
+  .btn-apply{
+    min-width:104px;height:38px;border-radius:5px;border:1px solid rgba(79,209,232,.55);
+    background:linear-gradient(180deg, rgba(24,92,118,.95), rgba(10,40,58,.95));
+    color:#EAFBFF;font-size:15px;letter-spacing:3px;
+    display:grid;place-items:center;
+    box-shadow:0 0 16px rgba(53,214,230,.18);
+  }
+
+  .legend{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:12px;
+    font-size:12px;color:var(--muted);letter-spacing:.5px;}
+  .legend b{color:#9FC6D8;font-weight:600;}
+
+  .note{margin-top:18px;padding:12px 16px;border-radius:10px;
+    border:1px dashed rgba(79,209,232,.28);background:rgba(8,24,36,.6);
+    font-size:12px;line-height:1.9;color:#9FC6D8;letter-spacing:.5px;}
+  .note b{color:#CFEFF5;}
+
+  @media (max-width:980px){
+    .iconset{grid-template-columns:repeat(2,1fr);}
+    .algo-grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 隐藏图标库：统一描边/渐变，页面内通过 <use> 复用 -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="gCyan" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#9CF6FF"/><stop offset="1" stop-color="#2C8FB8"/>
+      </linearGradient>
+      <linearGradient id="gBlue" x1="0" y1="1" x2="1" y2="0">
+        <stop offset="0" stop-color="#3D6FE0"/><stop offset="1" stop-color="#77A6FF"/>
+      </linearGradient>
+      <linearGradient id="gTip" x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0" stop-color="#2C8FB8"/><stop offset="1" stop-color="#B6F7FF"/>
+      </linearGradient>
+
+      <!-- 单色：单一方块 -->
+      <symbol id="icoMono" viewBox="0 0 24 24">
+        <rect x="5" y="5" width="14" height="14" rx="2.6" fill="url(#gCyan)" stroke="#8FEFFF" stroke-width="1.1"/>
+      </symbol>
+
+      <!-- 双色：对角双拼 -->
+      <symbol id="icoDual" viewBox="0 0 24 24">
+        <clipPath id="clipDual"><rect x="5" y="5" width="14" height="14" rx="2.6"/></clipPath>
+        <g clip-path="url(#clipDual)">
+          <rect x="5" y="5" width="14" height="14" fill="url(#gCyan)"/>
+          <path d="M5 19 L19 5 L19 19 Z" fill="url(#gBlue)"/>
+        </g>
+        <rect x="5" y="5" width="14" height="14" rx="2.6" fill="none" stroke="#8FEFFF" stroke-width="1.1"/>
+      </symbol>
+
+      <!-- 复合：两个叠加方块 -->
+      <symbol id="icoComp" viewBox="0 0 24 24">
+        <rect x="4" y="4" width="11" height="11" rx="2" fill="none" stroke="#8FEFFF" stroke-width="1.4"/>
+        <rect x="9" y="9" width="11" height="11" rx="2" fill="url(#gCyan)" fill-opacity=".9" stroke="#8FEFFF" stroke-width="1.1"/>
+      </symbol>
+
+      <!-- 形选：圆形 -->
+      <symbol id="icoShape" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="7.4" fill="url(#gCyan)" stroke="#8FEFFF" stroke-width="1.1"/>
+        <circle cx="12" cy="12" r="9.6" fill="none" stroke="#4FD1E8" stroke-opacity=".35" stroke-width="1" stroke-dasharray="2 3"/>
+      </symbol>
+
+      <!-- 长短：一长一短横条 -->
+      <symbol id="icoLen" viewBox="0 0 24 24">
+        <rect x="4" y="8" width="16" height="3.2" rx="1.6" fill="url(#gCyan)"/>
+        <rect x="4" y="14" width="9" height="3.2" rx="1.6" fill="url(#gBlue)"/>
+      </symbol>
+
+      <!-- 大小：一大一小圆 -->
+      <symbol id="icoSize" viewBox="0 0 24 24">
+        <circle cx="9.5" cy="12" r="5" fill="url(#gCyan)" stroke="#8FEFFF" stroke-width="1"/>
+        <circle cx="18" cy="12" r="2.6" fill="url(#gBlue)" stroke="#9FD8FF" stroke-width="1"/>
+      </symbol>
+
+      <!-- 选尖：锐角尖峰（瘦高三角形，非等边） -->
+      <symbol id="icoTip" viewBox="0 0 24 24">
+        <path d="M12 2.6 L16.9 20.6 H7.1 Z" fill="url(#gTip)" stroke="#B6F7FF" stroke-width="1.1" stroke-linejoin="round"/>
+        <path d="M12 10.4 L13.9 17.6 H10.1 Z" fill="#06131E" fill-opacity=".30"/>
+      </symbol>
+
+      <!-- 深度学习：Y 形神经元网络（按参考图标放大） -->
+      <symbol id="icoDl" viewBox="0 0 24 24">
+        <g stroke="#4FD1E8" stroke-width="1.4" stroke-opacity=".85">
+          <path d="M5.2 12 H12 M12 12 L19 5.4 M12 12 L19 18.6"/>
+        </g>
+        <g fill="#06131E" stroke="#8FEFFF" stroke-width="1.5">
+          <circle cx="4.8" cy="12" r="2.4"/>
+          <circle cx="12" cy="12" r="2.7"/>
+          <circle cx="19.4" cy="5.2" r="2.4"/>
+          <circle cx="19.4" cy="18.8" r="2.4"/>
+        </g>
+      </symbol>
+
+      <!-- 智能：SVM 分类边界（两类样本点 + 虚线间隔 + 实线分界） -->
+      <symbol id="icoSvm" viewBox="0 0 24 24">
+        <path d="M2.9 17.7 L17.7 2.9" stroke="#4FD1E8" stroke-opacity=".55"
+              stroke-width="1" stroke-dasharray="1.6 1.6"/>
+        <path d="M6.3 21.1 L21.1 6.3" stroke="#4FD1E8" stroke-opacity=".55"
+              stroke-width="1" stroke-dasharray="1.6 1.6"/>
+        <path d="M4.6 19.4 L19.4 4.6" stroke="#B6F7FF" stroke-width="1.5" stroke-linecap="round"/>
+        <g fill="none" stroke="#9CF6FF" stroke-width="1.2">
+          <circle cx="5.8" cy="5.8" r="1.6"/>
+          <circle cx="9.2" cy="8.0" r="1.6"/>
+          <circle cx="5.4" cy="9.9" r="1.6"/>
+        </g>
+        <g fill="none" stroke="#77A6FF" stroke-width="1.2">
+          <circle cx="18.2" cy="18.4" r="1.6"/>
+          <circle cx="14.9" cy="15.9" r="1.6"/>
+          <circle cx="18.9" cy="14.0" r="1.6"/>
+        </g>
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- ================= 页头 ================= -->
+  <div class="page-head">
+    <div class="bar"></div>
+    <div>
+      <h1>算法图标设计稿</h1>
+      <p>ALGORITHM ICON SET / 同前缀算法共用图标 · 系统设置页同款线性科技风</p>
+    </div>
+    <div class="right">DuySorter · 1024×768 · Rev.A</div>
+  </div>
+
+  <!-- ================= 图标集 ================= -->
+  <div class="section">
+    <div class="sec-title"><i></i><h2>图标集 / ICON SET</h2><em>共 9 个图标 · 覆盖 14 个算法</em></div>
+    <div class="iconset">
+
+      <div class="icon-card">
+        <span class="ico"><svg><use href="#icoMono"/></svg></span>
+        <div>
+          <h3>单色</h3>
+          <p class="desc">单色物料 · 单一色块</p>
+        </div>
+        <div class="names"><b>单色1 / 单色2</b><span>共用</span></div>
+      </div>
+
+      <div class="icon-card">
+        <span class="ico"><svg><use href="#icoDual"/></svg></span>
+        <div>
+          <h3>双色</h3>
+          <p class="desc">双色物料 · 对角双拼</p>
+        </div>
+        <div class="names"><b>双色1 / 双色2</b><span>共用</span></div>
+      </div>
+
+      <div class="icon-card">
+        <span class="ico"><svg><use href="#icoComp"/></svg></span>
+        <div>
+          <h3>复合</h3>
+          <p class="desc">多特征叠加识别</p>
+        </div>
+        <div class="names"><b>复合</b><span>唯一</span></div>
+      </div>
+
+      <div class="icon-card">
+        <span class="ico"><svg><use href="#icoShape"/></svg></span>
+        <div>
+          <h3>形选</h3>
+          <p class="desc">形状选择 · 圆形</p>
+        </div>
+        <div class="names"><b>形选</b><span>唯一</span></div>
+      </div>
+
+      <div class="icon-card">
+        <span class="ico"><svg><use href="#icoLen"/></svg></span>
+        <div>
+          <h3>长短</h3>
+          <p class="desc">长短物料 · 一长一短</p>
+        </div>
+        <div class="names"><b>长短</b><span>唯一</span></div>
+      </div>
+
+      <div class="icon-card">
+        <span class="ico"><svg><use href="#icoSize"/></svg></span>
+        <div>
+          <h3>大小</h3>
+          <p class="desc">大小分选 · 双圆对比</p>
+        </div>
+        <div class="names"><b>大小1 / 大小2</b><span>共用</span></div>
+      </div>
+
+      <div class="icon-card">
+        <span class="ico"><svg><use href="#icoTip"/></svg></span>
+        <div>
+          <h3>选尖</h3>
+          <p class="desc">尖端识别 · 三角尖峰</p>
+        </div>
+        <div class="names"><b>选尖1 / 选尖2</b><span>共用</span></div>
+      </div>
+
+      <div class="icon-card">
+        <span class="ico"><svg><use href="#icoDl"/></svg></span>
+        <div>
+          <h3>深度学习</h3>
+          <p class="desc">神经网络模型</p>
+        </div>
+        <div class="names"><b>深度学习</b><span>唯一</span></div>
+      </div>
+
+      <div class="icon-card">
+        <span class="ico"><svg><use href="#icoSvm"/></svg></span>
+        <div>
+          <h3>智能</h3>
+          <p class="desc">SVM 分类边界（两类样本 + 间隔线）</p>
+        </div>
+        <div class="names"><b>智能1 / 智能2</b><span>共用</span></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ================= 页面模拟 ================= -->
+  <div class="section">
+    <div class="sec-title"><i></i><h2>算法选择页 · 效果预览</h2><em>图标位于名称左侧 · 同前缀共用同一图标</em></div>
+
+    <div class="mock-frame">
+      <div class="mock-top">
+        <span class="dot"></span><span>ALGORITHM SELECT</span>
+        <span class="ver">SYSTEM SETTINGS / 算法选择</span>
+      </div>
+
+      <div class="mock-body">
+        <div class="tabs">
+          <div class="tab on">算法选择</div>
+          <div class="tab">辅助参数</div>
+          <div class="tab">吹气时间</div>
+          <div class="tab">灯光设置</div>
+          <div class="tab">背景设置</div>
+        </div>
+
+        <div class="combo">全部相同<span class="caret">▼</span></div>
+
+        <div class="algo-grid" id="algoGrid"></div>
+
+        <div class="mock-foot"><div class="btn-apply">应 用</div></div>
+      </div>
+    </div>
+
+    <div class="legend">
+      <span><b>共用规则：</b>名称去掉末尾序号后相同即视为同一算法</span>
+      <span><b>选中态：</b>青色描边 + 外发光 + 勾选框高亮</span>
+      <span><b>未选中：</b>低亮描边，图标保持一致亮度</span>
+    </div>
+
+    <div class="note">
+      <b>设计说明：</b><br>
+      · 全部图标沿用系统设置页的「深色圆角底片 + 青色线性/渐变图形」语言，主色仅使用青（#7FF0FF / #2C8FB8）与蓝（#4F8CFF）两色，保证与现有界面一致；<br>
+      · 图标整体放大：列表内底片 42px、图形 27px；图集展示底片 58px、图形 38px（原先分别为 30px / 42px）；<br>
+      · 选尖：改为瘦高锐角三角形（顶角更尖，非等边），突出“尖端”语义；<br>
+      · 深度学习：按您给的 Y 形神经元图形放大重绘（左输入节点 → 中心节点 → 上下两路输出）；<br>
+      · 智能（SVM）：按您给的样例重构——青/蓝两类样本点、两条虚线间隔边界、中间实线分界线；<br>
+      · 新增「复合」使用两个叠加方块表达多特征组合，与单色/双色形成区分。
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // 14 个算法：与现有页面顺序一致，同前缀共用图标
+  const algos = [
+    {n:'单色1',  ico:'icoMono'},  {n:'单色2', ico:'icoMono'},
+    {n:'双色1',  ico:'icoDual'},  {n:'双色2', ico:'icoDual'},
+    {n:'复合',   ico:'icoComp'},  {n:'形选',   ico:'icoShape'},
+    {n:'长短',   ico:'icoLen'},   {n:'大小1',  ico:'icoSize'},
+    {n:'选尖1',  ico:'icoTip'},   {n:'选尖2',  ico:'icoTip'},
+    {n:'大小2',  ico:'icoSize'},  {n:'深度学习', ico:'icoDl'},
+    {n:'智能1',  ico:'icoSvm'},   {n:'智能2',  ico:'icoSvm'}
+  ];
+  const grid = document.getElementById('algoGrid');
+  algos.forEach((a, i) => {
+    const row = document.createElement('div');
+    row.className = 'algo-row' + (a.n === '选尖1' ? ' on' : '');
+    row.innerHTML = `
+      <div class="cb">
+        <svg viewBox="0 0 16 16"><path d="M3 8.4 L6.4 11.8 L13 4.8"
+          fill="none" stroke="#7FF0FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="algo-card">
+        <span class="ico sm"><svg><use href="#${a.ico}"/></svg></span>
+        <span class="nm">${a.n}</span>
+        <span class="idx">${String(i+1).padStart(2,'0')}</span>
+      </div>`;
+    grid.appendChild(row);
+  });
+</script>
+</body>
+</html>

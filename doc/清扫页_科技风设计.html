@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>清扫 · 科技风设计</title>
+<style>
+    :root{
+        --cyan:#7FF0FF;
+        --cyan-2:#4FD1E8;
+        --cyan-deep:#1B6E8C;
+        --line:rgba(79,209,232,.30);
+        --text:#EAFBFF;
+        --text-dim:#5F8EA3;
+        --ok:#5FE3C0;
+    }
+
+    *{box-sizing:border-box;margin:0;padding:0;}
+
+    html,body{
+        height:100%;background:#01070C;overflow:hidden;
+        font-family:"HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+        color:var(--text);user-select:none;
+    }
+
+    #stage{
+        position:absolute;left:50%;top:50%;
+        width:1024px;height:768px;
+        transform:translate(-50%,-50%) scale(var(--s,1));
+        background:
+            radial-gradient(900px 480px at 12% -6%, rgba(27,110,140,.22), transparent 62%),
+            radial-gradient(760px 420px at 96% 106%, rgba(79,209,232,.08), transparent 62%),
+            linear-gradient(168deg,#061522 0%,#040F1A 52%,#02090F 100%);
+        overflow:hidden;
+    }
+    #stage::before{
+        content:"";position:absolute;inset:0;pointer-events:none;
+        background-image:
+            linear-gradient(rgba(79,209,232,.045) 1px,transparent 1px),
+            linear-gradient(90deg,rgba(79,209,232,.045) 1px,transparent 1px);
+        background-size:48px 48px;
+        mask-image:radial-gradient(110% 85% at 50% 42%,#000 42%,transparent 100%);
+    }
+    #stage::after{
+        content:"";position:absolute;inset:-40% -20%;pointer-events:none;
+        background:linear-gradient(115deg,transparent 42%,rgba(127,240,255,.04) 50%,transparent 58%);
+        animation:sheen 16s linear infinite;
+    }
+    @keyframes sheen{0%{transform:translateX(-30%);}100%{transform:translateX(30%);}}
+
+    /* ---------------- 顶栏 ---------------- */
+    header{
+        position:relative;height:72px;display:flex;align-items:center;
+        padding:0 26px;gap:30px;
+    }
+    .op{display:flex;align-items:center;gap:9px;font-size:17px;color:#D6EEF9;cursor:pointer;transition:.18s;}
+    .op svg{width:25px;height:25px;stroke:var(--cyan);fill:none;stroke-width:1.7;}
+    .op:hover{color:#fff;filter:drop-shadow(0 0 8px rgba(127,240,255,.55));}
+    .clock{margin-left:auto;text-align:right;line-height:1.2;}
+    .clock .d{font-size:13px;color:#6C93A6;letter-spacing:1px;}
+    .clock .t{font-size:22px;font-weight:600;letter-spacing:2px;font-family:"DejaVu Sans Mono",monospace;
+              text-shadow:0 0 12px rgba(127,240,255,.30);}
+    header .edge{position:absolute;left:0;right:0;bottom:0;height:1px;
+        background:linear-gradient(90deg,rgba(79,209,232,.05),rgba(79,209,232,.45) 18%,rgba(79,209,232,.12) 70%,transparent);}
+
+    /* ---------------- 主体 ---------------- */
+    main{
+        height:calc(768px - 72px - 58px - 58px);
+        padding:14px 20px 10px;
+        display:flex;flex-direction:column;gap:14px;
+    }
+
+    .card{
+        position:relative;border-radius:8px;
+        background:linear-gradient(160deg,rgba(22,58,82,.78),rgba(9,26,40,.94));
+        border:1px solid var(--line);
+        box-shadow:inset 0 1px 0 rgba(127,240,255,.06);
+    }
+    .card .bar{
+        position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;
+        background:linear-gradient(180deg,transparent,var(--cyan),transparent);opacity:.5;
+    }
+    /* 四角科技角标 */
+    .card .corner{position:absolute;width:14px;height:14px;border:1px solid rgba(127,240,255,.55);}
+    .card .corner.tl{left:-1px;top:-1px;border-right:none;border-bottom:none;border-radius:8px 0 0 0;}
+    .card .corner.br{right:-1px;bottom:-1px;border-left:none;border-top:none;border-radius:0 0 8px 0;}
+
+    /* ---- 参数卡 ---- */
+    .panel{
+        flex:1;min-height:0;
+        display:flex;flex-direction:column;
+        padding:18px 26px 22px;
+        gap:16px;
+    }
+    .pHead{display:flex;align-items:baseline;gap:12px;}
+    .pHead .cn{font-size:20px;letter-spacing:3px;color:#EAFBFF;}
+    .pHead .en{font-size:10px;letter-spacing:3px;color:#456F82;font-family:"DejaVu Sans Mono",monospace;}
+    .pHead .cur{
+        margin-left:auto;font-size:12px;letter-spacing:1px;color:var(--cyan);
+        padding:4px 12px;border-radius:3px;
+        border:1px solid rgba(127,240,255,.35);
+        background:rgba(27,110,140,.25);
+    }
+
+    /* 分段标签：清灰刷 / 清灰气帘 / 清灰喷水 */
+    .tabs{display:flex;gap:8px;}
+    .tab{
+        flex:1;height:46px;display:flex;align-items:center;justify-content:center;
+        font-size:16px;letter-spacing:2px;color:#8FB6C6;cursor:pointer;transition:.16s;
+        background:linear-gradient(180deg,rgba(15,44,64,.9),rgba(8,22,33,.92));
+        border:1px solid rgba(79,233,255,.18);border-radius:4px;
+    }
+    .tab:hover{border-color:rgba(127,240,255,.45);color:#DFF5FF;}
+    .tab.on{
+        color:#EFFFFF;border-color:rgba(127,240,255,.85);
+        background:linear-gradient(180deg,rgba(31,92,120,.95),rgba(11,40,56,.95));
+        box-shadow:inset 0 0 18px rgba(127,240,255,.18),0 0 12px rgba(127,240,255,.18);
+    }
+
+    .hr{height:1px;background:linear-gradient(90deg,transparent,rgba(79,209,232,.28),transparent);}
+
+    /* ---- 参数行 ---- */
+    .rows{flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px;}
+    .row{
+        display:flex;align-items:center;gap:18px;
+        padding:14px 20px;border-radius:6px;
+        background:linear-gradient(90deg,rgba(19,52,72,.55),rgba(9,24,36,.35));
+        border:1px solid rgba(79,209,232,.16);
+    }
+    .row .rName{width:150px;font-size:17px;letter-spacing:1px;color:#D6EEF9;}
+    .row .rEn{
+        width:110px;font-size:10px;letter-spacing:2px;color:#456F82;
+        font-family:"DejaVu Sans Mono",monospace;
+    }
+    .row .dots{
+        flex:1;height:1px;
+        background:repeating-linear-gradient(90deg,rgba(79,209,232,.35) 0 4px,transparent 4px 9px);
+        opacity:.5;
+    }
+
+    /* 数值框：点击可修改 */
+    .valBox{
+        width:230px;height:64px;flex:0 0 auto;
+        display:flex;align-items:center;justify-content:flex-end;gap:8px;
+        padding:0 18px;border-radius:8px;cursor:pointer;transition:.16s;
+        background:
+            radial-gradient(120% 100% at 50% 0%, rgba(27,110,140,.34), transparent 72%),
+            #04131D;
+        border:1px solid rgba(79,233,255,.34);
+        box-shadow:inset 0 0 22px rgba(127,240,255,.08);
+    }
+    .valBox:hover{border-color:rgba(127,240,255,.85);box-shadow:inset 0 0 22px rgba(127,240,255,.16),0 0 14px rgba(127,240,255,.18);}
+    .valBox .val{
+        font-size:32px;font-weight:700;line-height:1;letter-spacing:2px;
+        font-family:"DejaVu Sans Mono",monospace;color:var(--cyan);
+        text-shadow:0 0 14px rgba(127,240,255,.45);
+    }
+    .valBox .unit{
+        font-size:12px;letter-spacing:1px;color:#5F8EA3;
+        font-family:"DejaVu Sans Mono",monospace;
+        align-self:flex-end;margin-bottom:12px;
+    }
+
+    /* ---- 手动清灰 ---- */
+    .actions{flex:0 0 68px;display:flex;align-items:center;justify-content:center;}
+    .wipeBtn{
+        width:300px;height:62px;border-radius:6px;cursor:pointer;transition:.18s;
+        display:flex;align-items:center;justify-content:center;gap:12px;
+        font-size:20px;letter-spacing:3px;color:#04222E;font-weight:700;
+        background:linear-gradient(180deg,#C8FAFF,#4FD1E8);
+        border:1px solid #C8FAFF;
+        box-shadow:0 0 22px rgba(127,240,255,.35);
+    }
+    .wipeBtn svg{width:24px;height:24px;stroke:#04222E;fill:none;stroke-width:1.8;}
+    .wipeBtn:hover{box-shadow:0 0 32px rgba(127,240,255,.55);}
+    .wipeBtn:active{transform:scale(.985);}
+
+    /* ---------------- 底部功能键 ---------------- */
+    .dock{height:58px;padding:0 22px;display:flex;align-items:center;gap:18px;}
+    .dockTitle{display:flex;align-items:baseline;gap:10px;}
+    .dockTitle .cn{font-size:17px;letter-spacing:2px;color:#D6EEF9;}
+    .dockTitle .en{font-size:10px;letter-spacing:2px;color:#456F82;font-family:"DejaVu Sans Mono",monospace;}
+    .backBtn{
+        margin-left:auto;height:38px;padding:0 22px;border-radius:4px;cursor:pointer;
+        display:flex;align-items:center;gap:8px;font-size:15px;color:#CFEAF6;
+        background:linear-gradient(180deg,rgba(15,44,64,.95),rgba(8,22,33,.95));
+        border:1px solid rgba(79,233,255,.24);
+    }
+    .backBtn:hover{border-color:rgba(127,240,255,.55);}
+
+    footer{
+        position:relative;height:58px;display:flex;align-items:stretch;
+        padding:0 16px 8px;gap:8px;
+    }
+    footer::before{
+        content:"";position:absolute;left:16px;right:16px;top:-6px;height:1px;
+        background:linear-gradient(90deg,rgba(79,209,232,.05),rgba(79,209,232,.40) 20%,rgba(79,209,232,.10) 72%,transparent);
+    }
+    .fKey{
+        flex:1;display:flex;align-items:center;justify-content:center;
+        font-size:15px;letter-spacing:1px;color:#A9CBD9;border-radius:5px;cursor:pointer;
+        background:linear-gradient(180deg,rgba(13,38,55,.9),rgba(7,19,29,.92));
+        border:1px solid rgba(79,209,232,.14);transition:.16s;
+    }
+    .fKey:hover{color:#EAFBFF;border-color:rgba(127,240,255,.40);}
+    .fKey.on{
+        color:#EFFFFF;font-weight:600;
+        border-color:rgba(127,240,255,.70);
+        background:linear-gradient(180deg,rgba(26,76,100,.95),rgba(9,30,44,.95));
+        box-shadow:inset 0 2px 0 rgba(127,240,255,.55),0 0 12px rgba(127,240,255,.16);
+    }
+</style>
+</head>
+<body>
+<div id="stage">
+
+    <!-- 顶栏 -->
+    <header>
+        <div class="op">
+            <svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="13" height="10" rx="2"/><path d="M15.5 11l6-3.2v8.4l-6-3.2z"/></svg>
+            视频采集
+        </div>
+        <div class="op">
+            <svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.5 6.8a8 8 0 1 0 11 0"/></svg>
+            关机
+        </div>
+        <div class="op">
+            <svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M8 12h8M12 8v8"/></svg>
+            参数保存
+        </div>
+        <div class="op">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10 8.5l6 3.5-6 3.5z"/></svg>
+            开始工作
+        </div>
+        <div class="clock">
+            <div class="d">2026-11-28</div>
+            <div class="t" id="clock">19:27:38</div>
+        </div>
+        <div class="edge"></div>
+    </header>
+
+    <!-- 主体 -->
+    <main>
+        <section class="card panel">
+            <span class="bar"></span>
+            <span class="corner tl"></span>
+            <span class="corner br"></span>
+
+            <div class="pHead">
+                <span class="cn">清灰</span>
+                <span class="en">CLEANING</span>
+                <span class="cur">清灰气帘</span>
+            </div>
+
+            <div class="tabs">
+                <div class="tab">清灰刷</div>
+                <div class="tab on">清灰气帘</div>
+                <div class="tab">清灰喷水</div>
+            </div>
+
+            <div class="hr"></div>
+
+            <div class="rows">
+                <div class="row">
+                    <span class="rName">清灰时间</span>
+                    <span class="rEn">DURATION</span>
+                    <span class="dots"></span>
+                    <div class="valBox">
+                        <span class="val">16</span>
+                        <span class="unit">s</span>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <span class="rName">清灰间隔</span>
+                    <span class="rEn">INTERVAL</span>
+                    <span class="dots"></span>
+                    <div class="valBox">
+                        <span class="val">30</span>
+                        <span class="unit">min</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="actions">
+            <div class="wipeBtn">
+                <svg viewBox="0 0 24 24"><path d="M4 19h16"/><path d="M6.5 15.5l7.8-7.8a2 2 0 0 1 2.8 0l.2.2a2 2 0 0 1 0 2.8L9.5 18.5H6.5z"/></svg>
+                手动清灰
+            </div>
+        </div>
+    </main>
+
+    <!-- 工具行 -->
+    <div class="dock">
+        <div class="dockTitle">
+            <span class="cn">清扫</span>
+            <span class="en">WIPE</span>
+        </div>
+        <div class="backBtn">
+            <svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:#7FF0FF;fill:none;stroke-width:1.8">
+                <path d="M14.5 5.5L8 12l6.5 6.5"/>
+            </svg>
+            返回
+        </div>
+    </div>
+
+    <!-- 底部功能键 -->
+    <footer>
+        <div class="fKey">方案选择</div>
+        <div class="fKey">感度调节</div>
+        <div class="fKey on">清扫</div>
+        <div class="fKey">喷阀检测</div>
+        <div class="fKey">供料速度</div>
+        <div class="fKey">算法设置</div>
+        <div class="fKey">系统参数</div>
+    </footer>
+</div>
+
+<script>
+    function tick(){
+        const d = new Date();
+        const p = n => String(n).padStart(2,'0');
+        document.getElementById('clock').textContent =
+            `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+    }
+    tick();
+    setInterval(tick, 1000);
+
+    document.querySelectorAll('.tab').forEach(t => {
+        t.onclick = () => {
+            document.querySelectorAll('.tab').forEach(x => x.classList.remove('on'));
+            t.classList.add('on');
+            document.querySelector('.pHead .cur').textContent = t.textContent.trim();
+        };
+    });
+
+    document.querySelectorAll('.valBox').forEach(b => {
+        b.onclick = () => {
+            const v = b.querySelector('.val');
+            const nv = prompt('请输入数值', v.textContent);
+            if (nv !== null && nv.trim() !== '') v.textContent = nv.trim();
+        };
+    });
+
+    function fit(){
+        const s = Math.min(1, innerWidth / 1024, innerHeight / 768);
+        document.getElementById('stage').style.setProperty('--s', s);
+    }
+    addEventListener('resize', fit);
+    fit();
+</script>
+</body>
+</html>

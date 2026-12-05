@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>系统参数 · 入口卡片（紧凑版）</title>
+<style>
+/* ==========================================================================
+   页面：系统参数（入口页面）
+   画布：1024 × 768
+   4 个入口 2 × 2 居中排布，卡片尺寸收紧（380 × 148）
+   去掉运行概览 / 设备状态 / 待机等其余控件
+   ========================================================================== */
+:root{
+    --cyan:#7FF0FF;
+    --line:rgba(79,209,232,.22);
+    --text:#EAFBFF;
+    --text-dim:#7FA6B8;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{
+    min-height:100%;background:#01070C;color:var(--text);
+    font-family:"HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    display:flex;flex-direction:column;align-items:center;gap:20px;padding:24px 0 40px;
+}
+
+/* ---------------- 画布 ---------------- */
+.screen{
+    position:relative;width:1024px;height:768px;flex:none;overflow:hidden;
+    border:1px solid rgba(79,209,232,.16);border-radius:6px;
+    background:
+        radial-gradient(900px 470px at 10% -8%,rgba(27,110,140,.26),transparent 62%),
+        radial-gradient(760px 420px at 98% 108%,rgba(79,209,232,.10),transparent 62%),
+        linear-gradient(168deg,#061522 0%,#040F1A 52%,#02090F 100%);
+    box-shadow:0 22px 70px rgba(0,0,0,.62);
+}
+.screen::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:
+        linear-gradient(rgba(79,209,232,.045) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(79,209,232,.045) 1px,transparent 1px);
+    background-size:48px 48px;
+    -webkit-mask-image:radial-gradient(112% 86% at 50% 40%,#000 40%,transparent 100%);
+    mask-image:radial-gradient(112% 86% at 50% 40%,#000 40%,transparent 100%);
+}
+
+/* ---------------- 标题条 ---------------- */
+header{
+    position:relative;z-index:2;height:72px;display:flex;align-items:center;gap:12px;padding:0 28px;
+}
+header .title{font-size:24px;font-weight:700;letter-spacing:2px;color:#F2FEFF;
+    text-shadow:0 0 14px rgba(127,240,255,.28);}
+header .ver{font-size:13px;color:#5F8698;letter-spacing:1px;margin-top:6px;}
+header .edge{position:absolute;left:0;right:0;bottom:0;height:1px;
+    background:linear-gradient(90deg,rgba(79,209,232,.05),rgba(79,209,232,.45) 18%,rgba(79,209,232,.12) 70%,transparent);}
+
+/* ---------------- 2 × 2 紧凑入口（居中） ---------------- */
+main{
+    position:relative;z-index:2;height:calc(768px - 72px);
+    display:flex;align-items:center;justify-content:center;
+}
+.grid{
+    display:grid;grid-template-columns:repeat(2,380px);grid-template-rows:repeat(2,148px);gap:16px;
+}
+.entry{
+    position:relative;display:flex;flex-direction:column;justify-content:center;
+    padding:0 24px;overflow:hidden;cursor:pointer;text-align:left;
+    border:1px solid var(--line);border-radius:8px;
+    background:
+        linear-gradient(157deg,rgba(24,60,84,.86) 0%,rgba(12,34,50,.92) 46%,rgba(6,20,31,.94) 100%);
+    box-shadow:inset 0 1px 0 rgba(190,246,255,.06),0 8px 20px rgba(0,0,0,.32);
+    transition:border-color .18s,box-shadow .18s,transform .12s;
+}
+.entry::before{
+    content:"";position:absolute;left:0;top:0;width:90px;height:2px;
+    background:linear-gradient(90deg,rgba(127,240,255,.75),transparent);
+    opacity:.55;transition:.18s;
+}
+.entry::after{
+    content:"";position:absolute;right:-34px;bottom:-46px;width:150px;height:150px;border-radius:50%;
+    background:radial-gradient(circle,rgba(79,209,232,.16),transparent 68%);
+    opacity:0;transition:.22s;
+}
+.entry:hover{
+    border-color:rgba(127,240,255,.62);
+    box-shadow:inset 0 1px 0 rgba(220,252,255,.10),0 0 20px rgba(79,209,232,.22),0 10px 24px rgba(0,0,0,.40);
+}
+.entry:hover::before{opacity:1;width:140px;}
+.entry:hover::after{opacity:1;}
+.entry:active{transform:translateY(1px);}
+.entry:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;}
+
+.entry .t{font-size:20px;font-weight:700;letter-spacing:1px;color:#F2FEFF;}
+.entry .s{margin-top:6px;font-size:12px;letter-spacing:.5px;color:var(--text-dim);}
+.entry .arrow{
+    position:absolute;right:22px;top:50%;transform:translateY(-50%);
+    font-size:24px;line-height:1;color:var(--cyan);opacity:.85;
+    transition:transform .18s,opacity .18s,filter .18s;
+}
+.entry:hover .arrow{transform:translate(3px,-50%);opacity:1;filter:drop-shadow(0 0 7px rgba(127,240,255,.6));}
+
+/* ---------------- 点击提示（演示用） ---------------- */
+.toast{
+    position:absolute;left:50%;bottom:40px;transform:translateX(-50%) translateY(12px);
+    padding:9px 18px;border-radius:6px;font-size:14px;letter-spacing:.5px;
+    color:#0A2029;background:linear-gradient(180deg,#9BF3FF,#4FD1E8);
+    box-shadow:0 0 18px rgba(79,209,232,.45);
+    opacity:0;pointer-events:none;transition:.22s;z-index:5;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<div class="screen">
+    <header>
+        <span class="title">系统参数</span>
+        <span class="ver">1.00</span>
+        <div class="edge"></div>
+    </header>
+
+    <main>
+        <div class="grid">
+            <div class="entry" tabindex="0" data-name="客户模式">
+                <span class="t">客户模式</span>
+                <span class="s">操作模式</span>
+                <span class="arrow">›</span>
+            </div>
+
+            <div class="entry" tabindex="0" data-name="高级设置">
+                <span class="t">高级设置</span>
+                <span class="s">工程师入口</span>
+                <span class="arrow">›</span>
+            </div>
+
+            <div class="entry" tabindex="0" data-name="深度学习模型">
+                <span class="t">深度学习模型</span>
+                <span class="s">模型选择与切换</span>
+                <span class="arrow">›</span>
+            </div>
+
+            <div class="entry" tabindex="0" data-name="深度学习设置">
+                <span class="t">深度学习设置</span>
+                <span class="s">训练参数配置</span>
+                <span class="arrow">›</span>
+            </div>
+        </div>
+    </main>
+
+    <div class="toast" id="toast">客户模式</div>
+</div>
+
+<script>
+const toast = document.getElementById('toast');
+let toastTimer = null;
+
+document.querySelectorAll('.entry').forEach(el => {
+    const go = () => {
+        toast.textContent = '进入：' + el.dataset.name;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 1400);
+    };
+    el.addEventListener('click', go);
+    el.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); }
+    });
+});
+</script>
+</body>
+</html>

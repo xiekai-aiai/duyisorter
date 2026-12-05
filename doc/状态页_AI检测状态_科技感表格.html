@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>AI Detection Status · 科技感表格</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:1024px; height:768px; overflow:hidden; }
+  body {
+    font-family:"SF Pro Display","PingFang SC","Helvetica Neue",sans-serif;
+    background:
+      radial-gradient(1200px 500px at 70% -10%, rgba(20,82,110,.35), transparent 60%),
+      linear-gradient(160deg,#071521 0%,#06111c 60%,#040c14 100%);
+    color:#e8f6ff;
+  }
+  body::before {
+    content:""; position:absolute; inset:0; pointer-events:none; opacity:.35;
+    background-image:
+      linear-gradient(rgba(79,209,232,.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,209,232,.05) 1px, transparent 1px);
+    background-size:32px 32px;
+  }
+
+  /* 顶栏 */
+  .topbar {
+    position:absolute; left:0; top:0; width:1024px; height:52px;
+    background:linear-gradient(180deg,rgba(14,36,52,.95),rgba(8,22,34,.95));
+    border-bottom:1px solid rgba(79,209,232,.28);
+    box-shadow:0 1px 12px rgba(79,209,232,.12);
+    display:flex; align-items:center; gap:44px; padding:0 24px; z-index:2;
+  }
+  .topbar .item { display:flex; align-items:center; gap:10px; font-size:22px; color:#dff4ff; }
+  .dot { width:26px; height:26px; border-radius:50%; border:2px solid #9fd0e0; box-shadow:0 0 10px rgba(79,209,232,.35) inset; }
+
+  /* 左侧导航 */
+  .nav { position:absolute; left:0; top:50px; width:220px; bottom:0; padding-top:20px; }
+  .nav .n { display:flex; align-items:center; gap:14px; padding:12px 22px; font-size:21px; color:#bcd9e7; }
+  .nav .n .sq { width:34px; height:30px; border-radius:5px; background:linear-gradient(145deg,#2d7c9b,#14445c); }
+
+  /* 内容区 */
+  .content { position:absolute; left:238px; top:70px; right:16px; bottom:16px; display:flex; flex-direction:column; z-index:1; }
+
+  .tabs { display:flex; gap:20px; height:56px; }
+  .tab {
+    flex:1; border:1px solid rgba(79,209,232,.28); border-radius:8px;
+    background:rgba(10,28,42,.6); color:#9cc6d8; font-size:22px;
+    display:flex; align-items:center; justify-content:center; letter-spacing:1px;
+  }
+  .tab.active {
+    background:linear-gradient(180deg,rgba(20,58,80,.9),rgba(10,30,46,.9));
+    color:#ffffff; border-color:#4FD1E8;
+    box-shadow:0 0 18px rgba(79,209,232,.25), inset 0 0 18px rgba(79,209,232,.08);
+  }
+
+  .title-row { display:flex; align-items:center; margin:16px 0 8px; }
+  .sec-title { font-size:22px; letter-spacing:1px; color:#eaf8ff; }
+  .sec-title::before {
+    content:""; display:inline-block; width:4px; height:20px; margin-right:10px;
+    background:linear-gradient(180deg,#7FF0FF,#2C8FB8); border-radius:2px;
+    box-shadow:0 0 8px rgba(127,240,255,.8); vertical-align:-3px;
+  }
+
+  /* 翻页 */
+  .pager { margin-left:auto; display:flex; align-items:center; gap:10px; }
+  .page-btn {
+    width:44px; height:34px; border-radius:6px;
+    border:1px solid rgba(79,209,232,.45); background:rgba(10,28,42,.9);
+    color:#cfefff; font-size:20px; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 0 10px rgba(79,209,232,.12);
+  }
+  .page-btn.disabled { opacity:.28; box-shadow:none; }
+  .page-num {
+    min-width:72px; text-align:center; font-family:"SF Mono",monospace;
+    font-size:15px; letter-spacing:2px; color:#9fc6d8;
+  }
+
+  /* ===== 科技感表格容器 ===== */
+  .table-wrap {
+    position:relative; flex:1; border-radius:10px; padding:10px 14px 8px;
+    background:linear-gradient(180deg,rgba(10,30,46,.72),rgba(6,18,30,.85));
+    border:1px solid rgba(79,209,232,.22);
+    box-shadow:inset 0 0 26px rgba(6,26,40,.85), 0 0 24px rgba(79,209,232,.06);
+  }
+  /* 四角装饰 */
+  .corner { position:absolute; width:14px; height:14px; border-color:#4FD1E8; border-style:solid; opacity:.9; }
+  .c-tl { left:-1px; top:-1px; border-width:2px 0 0 2px; border-top-left-radius:10px; }
+  .c-tr { right:-1px; top:-1px; border-width:2px 2px 0 0; border-top-right-radius:10px; }
+  .c-bl { left:-1px; bottom:-1px; border-width:0 0 2px 2px; border-bottom-left-radius:10px; }
+  .c-br { right:-1px; bottom:-1px; border-width:0 2px 2px 0; border-bottom-right-radius:10px; }
+
+  table { width:100%; border-collapse:collapse; table-layout:fixed; }
+
+  thead th {
+    height:48px; font-weight:500; font-size:17px; color:#dff4ff;
+    letter-spacing:1px;
+    background:linear-gradient(180deg,rgba(24,72,98,.55),rgba(12,38,56,.35));
+    border-bottom:1px solid rgba(79,209,232,.35);
+  }
+  thead th.hdr {
+    width:300px; text-align:center; color:#a8d6e8;
+    font-family:"SF Mono",monospace; letter-spacing:3px; font-size:13px;
+  }
+  thead th.ch {
+    border-left:1px solid rgba(79,209,232,.10);
+    font-family:"SF Mono",monospace; font-size:17px;
+    text-shadow:0 0 10px rgba(79,209,232,.55);
+  }
+
+  tbody td { height:52px; border-bottom:1px solid rgba(79,209,232,.06); }
+  tbody tr:last-child td { border-bottom:none; }
+
+  tbody td.label {
+    text-align:right; padding-right:20px; white-space:nowrap;
+    font-size:17px; color:#cfe6f2; letter-spacing:.3px;
+  }
+  tbody td.val {
+    text-align:center; font-family:"SF Mono",monospace; font-size:22px;
+    color:#EAFBFF; text-shadow:0 0 10px rgba(79,209,232,.45);
+    border-left:1px solid rgba(79,209,232,.08);
+  }
+  tbody tr:nth-child(odd) { background:linear-gradient(90deg,rgba(79,209,232,.05),rgba(79,209,232,.015)); }
+  tbody tr:hover { background:rgba(79,209,232,.10); }
+  tbody tr:hover td.val { text-shadow:0 0 14px rgba(127,240,255,.8); }
+
+  /* 无数据列变暗 */
+  .dim { color:#2C4756 !important; text-shadow:none !important; }
+  th.dim { color:#2C4756 !important; text-shadow:none !important; }
+
+  .foot-hint {
+    margin-top:6px; font-family:"SF Mono",monospace;
+    font-size:11px; letter-spacing:2px; color:#4f7f96;
+  }
+
+  .back {
+    position:absolute; right:0; bottom:0;
+    width:150px; height:48px; border-radius:8px;
+    border:1px solid rgba(79,209,232,.35);
+    background:linear-gradient(145deg,rgba(24,52,76,.9),rgba(13,33,51,.9));
+    color:#d8f1ff; font-size:21px; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 0 14px rgba(79,209,232,.10);
+  }
+</style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="item"><span class="dot"></span>Video</div>
+    <div class="item"><span class="dot"></span>Shutdown</div>
+    <div class="item"><span class="dot"></span>Save</div>
+    <div class="item"><span class="dot"></span>Work</div>
+  </div>
+
+  <div class="nav">
+    <div class="n"><span class="sq"></span>Status</div>
+    <div class="n"><span class="sq"></span>Alarm</div>
+    <div class="n"><span class="sq"></span>Version</div>
+    <div class="n"><span class="sq"></span>System Time</div>
+    <div class="n"><span class="sq"></span>Network</div>
+    <div class="n"><span class="sq"></span>Device</div>
+  </div>
+
+  <div class="content">
+    <div class="tabs">
+      <div class="tab">State</div>
+      <div class="tab active">AI Detection Status</div>
+    </div>
+
+    <div class="title-row">
+      <div class="sec-title">AI Status Information</div>
+      <div class="pager">
+        <div class="page-btn disabled">‹</div>
+        <div class="page-num">1 / 2</div>
+        <div class="page-btn">›</div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <span class="corner c-tl"></span><span class="corner c-tr"></span>
+      <span class="corner c-bl"></span><span class="corner c-br"></span>
+
+      <table>
+        <thead>
+          <tr>
+            <th class="hdr">CHANNEL</th>
+            <th class="ch">1</th><th class="ch">2</th><th class="ch">3</th>
+            <th class="ch">4</th><th class="ch">5</th><th class="ch">6</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="label">Front-View Packet Loss Count</td>
+            <td class="val">0</td><td class="val">0</td><td class="val">0</td>
+            <td class="val">0</td><td class="val">0</td><td class="val">0</td>
+          </tr>
+          <tr>
+            <td class="label">Rear-View Packet Loss Count</td>
+            <td class="val">0</td><td class="val">0</td><td class="val">0</td>
+            <td class="val">0</td><td class="val">0</td><td class="val">0</td>
+          </tr>
+          <tr>
+            <td class="label">Front-View Inference Time(ms)</td>
+            <td class="val">0</td><td class="val">0</td><td class="val">0</td>
+            <td class="val">0</td><td class="val">0</td><td class="val">0</td>
+          </tr>
+          <tr>
+            <td class="label">Rear-View Inference Time(ms)</td>
+            <td class="val">0</td><td class="val">0</td><td class="val">0</td>
+            <td class="val">0</td><td class="val">0</td><td class="val">0</td>
+          </tr>
+          <tr>
+            <td class="label">Front-View Latency Timeout Count</td>
+            <td class="val">0</td><td class="val">0</td><td class="val dim">-</td>
+            <td class="val dim">-</td><td class="val dim">-</td><td class="val dim">-</td>
+          </tr>
+          <tr>
+            <td class="label">Rear-View Latency Timeout Count</td>
+            <td class="val">0</td><td class="val">0</td><td class="val dim">-</td>
+            <td class="val dim">-</td><td class="val dim">-</td><td class="val dim">-</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="foot-hint">CHANNEL 01 - 06 · PAGE 1 OF 2 · TOUCH ‹ › TO SWITCH</div>
+    </div>
+
+    <div class="back">Back</div>
+  </div>
+
+</body>
+</html>

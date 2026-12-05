@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>AI 模型列表 · 布局重设计 定稿（含分页）</title>
+<style>
+/* ==========================================================================
+   设计稿说明
+   页面：AI 模型列表（按识别组管理 .bin 模型）
+   画布：1024 × 768（与设备屏一致）
+   配色沿用主程序科技风：深海军蓝底 + 青蓝高光
+   状态：页签 常态 / 悬停 / 选中 / 禁用
+        列表行 常态 / 悬停 / 选中
+        按钮 常态 / 悬停 / 按下 / 禁用
+        分页 常态 / 悬停 / 边界禁用 / 空态
+   ========================================================================== */
+:root{
+    --cyan:#7FF0FF;
+    --cyan-2:#4FD1E8;
+    --cyan-deep:#1B6E8C;
+    --line:rgba(79,209,232,.30);
+    --line-soft:rgba(79,209,232,.14);
+    --text:#EAFBFF;
+    --text-dim:#8FB6C9;
+    --text-off:#4A6C7E;
+    --danger:#FF6B6B;
+    --ok:#5FE3C0;
+    --panel:linear-gradient(150deg,rgba(22,58,82,.72),rgba(7,22,34,.86));
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{
+    min-height:100%;
+    background:#01070C;
+    color:var(--text);
+    font-family:"HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    display:flex;flex-direction:column;align-items:center;
+    gap:22px;padding:24px 0 44px;
+}
+
+/* ---------------- 画布 ---------------- */
+.screen{
+    position:relative;width:1024px;height:768px;flex:none;
+    overflow:hidden;border:1px solid rgba(79,209,232,.16);border-radius:6px;
+    background:
+        radial-gradient(900px 470px at 10% -8%,rgba(27,110,140,.26),transparent 62%),
+        radial-gradient(760px 420px at 98% 108%,rgba(79,209,232,.10),transparent 62%),
+        linear-gradient(168deg,#061522 0%,#040F1A 52%,#02090F 100%);
+    box-shadow:0 22px 70px rgba(0,0,0,.62);
+}
+/* 极淡网格底纹 */
+.screen::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:
+        linear-gradient(rgba(79,209,232,.045) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(79,209,232,.045) 1px,transparent 1px);
+    background-size:48px 48px;
+    -webkit-mask-image:radial-gradient(112% 86% at 50% 40%,#000 40%,transparent 100%);
+    mask-image:radial-gradient(112% 86% at 50% 40%,#000 40%,transparent 100%);
+}
+
+/* ---------------- 顶栏 ---------------- */
+header{
+    position:relative;z-index:2;height:72px;
+    display:flex;align-items:center;gap:34px;padding:0 26px;
+}
+.op{
+    display:flex;align-items:center;gap:9px;
+    font-size:17px;letter-spacing:.5px;color:#D6EEF9;
+    cursor:pointer;transition:.18s;
+}
+.op svg{width:25px;height:25px;stroke:var(--cyan);fill:none;stroke-width:1.7;}
+.op:hover{color:#fff;filter:drop-shadow(0 0 8px rgba(127,240,255,.55));}
+.clock{margin-left:auto;text-align:right;line-height:1.2;}
+.clock .d{display:block;font-size:13px;color:#6C93A6;letter-spacing:1px;}
+.clock .t{
+    display:block;font-size:21px;font-weight:600;letter-spacing:2px;color:#EAFBFF;
+    font-family:"DejaVu Sans Mono",monospace;text-shadow:0 0 12px rgba(127,240,255,.30);
+}
+header .edge{
+    position:absolute;left:0;right:0;bottom:0;height:1px;
+    background:linear-gradient(90deg,rgba(79,209,232,.05),rgba(79,209,232,.45) 18%,rgba(79,209,232,.12) 70%,transparent);
+}
+
+/* ---------------- 识别组页签 ---------------- */
+.tabs{
+    position:relative;z-index:2;height:56px;
+    display:flex;align-items:center;justify-content:center;gap:10px;
+}
+.tab{
+    position:relative;min-width:132px;height:40px;padding:0 20px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:17px;letter-spacing:.5px;color:#B8D8E4;
+    border:1px solid var(--line);border-radius:5px;
+    background:linear-gradient(180deg,rgba(15,40,56,.55),rgba(8,22,33,.55));
+    cursor:pointer;user-select:none;transition:border-color .18s,color .18s,box-shadow .18s,background .18s;
+}
+/* 悬停：线框加亮 + 轻微内发光 */
+.tab:hover{
+    color:#fff;border-color:rgba(127,240,255,.62);
+    background:linear-gradient(180deg,rgba(24,66,90,.72),rgba(10,30,44,.72));
+    box-shadow:0 0 12px rgba(79,209,232,.22);
+}
+/* 选中：亮青描边 + 外发光（与主程序页签一致） */
+.tab.on{
+    color:#F2FEFF;border:2px solid var(--cyan);
+    background:linear-gradient(180deg,rgba(21,60,86,.95),rgba(8,28,42,.95));
+    box-shadow:0 0 16px rgba(127,240,255,.38),inset 0 0 18px rgba(127,240,255,.14);
+}
+.tab.on::after{
+    content:"";position:absolute;left:12px;right:12px;bottom:-7px;height:2px;
+    background:linear-gradient(90deg,transparent,var(--cyan),transparent);
+    box-shadow:0 0 8px rgba(127,240,255,.7);
+}
+/* 禁用：暗线框 + 暗字（分组模式导致不可选） */
+.tab.off{
+    color:#41606F;border-color:rgba(79,209,232,.10);
+    background:linear-gradient(180deg,rgba(9,24,34,.45),rgba(5,14,22,.45));
+    cursor:not-allowed;box-shadow:none;
+}
+
+/* ---------------- 内容区 ---------------- */
+main{
+    position:relative;z-index:2;
+    height:578px;padding:10px 24px 0;
+    display:flex;flex-direction:column;align-items:center;
+}
+.card{
+    width:100%;flex:1;display:flex;flex-direction:column;
+    border:1px solid var(--line-soft);border-radius:8px;
+    background:var(--panel);
+    box-shadow:inset 0 1px 0 rgba(127,240,255,.06);
+    overflow:hidden;
+}
+.card-head{
+    height:48px;flex:none;display:flex;align-items:center;gap:12px;
+    padding:0 16px;border-bottom:1px solid var(--line-soft);
+    background:linear-gradient(180deg,rgba(19,52,74,.55),rgba(10,28,40,.25));
+}
+.chip{
+    display:inline-flex;align-items:center;gap:7px;
+    height:26px;padding:0 12px;border-radius:13px;
+    font-size:14px;color:#0A2029;
+    background:linear-gradient(180deg,#9BF3FF,#4FD1E8);
+    box-shadow:0 0 12px rgba(79,209,232,.35);
+}
+.chip i{width:6px;height:6px;border-radius:50%;background:#05303C;display:block;}
+.card-head .sub{font-size:14px;color:var(--text-dim);letter-spacing:.5px;}
+.card-head .count{margin-left:auto;font-size:14px;color:#7FB3C7;font-family:"DejaVu Sans Mono",monospace;}
+
+/* 分页控件：上一页 / 页码 / 下一页 */
+.pager{margin-left:10px;display:flex;align-items:center;gap:8px;}
+.pg{
+    height:30px;min-width:86px;padding:0 14px;
+    font-size:14px;letter-spacing:.5px;color:#BCDDEB;
+    border:1px solid rgba(79,209,232,.22);border-radius:4px;
+    background:linear-gradient(180deg,rgba(16,42,60,.85),rgba(7,22,34,.85));
+    cursor:pointer;transition:.16s;
+}
+.pg:hover{color:#fff;border-color:rgba(127,240,255,.62);box-shadow:0 0 10px rgba(79,209,232,.22);}
+.pg:active{transform:translateY(1px);background:linear-gradient(180deg,rgba(30,84,110,.95),rgba(10,34,48,.95));}
+.pg:disabled{
+    color:#3E5A68;border-color:rgba(79,209,232,.10);
+    background:linear-gradient(180deg,rgba(11,28,38,.6),rgba(6,16,24,.6));
+    box-shadow:none;cursor:not-allowed;transform:none;
+}
+.page{
+    min-width:58px;text-align:center;font-size:14px;letter-spacing:1px;
+    color:#9FD0E0;font-family:"DejaVu Sans Mono",monospace;
+}
+
+.list{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px;}
+.list::-webkit-scrollbar{width:6px;}
+.list::-webkit-scrollbar-thumb{background:rgba(79,209,232,.30);border-radius:3px;}
+
+.row{
+    position:relative;flex:none;height:54px;min-width:0;
+    display:grid;grid-template-columns:42px minmax(0,1fr) auto 92px;column-gap:18px;align-items:center;
+    padding:0 14px;border:1px solid rgba(79,209,232,.12);border-radius:6px;
+    background:linear-gradient(180deg,rgba(14,38,54,.55),rgba(8,22,34,.55));
+    cursor:pointer;transition:border-color .16s,background .16s,box-shadow .16s,color .16s;
+}
+.row .idx{
+    font-family:"DejaVu Sans Mono",monospace;font-size:13px;color:#5C8CA1;
+}
+.row .name{
+    min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    font-family:"DejaVu Sans Mono",monospace;font-size:16px;letter-spacing:.4px;color:#DDF4FF;
+}
+.row .meta{
+    font-size:13px;color:#6E9CB0;letter-spacing:.3px;white-space:nowrap;
+}
+.row .tag{
+    margin-left:14px;justify-self:end;
+    height:24px;padding:0 10px;display:inline-flex;align-items:center;
+    font-size:12px;border-radius:4px;letter-spacing:.5px;color:#7FB3C7;
+    border:1px solid rgba(79,209,232,.20);
+}
+.row .tag.applied{color:#04303A;background:linear-gradient(180deg,#8FF2C9,#4FD1B8);border-color:transparent;}
+/* 悬停 */
+.row:hover{
+    border-color:rgba(127,240,255,.50);
+    background:linear-gradient(180deg,rgba(22,58,80,.78),rgba(10,30,44,.78));
+    box-shadow:0 0 12px rgba(79,209,232,.18);
+}
+/* 选中：亮青光带 + 深色文字（沿用主程序当前选中效果，收敛亮度、加左右渐变收边） */
+.row.on{
+    border-color:transparent;
+    background:linear-gradient(90deg,rgba(7,26,38,.35) 0%,#6FE6FA 12%,#B9F7FF 48%,#5FD8F0 88%,rgba(7,26,38,.35) 100%);
+    box-shadow:0 0 18px rgba(95,227,255,.32),inset 0 0 0 1px rgba(255,255,255,.35);
+}
+.row.on .idx{color:#0A4453;}
+.row.on .name{color:#04222C;font-weight:600;}
+.row.on .meta{color:#0D4D5D;}
+.row.on .tag{border-color:rgba(4,34,44,.35);color:#06333F;}
+.row.on .tag.applied{background:#0B3F4C;color:#B9F7FF;border-color:transparent;}
+
+.empty{
+    display:none;flex:1;align-items:center;justify-content:center;
+    font-size:15px;color:var(--text-off);letter-spacing:1px;
+}
+.empty.show{display:flex;}
+
+/* ---------------- 操作按钮 ---------------- */
+.actions{
+    width:100%;height:62px;flex:none;
+    display:flex;align-items:center;justify-content:flex-end;gap:10px;
+}
+.btn{
+    min-width:150px;height:40px;padding:0 22px;
+    font-size:16px;letter-spacing:1px;color:#CFEAF6;
+    border:1px solid rgba(79,209,232,.28);border-radius:5px;
+    background:linear-gradient(180deg,rgba(19,48,68,.85),rgba(8,24,36,.85));
+    cursor:pointer;transition:.16s;
+}
+.btn:hover{
+    color:#fff;border-color:rgba(127,240,255,.68);
+    box-shadow:0 0 14px rgba(79,209,232,.24);
+}
+.btn:active{
+    transform:translateY(1px);
+    background:linear-gradient(180deg,rgba(30,84,110,.95),rgba(10,34,48,.95));
+}
+.btn.primary{
+    color:#04222C;border-color:transparent;
+    background:linear-gradient(180deg,#9BF3FF,#4FD1E8);
+    box-shadow:0 0 16px rgba(79,209,232,.35);
+}
+.btn.primary:hover{box-shadow:0 0 22px rgba(127,240,255,.55);color:#021A22;}
+.btn.danger{color:#FFB3B3;border-color:rgba(255,107,107,.42);}
+.btn.danger:hover{color:#FFD6D6;border-color:rgba(255,107,107,.85);box-shadow:0 0 14px rgba(255,107,107,.22);}
+.btn:disabled{
+    color:#3E5A68;border-color:rgba(79,209,232,.10);
+    background:linear-gradient(180deg,rgba(11,28,38,.6),rgba(6,16,24,.6));
+    box-shadow:none;cursor:not-allowed;transform:none;
+}
+
+/* ---------------- 底部导航 ---------------- */
+footer{
+    position:relative;z-index:2;height:62px;
+    display:flex;align-items:center;gap:10px;padding:0 24px;
+}
+footer .edge{
+    position:absolute;left:0;right:0;top:0;height:1px;
+    background:linear-gradient(90deg,rgba(79,209,232,.05),rgba(79,209,232,.40) 16%,rgba(79,209,232,.10) 72%,transparent);
+}
+.nav{
+    flex:1;height:40px;
+    font-size:16px;letter-spacing:.5px;color:#BCDDEB;
+    border:1px solid rgba(79,209,232,.22);border-radius:5px;
+    background:linear-gradient(180deg,rgba(16,42,60,.85),rgba(7,22,34,.85));
+    cursor:pointer;transition:.16s;
+}
+.nav:hover{color:#fff;border-color:rgba(127,240,255,.60);box-shadow:0 0 12px rgba(79,209,232,.20);}
+.nav.on{
+    color:#F2FEFF;border:2px solid var(--cyan);
+    background:linear-gradient(180deg,rgba(21,60,86,.95),rgba(8,28,42,.95));
+    box-shadow:0 0 14px rgba(127,240,255,.32),inset 0 0 16px rgba(127,240,255,.12);
+}
+
+/* ---------------- 轻提示 ---------------- */
+.toast{
+    position:absolute;left:50%;bottom:88px;transform:translate(-50%,14px);
+    padding:10px 20px;border-radius:6px;font-size:15px;letter-spacing:.5px;
+    color:#DFFFF7;background:rgba(9,38,50,.96);
+    border:1px solid rgba(95,227,192,.55);
+    box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 16px rgba(95,227,192,.22);
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:9;
+}
+.toast.show{opacity:1;transform:translate(-50%,0);}
+
+/* ---------------- 状态规范（画布外） ---------------- */
+.spec{
+    width:1024px;max-width:1024px;display:flex;flex-direction:column;gap:14px;
+}
+.spec h2{
+    font-size:15px;font-weight:500;letter-spacing:2px;color:#7FB3C7;
+    padding-left:4px;border-left:3px solid rgba(79,209,232,.5);
+}
+.spec .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;}
+.spec .box{
+    min-width:0;
+    border:1px solid rgba(79,209,232,.14);border-radius:8px;
+    background:linear-gradient(150deg,rgba(18,46,66,.55),rgba(6,18,28,.7));
+    padding:14px 16px;display:flex;flex-direction:column;gap:12px;
+}
+.spec .box .t{font-size:13px;color:#7FB3C7;letter-spacing:1px;}
+.spec .line{display:flex;align-items:center;gap:10px;min-width:0;}
+.spec .cap{font-size:12px;color:#5C8CA1;width:44px;flex:none;}
+.spec .demoTab{
+    min-width:120px;justify-content:flex-start;padding-left:16px;font-size:15px;height:36px;
+}
+.spec .demoRow{
+    width:100%;height:44px;min-width:0;
+    grid-template-columns:34px minmax(0,1fr) auto;column-gap:12px;
+}
+.spec .demoRow .name{font-size:13px;}
+.spec .demoRow .meta{font-size:12px;}
+.spec .demoBtn{min-width:104px;height:36px;font-size:14px;}
+.spec .swatch{font-size:12px;color:#5C8CA1;letter-spacing:.5px;}
+</style>
+</head>
+<body>
+
+<div class="screen" id="screen">
+
+    <!-- ============ 顶栏 ============ -->
+    <header>
+        <div class="op">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 10.5A2.5 2.5 0 0 1 10.5 8h3A2.5 2.5 0 0 1 16 10.5v3A2.5 2.5 0 0 1 13.5 16h-3A2.5 2.5 0 0 1 8 13.5z"/><path d="M12 5v2M12 17v2M5 12h2M17 12h2"/></svg>
+            <span>视频采集</span>
+        </div>
+        <div class="op">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6"/></svg>
+            <span>关机</span>
+        </div>
+        <div class="op">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><rect x="8" y="8" width="8" height="8" rx="1.5"/></svg>
+            <span>参数保存</span>
+        </div>
+        <div class="op">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z"/></svg>
+            <span>开始工作</span>
+        </div>
+        <div class="clock">
+            <span class="d">2026-11-29</span>
+            <span class="t">11:02:29</span>
+        </div>
+        <div class="edge"></div>
+    </header>
+
+    <!-- ============ 识别组页签 ============ -->
+    <nav class="tabs" id="tabs"></nav>
+
+    <!-- ============ 内容区 ============ -->
+    <main>
+        <section class="card">
+            <div class="card-head">
+                <span class="chip"><i></i><span id="groupChip">一次前视</span></span>
+                <span class="sub">识别组模型</span>
+                <span class="count" id="count">共 9 个</span>
+                <div class="pager">
+                    <button class="pg" id="prevBtn">上一页</button>
+                    <span class="page" id="pageInfo">1 / 3</span>
+                    <button class="pg" id="nextBtn">下一页</button>
+                </div>
+            </div>
+            <div class="list" id="list"></div>
+            <div class="empty" id="empty">该识别组暂无模型，请先上传</div>
+        </section>
+
+        <div class="actions">
+            <button class="btn primary" id="applyBtn">应用</button>
+            <button class="btn" id="uploadBtn">上传</button>
+            <button class="btn danger" id="delBtn">删除</button>
+            <button class="btn" id="backBtn">返回</button>
+        </div>
+    </main>
+
+    <!-- ============ 底部导航 ============ -->
+    <footer>
+        <div class="edge"></div>
+        <button class="nav">方案选择</button>
+        <button class="nav">感度调节</button>
+        <button class="nav">清扫</button>
+        <button class="nav">喷阀检测</button>
+        <button class="nav">供料速度</button>
+        <button class="nav on">算法设置</button>
+        <button class="nav">系统参数</button>
+    </footer>
+
+    <div class="toast" id="toast"></div>
+</div>
+
+<!-- ============ 状态规范 ============ -->
+<section class="spec">
+    <h2>页签状态</h2>
+    <div class="grid">
+        <div class="box">
+            <div class="t">常态 / 悬停</div>
+            <div class="line"><span class="cap">常态</span><div class="tab demoTab">一次后视</div></div>
+            <div class="line"><span class="cap">悬停</span><div class="tab demoTab" style="color:#fff;border-color:rgba(127,240,255,.62);box-shadow:0 0 12px rgba(79,209,232,.22);">一次后视</div></div>
+            <div class="swatch">线框 rgba(79,209,232,.30) → 悬停 rgba(127,240,255,.62)</div>
+        </div>
+        <div class="box">
+            <div class="t">选中</div>
+            <div class="line"><span class="cap">选中</span><div class="tab demoTab on">一次前视</div></div>
+            <div class="swatch">描边 2px #7FF0FF + 外发光 16px rgba(127,240,255,.38) + 底部光条</div>
+        </div>
+        <div class="box">
+            <div class="t">禁用</div>
+            <div class="line"><span class="cap">禁用</span><div class="tab demoTab off">二次后视</div></div>
+            <div class="swatch">字 #41606F、线框 rgba(79,209,232,.10)，分组模式下只读</div>
+        </div>
+    </div>
+
+    <h2>列表行状态</h2>
+    <div class="grid">
+        <div class="box">
+            <div class="t">常态</div>
+            <div class="row demoRow">
+                <span class="idx">01</span>
+                <span class="name">T_1024_20261118.bin</span>
+                <span class="meta">1.7 MB</span>
+            </div>
+            <div class="swatch">底色 rgba(14,38,54,.55)，边框 rgba(79,209,232,.12)</div>
+        </div>
+        <div class="box">
+            <div class="t">悬停</div>
+            <div class="row demoRow" style="border-color:rgba(127,240,255,.50);background:linear-gradient(180deg,rgba(22,58,80,.78),rgba(10,30,44,.78));box-shadow:0 0 12px rgba(79,209,232,.18);">
+                <span class="idx">02</span>
+                <span class="name">T_1024_20261118.bin</span>
+                <span class="meta">1.7 MB</span>
+            </div>
+            <div class="swatch">边框提亮 + 12px 青光</div>
+        </div>
+        <div class="box">
+            <div class="t">选中</div>
+            <div class="row demoRow on">
+                <span class="idx">03</span>
+                <span class="name">T_1024_20261120.bin</span>
+                <span class="tag applied">已应用</span>
+            </div>
+            <div class="swatch">亮青光带（左右渐变收边）+ 深色文字，右侧「已应用」标记</div>
+        </div>
+    </div>
+
+    <h2>按钮状态</h2>
+    <div class="grid">
+        <div class="box">
+            <div class="t">常态 / 悬停</div>
+            <div class="line"><span class="cap">常态</span><button class="btn demoBtn">上传</button></div>
+            <div class="line"><span class="cap">悬停</span><button class="btn demoBtn" style="color:#fff;border-color:rgba(127,240,255,.68);box-shadow:0 0 14px rgba(79,209,232,.24);">上传</button></div>
+        </div>
+        <div class="box">
+            <div class="t">按下 / 危险态</div>
+            <div class="line"><span class="cap">按下</span><button class="btn demoBtn" style="background:linear-gradient(180deg,rgba(30,84,110,.95),rgba(10,34,48,.95));">上传</button></div>
+            <div class="line"><span class="cap">删除</span><button class="btn danger demoBtn">删除</button></div>
+        </div>
+        <div class="box">
+            <div class="t">禁用 / 主操作</div>
+            <div class="line"><span class="cap">禁用</span><button class="btn demoBtn" disabled>应用</button></div>
+            <div class="line"><span class="cap">主操作</span><button class="btn primary demoBtn">应用</button></div>
+        </div>
+    </div>
+
+    <h2>分页控件状态</h2>
+    <div class="grid">
+        <div class="box">
+            <div class="t">常态 / 悬停</div>
+            <div class="line"><span class="cap">常态</span><button class="pg">上一页</button><span class="page">2 / 3</span><button class="pg">下一页</button></div>
+            <div class="line"><span class="cap">悬停</span><button class="pg" style="color:#fff;border-color:rgba(127,240,255,.62);box-shadow:0 0 10px rgba(79,209,232,.22);">下一页</button></div>
+            <div class="swatch">线框 rgba(79,209,232,.22) → 悬停 rgba(127,240,255,.62)</div>
+        </div>
+        <div class="box">
+            <div class="t">禁用</div>
+            <div class="line"><span class="cap">首页</span><button class="pg" disabled>上一页</button><span class="page">1 / 3</span><button class="pg">下一页</button></div>
+            <div class="line"><span class="cap">末页</span><button class="pg">上一页</button><span class="page">3 / 3</span><button class="pg" disabled>下一页</button></div>
+            <div class="swatch">到边界时对应按钮置灰不可点，页码保持可见</div>
+        </div>
+        <div class="box">
+            <div class="t">页码指示 / 空列表</div>
+            <div class="line"><span class="cap">页码</span><span class="page" style="font-size:16px;">2 / 3</span></div>
+            <div class="line"><span class="cap">空态</span><button class="pg" disabled>上一页</button><span class="page">0 / 0</span><button class="pg" disabled>下一页</button></div>
+            <div class="swatch">页码用等宽字体 #9FD0E0，空列表显示 0 / 0 且两个按钮均禁用</div>
+        </div>
+    </div>
+</section>
+
+<script>
+/* ============ 数据 ============ */
+const PAGE_SIZE = 4;            // 每页条数
+const GROUPS = [
+    { name:'一次前视', models:[
+        { name:'T_64x1024_20261120120135.bin', size:'1.8 MB', time:'2026-11-20 12:01', applied:true  },
+        { name:'T_64x1024_20261118094312.bin', size:'1.7 MB', time:'2026-11-18 09:43', applied:false },
+        { name:'T_64x1024_20261115163008.bin', size:'1.6 MB', time:'2026-11-15 16:30', applied:false },
+        { name:'T_64x1024_20261113101522.bin', size:'1.6 MB', time:'2026-11-13 10:15', applied:false },
+        { name:'T_64x1024_20261111140247.bin', size:'1.5 MB', time:'2026-11-11 14:02', applied:false },
+        { name:'T_64x1024_20261109083710.bin', size:'1.5 MB', time:'2026-11-09 08:37', applied:false },
+        { name:'T_64x1024_20261106092144.bin', size:'1.4 MB', time:'2026-11-06 09:21', applied:false },
+        { name:'T_64x1024_20261103112605.bin', size:'1.4 MB', time:'2026-11-03 11:26', applied:false },
+        { name:'T_64x1024_20261030155931.bin', size:'1.3 MB', time:'2026-10-30 15:59', applied:false }
+    ]},
+    { name:'一次后视', models:[
+        { name:'T_64x1024_20261119081544.bin', size:'1.8 MB', time:'2026-11-19 08:15', applied:true  },
+        { name:'T_64x1024_20261112092031.bin', size:'1.5 MB', time:'2026-11-12 09:20', applied:false },
+        { name:'T_64x1024_20261108141106.bin', size:'1.5 MB', time:'2026-11-08 14:11', applied:false },
+        { name:'T_64x1024_20261105164420.bin', size:'1.4 MB', time:'2026-11-05 16:44', applied:false },
+        { name:'T_64x1024_20261101103018.bin', size:'1.4 MB', time:'2026-11-01 10:30', applied:false },
+        { name:'T_64x1024_20261028091255.bin', size:'1.3 MB', time:'2026-10-28 09:12', applied:false },
+        { name:'T_64x1024_20261024173002.bin', size:'1.3 MB', time:'2026-10-24 17:30', applied:false }
+    ]},
+    { name:'二次前视', models:[
+        { name:'T_64x1024_20261117073012.bin', size:'1.7 MB', time:'2026-11-17 07:30', applied:true  },
+        { name:'T_64x1024_20261110090411.bin', size:'1.6 MB', time:'2026-11-10 09:04', applied:false },
+        { name:'T_64x1024_20261026132045.bin', size:'1.4 MB', time:'2026-10-26 13:20', applied:false }
+    ]},
+    { name:'二次后视', models:[] },
+    { name:'三次前视', models:[
+        { name:'T_64x1024_20261122144509.bin', size:'1.9 MB', time:'2026-11-22 14:45', applied:true  },
+        { name:'T_64x1024_20261116082233.bin', size:'1.7 MB', time:'2026-11-16 08:22', applied:false },
+        { name:'T_64x1024_20261107094516.bin', size:'1.6 MB', time:'2026-11-07 09:45', applied:false },
+        { name:'T_64x1024_20261102150748.bin', size:'1.5 MB', time:'2026-11-02 15:07', applied:false },
+        { name:'T_64x1024_20261027112940.bin', size:'1.4 MB', time:'2026-10-27 11:29', applied:false }
+    ]},
+    { name:'三次后视', models:[] }
+];
+const OFF_TABS = [];          // 演示禁用页签：填索引即可，如 [4,5]
+
+let curTab = 0;
+const selected = new Map();   // 组索引 → 选中行（模型全局下标）
+const pageOf   = new Map();   // 组索引 → 当前页码（0 起）
+selected.set(0, 0);
+pageOf.set(0, 0);
+
+/* ============ 页签 ============ */
+const tabsEl = document.getElementById('tabs');
+GROUPS.forEach((g, i) => {
+    const el = document.createElement('div');
+    el.className = 'tab' + (i === curTab ? ' on' : '') + (OFF_TABS.includes(i) ? ' off' : '');
+    el.textContent = g.name;
+    el.addEventListener('click', () => {
+        if (OFF_TABS.includes(i)) return;
+        curTab = i;
+        document.querySelectorAll('#tabs .tab').forEach((t, k) => t.classList.toggle('on', k === i));
+        render();
+    });
+    tabsEl.appendChild(el);
+});
+
+/* ============ 列表 ============ */
+const listEl  = document.getElementById('list');
+const emptyEl = document.getElementById('empty');
+const countEl = document.getElementById('count');
+const chipEl  = document.getElementById('groupChip');
+const applyBtn = document.getElementById('applyBtn');
+const delBtn   = document.getElementById('delBtn');
+const prevBtn  = document.getElementById('prevBtn');
+const nextBtn  = document.getElementById('nextBtn');
+const pageInfo = document.getElementById('pageInfo');
+
+function pageCount(group) {
+    return Math.max(1, Math.ceil(group.models.length / PAGE_SIZE));
+}
+
+function render() {
+    const group = GROUPS[curTab];
+    const pages = pageCount(group);
+    const page  = Math.min(pageOf.get(curTab) || 0, pages - 1);
+    pageOf.set(curTab, page);
+
+    chipEl.textContent = group.name;
+    countEl.textContent = '共 ' + group.models.length + ' 个';
+    listEl.innerHTML = '';
+
+    const start = page * PAGE_SIZE;
+    group.models.slice(start, start + PAGE_SIZE).forEach((m, k) => {
+        const i = start + k;
+        const row = document.createElement('div');
+        row.className = 'row' + (selected.get(curTab) === i ? ' on' : '');
+        row.innerHTML =
+            '<span class="idx">' + String(i + 1).padStart(2, '0') + '</span>' +
+            '<span class="name">' + m.name + '</span>' +
+            '<span class="meta">' + m.size + ' · ' + m.time + '</span>' +
+            '<span class="tag' + (m.applied ? ' applied' : '') + '">' + (m.applied ? '已应用' : '未应用') + '</span>';
+        row.addEventListener('click', () => {
+            selected.set(curTab, i);
+            render();
+            syncButtons();
+        });
+        listEl.appendChild(row);
+    });
+
+    const isEmpty = group.models.length === 0;
+    emptyEl.classList.toggle('show', isEmpty);
+    listEl.style.display = isEmpty ? 'none' : 'flex';
+
+    /* 分页状态 */
+    pageInfo.textContent = isEmpty ? '0 / 0' : (page + 1) + ' / ' + pages;
+    prevBtn.disabled = isEmpty || page <= 0;
+    nextBtn.disabled = isEmpty || page >= pages - 1;
+    syncButtons();
+}
+
+/* ============ 翻页 ============ */
+prevBtn.addEventListener('click', () => {
+    pageOf.set(curTab, (pageOf.get(curTab) || 0) - 1);
+    render();
+});
+nextBtn.addEventListener('click', () => {
+    pageOf.set(curTab, (pageOf.get(curTab) || 0) + 1);
+    render();
+});
+
+function syncButtons() {
+    const group = GROUPS[curTab];
+    const idx = selected.get(curTab);
+    const hasSel = group.models.length > 0 && idx !== undefined && idx < group.models.length;
+    applyBtn.disabled = !hasSel;
+    delBtn.disabled = !hasSel;
+    return hasSel ? { group, idx } : null;
+}
+
+/* ============ 操作 ============ */
+const toastEl = document.getElementById('toast');
+let toastTimer = null;
+function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1600);
+}
+
+applyBtn.addEventListener('click', () => {
+    const s = syncButtons();
+    if (!s) return;
+    s.group.models.forEach((m, i) => m.applied = (i === s.idx));
+    render();
+    toast('已应用：' + s.group.models[s.idx].name);
+});
+
+delBtn.addEventListener('click', () => {
+    const s = syncButtons();
+    if (!s) return;
+    const name = s.group.models[s.idx].name;
+    s.group.models.splice(s.idx, 1);
+    if (s.group.models.length === 0) selected.delete(curTab);
+    else selected.set(curTab, Math.min(s.idx, s.group.models.length - 1));
+    /* 删掉当前页最后一条时自动回退一页 */
+    pageOf.set(curTab, Math.min(pageOf.get(curTab) || 0, pageCount(s.group) - 1));
+    render();
+    toast('已删除：' + name);
+});
+
+document.getElementById('uploadBtn').addEventListener('click', () => {
+    toast('正在上传模型，请稍候…');
+    setTimeout(() => {
+        const now = new Date();
+        const p = n => String(n).padStart(2, '0');
+        const name = 'T_64x1024_' + now.getFullYear() + p(now.getMonth() + 1) + p(now.getDate()) +
+                     p(now.getHours()) + p(now.getMinutes()) + p(now.getSeconds()) + '.bin';
+        GROUPS[curTab].models.unshift({ name, size:'1.9 MB', time:'刚刚', applied:false });
+        selected.set(curTab, 0);
+        pageOf.set(curTab, 0);      // 新模型在首页，跳回第一页
+        render();
+        toast('上传完成：' + name);
+    }, 1200);
+});
+
+document.getElementById('backBtn').addEventListener('click', () => toast('返回上一级'));
+
+/* ============ 初始化 ============ */
+render();
+</script>
+</body>
+</html>

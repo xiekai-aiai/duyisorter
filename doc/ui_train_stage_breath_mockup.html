@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>AI 模型设置 - 训练阶段呼吸进度条</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%;
+    background: #070f16;
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    color: #e6f1f7;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .device {
+    position: relative;
+    width: 1024px;
+    height: 768px;
+    background: #0c1822;
+    border: 1px solid #233a4a;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .65);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* 顶栏 */
+  .titlebar {
+    height: 64px;
+    flex: 0 0 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    border-bottom: 1px solid #1d3241;
+    background: linear-gradient(180deg, #10222f 0%, #0c1a24 100%);
+  }
+  .titlebar .title {
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: #eaf6fb;
+  }
+  .titlebar .title::before {
+    content: "";
+    display: inline-block;
+    width: 4px;
+    height: 22px;
+    margin-right: 12px;
+    vertical-align: -3px;
+    background: #6fcddf;
+    border-radius: 2px;
+    box-shadow: 0 0 10px rgba(111, 205, 223, .55);
+  }
+  .titlebar .right {
+    font-size: 15px;
+    color: #7f95a3;
+    display: flex;
+    gap: 18px;
+  }
+  .titlebar .right b { color: #cfdde6; font-weight: 500; }
+
+  /* 页面 */
+  .page {
+    flex: 1;
+    padding: 26px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  /* 上方示意列表，弱化处理 */
+  .list-card {
+    border: 1px solid #1e3444;
+    background: #0f1f2b;
+    border-radius: 8px;
+    padding: 14px 18px;
+  }
+  .list-card .hd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    font-size: 15px;
+    color: #9db2c0;
+  }
+  .list-card .hd span:last-child { color: #5f7787; font-size: 13px; }
+  .model-row {
+    display: flex;
+    align-items: center;
+    height: 44px;
+    padding: 0 12px;
+    border-radius: 6px;
+    font-size: 15px;
+    color: #b9cbd6;
+    background: #0c1a25;
+    margin-bottom: 8px;
+  }
+  .model-row:last-child { margin-bottom: 0; }
+  .model-row .name { flex: 1; }
+  .model-row .tag {
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 10px;
+    color: #6fcddf;
+    background: rgba(111, 205, 223, .1);
+    border: 1px solid rgba(111, 205, 223, .3);
+  }
+  .model-row.dim { opacity: .45; }
+
+  /* 训练区 */
+  .train-card {
+    margin-top: auto;
+    border: 1px solid #234458;
+    background: linear-gradient(180deg, #102433 0%, #0d1d28 100%);
+    border-radius: 10px;
+    padding: 20px 24px 18px;
+  }
+  .train-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .train-head .name {
+    font-size: 18px;
+    font-weight: 600;
+    color: #dfeef6;
+    letter-spacing: 1px;
+  }
+  .stage-tip {
+    font-size: 15px;
+    color: #8ea6b5;
+    transition: color .3s;
+  }
+  .stage-tip b { color: #eaf6fb; font-weight: 500; }
+  .stage-tip .hl-prep { color: #5cb3ff; }
+  .stage-tip .hl-train { color: #57d7f2; }
+  .stage-tip .hl-conv { color: #5cb3ff; }
+  .stage-tip .hl-done { color: #4fd9a2; }
+
+  /* 三段细线进度条 */
+  .stage-bar {
+    display: flex;
+    gap: 10px;
+    margin: 12px 0 8px;
+  }
+  .stage-bar.hidden { display: none; }
+  .seg { display: flex; flex-direction: column; }
+  .seg .track {
+    height: 3px;
+    flex: 0 0 3px;
+    border-radius: 2px;
+    background: #1b2f3d;
+    overflow: hidden;
+    margin-top: 1px;
+  }
+  .seg .fill {
+    height: 100%;
+    width: 0;
+    border-radius: 2px;
+  }
+  .seg .label {
+    margin-top: 7px;
+    font-size: 10px;
+    line-height: 1;
+    color: #667c8b;
+    white-space: nowrap;
+    transition: color .3s;
+  }
+  .seg.prep  { flex: 1; }
+  .seg.train { flex: 6; }
+  .seg.conv  { flex: 1; }
+
+  /* 完成：绿色整段 */
+  .seg.done .fill { width: 100%; background: #3ddc97; box-shadow: 0 0 6px rgba(61, 220, 151, .45); }
+  .seg.done .label { color: #4fd9a2; }
+
+  /* 训练中：青色进度填充（保持原样） */
+  .seg.doing .fill { width: 50%; background: #35c8e8; box-shadow: 0 0 8px rgba(53, 200, 232, .55); }
+  .seg.doing .label { color: #57d7f2; }
+
+  /* 数据准备 / 模型转换：整段拉满，蓝色心跳；完成后转绿色 */
+  .seg.breath .fill {
+    width: 100%;
+    background: #2f9bff;
+    animation: blueBreath 1.5s ease-in-out infinite;
+  }
+  .seg.breath .label {
+    color: #5cb3ff;
+    animation: labelBreath 1.5s ease-in-out infinite;
+  }
+  @keyframes blueBreath {
+    0%, 100% {
+      opacity: .38;
+      box-shadow: 0 0 3px rgba(47, 155, 255, .2);
+    }
+    50% {
+      opacity: 1;
+      box-shadow: 0 0 12px rgba(47, 155, 255, .95);
+    }
+  }
+  @keyframes labelBreath {
+    0%, 100% { opacity: .55; }
+    50%      { opacity: 1; }
+  }
+
+  /* 底部控制行 */
+  .control-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 6px;
+  }
+  .lamp-wrap {
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .lamp {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    visibility: hidden;      /* 未开始训练：不显示圆圈，但保留占位 */
+    background: #6b7883;
+  }
+  .lamp.on {
+    visibility: visible;
+    background: #3ddc97;
+    animation: lampBreath 1.1s ease-in-out infinite;
+  }
+  .lamp.err {
+    visibility: visible;
+    background: #ff4d5e;
+    animation: lampBreath 1.1s ease-in-out infinite;
+  }
+  @keyframes lampBreath {
+    0%, 100% {
+      opacity: .35;
+      box-shadow: 0 0 0 rgba(61, 220, 151, 0);
+    }
+    50% {
+      opacity: 1;
+      box-shadow: 0 0 12px rgba(61, 220, 151, .95);
+    }
+  }
+  .lamp.err { animation-name: lampBreathRed; }
+  @keyframes lampBreathRed {
+    0%, 100% { opacity: .35; box-shadow: 0 0 0 rgba(255, 77, 94, 0); }
+    50%      { opacity: 1;   box-shadow: 0 0 12px rgba(255, 77, 94, .95); }
+  }
+
+  .start-btn {
+    height: 46px;
+    padding: 0 30px;
+    border-radius: 6px;
+    border: 1px solid #35c8e8;
+    background: linear-gradient(180deg, #1b3b4b 0%, #142e3c 100%);
+    color: #eafcff;
+    font-size: 18px;
+    letter-spacing: 2px;
+    font-family: inherit;
+    cursor: default;
+    box-shadow: 0 0 12px rgba(53, 200, 232, .18) inset;
+  }
+  .start-btn.disabled {
+    border-color: #2c4a59;
+    color: #6f8593;
+    background: #12232e;
+    box-shadow: none;
+  }
+
+  .foot-note {
+    margin-top: 10px;
+    font-size: 12px;
+    color: #5c7484;
+    text-align: right;
+  }
+
+  /* 页面外的说明（不属于设备画面） */
+  .caption {
+    position: fixed;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 13px;
+    color: #4f6573;
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+  <div class="device">
+    <div class="titlebar">
+      <div class="title">AI 模型设置</div>
+      <div class="right"><span>设备：6SXZ-600G</span><span>模型：<b>RT_64x1024</b></span></div>
+    </div>
+
+    <div class="page">
+      <div class="list-card">
+        <div class="hd"><span>模型列表</span><span>共 3 个模型</span></div>
+        <div class="model-row"><span class="name">RT_64x1024_20261119112923</span><span class="tag">当前模型</span></div>
+        <div class="model-row dim"><span class="name">RT_64x1024_20261118093611</span></div>
+        <div class="model-row dim"><span class="name">RT_32x1024_20261117081452</span></div>
+      </div>
+
+      <div class="train-card">
+        <div class="train-head">
+          <div class="name">模型训练</div>
+          <div class="stage-tip" id="tip">就绪，等待开始训练</div>
+        </div>
+
+        <div class="stage-bar hidden" id="bar">
+          <div class="seg prep" id="segPrep">
+            <div class="track"><div class="fill"></div></div>
+            <div class="label">数据准备中</div>
+          </div>
+          <div class="seg train" id="segTrain">
+            <div class="track"><div class="fill"></div></div>
+            <div class="label">训练中</div>
+          </div>
+          <div class="seg conv" id="segConv">
+            <div class="track"><div class="fill"></div></div>
+            <div class="label">模型转换中</div>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <div class="lamp-wrap"><div class="lamp" id="lamp"></div></div>
+          <button class="start-btn" id="startBtn">开始训练</button>
+        </div>
+
+        <div class="foot-note" id="footNote">训练开始后自动准备数据并上传到各 AI 板卡</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="caption">状态自动轮播：数据准备中 → 训练中 → 模型转换中 → 训练完成 → 未开始</div>
+
+<script>
+  const segPrep  = document.getElementById('segPrep');
+  const segTrain = document.getElementById('segTrain');
+  const segConv  = document.getElementById('segConv');
+  const bar      = document.getElementById('bar');
+  const lamp     = document.getElementById('lamp');
+  const tip      = document.getElementById('tip');
+  const startBtn = document.getElementById('startBtn');
+  const footNote = document.getElementById('footNote');
+
+  const stateOrder = ['idle', 'prep', 'train', 'convert', 'done'];
+  let cursor = 0;
+
+  function resetSeg(seg, label) {
+    seg.classList.remove('done', 'doing', 'breath');
+    seg.querySelector('.fill').style.width = '';
+    seg.querySelector('.label').textContent = label;
+  }
+
+  function resetAll() {
+    resetSeg(segPrep, '数据准备中');
+    resetSeg(segTrain, '训练中');
+    resetSeg(segConv, '模型转换中');
+  }
+
+  function applyState(state) {
+    resetAll();
+
+    if (state === 'idle') {
+      bar.classList.add('hidden');
+      lamp.classList.remove('on', 'err');
+      tip.innerHTML = '就绪，等待开始训练';
+      startBtn.classList.remove('disabled');
+      startBtn.textContent = '开始训练';
+      footNote.textContent = '训练开始后自动准备数据并上传到各 AI 板卡';
+      return;
+    }
+
+    bar.classList.remove('hidden');
+    lamp.classList.add('on');
+    lamp.classList.remove('err');
+    startBtn.classList.add('disabled');
+
+    if (state === 'prep') {
+      segPrep.classList.add('breath');
+      tip.innerHTML = '训练进度：<b>8%</b> <span class="hl-prep">| 数据准备中</span>';
+      startBtn.textContent = '训练中…';
+      footNote.textContent = '正在准备训练数据并同步到 AI 板卡';
+    } else if (state === 'train') {
+      segPrep.classList.add('done');
+      segPrep.querySelector('.label').textContent = '数据准备完成';
+      segTrain.classList.add('doing');
+      tip.innerHTML = '训练进度：<b>45%</b> <span class="hl-train">| 训练中</span>';
+      startBtn.textContent = '训练中…';
+      footNote.textContent = 'AI 板卡正在训练模型，请勿断电';
+    } else if (state === 'convert') {
+      segPrep.classList.add('done');
+      segPrep.querySelector('.label').textContent = '数据准备完成';
+      segTrain.classList.add('done');
+      segTrain.querySelector('.label').textContent = '训练完成';
+      segConv.classList.add('breath');
+      tip.innerHTML = '训练进度：<b>92%</b> <span class="hl-conv">| 模型转换中</span>';
+      startBtn.textContent = '训练中…';
+      footNote.textContent = '正在转换模型格式，完成后自动下发到各 AI 板卡';
+    } else if (state === 'done') {
+      segPrep.classList.add('done');
+      segPrep.querySelector('.label').textContent = '数据准备完成';
+      segTrain.classList.add('done');
+      segTrain.querySelector('.label').textContent = '训练完成';
+      segConv.classList.add('done');
+      segConv.querySelector('.label').textContent = '模型转换完成';
+      lamp.classList.remove('on', 'err');
+      tip.innerHTML = '训练进度：<b>100%</b> <span class="hl-done">| 训练完成</span>';
+      startBtn.classList.remove('disabled');
+      startBtn.textContent = '开始训练';
+      footNote.textContent = '模型已转换并下发完成，可以重新开始训练';
+    }
+  }
+
+  applyState('prep');
+  setInterval(() => {
+    cursor = (cursor + 1) % stateOrder.length;
+    applyState(stateOrder[cursor]);
+  }, 3200);
+</script>
+</body>
+</html>

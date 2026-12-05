@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>供料速度 · 上下分区布局重设计</title>
+<style>
+/* ==========================================================================
+   页面：供料速度
+   画布：1024 × 768
+   左区拆成上下两块：
+     上 = 当前配置项（算法参数，双列网格，可分页），高度与右侧供料速度仪表区一致
+     下 = 深度学习配置项（类别名称 + 精度，可分页）
+   上下分区各自独立分页，风格统一
+   ========================================================================== */
+:root{
+    --cyan:#7FF0FF;
+    --line:rgba(79,209,232,.30);
+    --line-soft:rgba(79,209,232,.14);
+    --text:#EAFBFF;
+    --text-dim:#8FB6C9;
+    --text-off:#4A6C7E;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{
+    min-height:100%;background:#01070C;color:var(--text);
+    font-family:"HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    display:flex;flex-direction:column;align-items:center;gap:20px;padding:24px 0 40px;
+}
+
+/* ---------------- 画布 ---------------- */
+.screen{
+    position:relative;width:1024px;height:768px;flex:none;overflow:hidden;
+    border:1px solid rgba(79,209,232,.16);border-radius:6px;
+    background:
+        radial-gradient(900px 470px at 10% -8%,rgba(27,110,140,.26),transparent 62%),
+        radial-gradient(760px 420px at 98% 108%,rgba(79,209,232,.10),transparent 62%),
+        linear-gradient(168deg,#061522 0%,#040F1A 52%,#02090F 100%);
+    box-shadow:0 22px 70px rgba(0,0,0,.62);
+}
+.screen::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:
+        linear-gradient(rgba(79,209,232,.045) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(79,209,232,.045) 1px,transparent 1px);
+    background-size:48px 48px;
+    -webkit-mask-image:radial-gradient(112% 86% at 50% 40%,#000 40%,transparent 100%);
+    mask-image:radial-gradient(112% 86% at 50% 40%,#000 40%,transparent 100%);
+}
+
+/* ---------------- 顶栏 ---------------- */
+header{
+    position:relative;z-index:2;height:72px;
+    display:flex;align-items:center;gap:34px;padding:0 26px;
+}
+.op{display:flex;align-items:center;gap:9px;font-size:17px;letter-spacing:.5px;color:#D6EEF9;cursor:pointer;transition:.18s;}
+.op svg{width:25px;height:25px;stroke:var(--cyan);fill:none;stroke-width:1.7;}
+.op:hover{color:#fff;filter:drop-shadow(0 0 8px rgba(127,240,255,.55));}
+.clock{margin-left:auto;text-align:right;line-height:1.2;}
+.clock .d{display:block;font-size:13px;color:#6C93A6;letter-spacing:1px;}
+.clock .t{display:block;font-size:21px;font-weight:600;letter-spacing:2px;font-family:"DejaVu Sans Mono",monospace;text-shadow:0 0 12px rgba(127,240,255,.30);}
+header .edge{position:absolute;left:0;right:0;bottom:0;height:1px;
+    background:linear-gradient(90deg,rgba(79,209,232,.05),rgba(79,209,232,.45) 18%,rgba(79,209,232,.12) 70%,transparent);}
+
+/* ---------------- 识别组页签 ---------------- */
+.tabs{position:relative;z-index:2;height:56px;display:flex;align-items:center;justify-content:center;gap:10px;}
+.tab{
+    min-width:132px;height:40px;padding:0 20px;display:flex;align-items:center;justify-content:center;
+    font-size:17px;letter-spacing:.5px;color:#B8D8E4;
+    border:1px solid var(--line);border-radius:5px;
+    background:linear-gradient(180deg,rgba(15,40,56,.55),rgba(8,22,33,.55));
+    cursor:pointer;transition:.18s;
+}
+.tab:hover{color:#fff;border-color:rgba(127,240,255,.62);
+    background:linear-gradient(180deg,rgba(24,66,90,.72),rgba(10,30,44,.72));box-shadow:0 0 12px rgba(79,209,232,.22);}
+.tab.on{color:#F2FEFF;border:2px solid var(--cyan);
+    background:linear-gradient(180deg,rgba(21,60,86,.95),rgba(8,28,42,.95));
+    box-shadow:0 0 16px rgba(127,240,255,.38),inset 0 0 18px rgba(127,240,255,.14);}
+
+/* ---------------- 方案选择 ---------------- */
+.schemeRow{position:relative;z-index:2;height:56px;display:flex;align-items:center;gap:14px;padding:0 24px;}
+.schemeRow .lb{font-size:17px;letter-spacing:1px;color:#DDF4FF;}
+.schemeBox{
+    flex:1;height:38px;display:flex;align-items:center;padding:0 14px;
+    font-size:16px;color:#EAFBFF;letter-spacing:.5px;
+    border:1px solid rgba(79,209,232,.22);border-radius:4px;
+    background:linear-gradient(180deg,rgba(12,34,48,.85),rgba(7,22,34,.85));
+}
+
+/* ---------------- 主区 ---------------- */
+main{position:relative;z-index:2;height:514px;display:flex;gap:16px;padding:0 24px;}
+.leftCol{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px;}
+.rightCol{width:250px;flex:none;display:flex;flex-direction:column;gap:12px;}
+
+/* 面板通用 */
+.panel{
+    display:flex;flex-direction:column;min-height:0;
+    border:1px solid var(--line-soft);border-radius:8px;overflow:hidden;
+    background:linear-gradient(150deg,rgba(20,54,76,.72),rgba(7,22,34,.86));
+}
+.panelHead{
+    height:44px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;
+    border-bottom:1px solid var(--line-soft);
+    background:linear-gradient(180deg,rgba(19,52,74,.55),rgba(10,28,40,.25));
+}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 11px;border-radius:12px;
+    font-size:13px;color:#0A2029;background:linear-gradient(180deg,#9BF3FF,#4FD1E8);
+    box-shadow:0 0 10px rgba(79,209,232,.32);}
+.chip i{width:6px;height:6px;border-radius:50%;background:#05303C;display:block;}
+.panelHead .sub{font-size:13px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pager{margin-left:auto;flex:none;display:flex;align-items:center;gap:6px;}
+.pg{
+    height:26px;min-width:72px;padding:0 10px;
+    font-size:13px;color:#BCDDEB;letter-spacing:.5px;
+    border:1px solid rgba(79,209,232,.22);border-radius:4px;
+    background:linear-gradient(180deg,rgba(16,42,60,.85),rgba(7,22,34,.85));
+    cursor:pointer;transition:.16s;
+}
+.pg:hover{color:#fff;border-color:rgba(127,240,255,.62);box-shadow:0 0 10px rgba(79,209,232,.22);}
+.pg:disabled{color:#3E5A68;border-color:rgba(79,209,232,.10);box-shadow:none;cursor:not-allowed;}
+.page{min-width:52px;text-align:center;font-size:13px;color:#9FD0E0;letter-spacing:1px;font-family:"DejaVu Sans Mono",monospace;}
+
+/* ---------------- 上：当前配置项 ---------------- */
+#panelTop{height:320px;flex:none;}
+.grid{flex:1;min-height:0;padding:10px 12px;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:78px;gap:10px;overflow:hidden;}
+.item{
+    display:flex;flex-direction:column;justify-content:center;gap:8px;
+    padding:8px 12px;border:1px solid rgba(79,209,232,.12);border-radius:6px;
+    background:linear-gradient(180deg,rgba(14,38,54,.55),rgba(8,22,34,.55));
+    transition:.16s;
+}
+.item:hover{border-color:rgba(127,240,255,.42);box-shadow:0 0 12px rgba(79,209,232,.14);}
+.item .name{font-size:15px;color:#DDF4FF;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.item .ctrl{display:flex;align-items:center;gap:8px;}
+.mini{
+    width:28px;height:28px;flex:none;display:flex;align-items:center;justify-content:center;
+    font-size:16px;color:#CFEFF5;cursor:pointer;user-select:none;
+    border:1px solid rgba(79,209,232,.28);border-radius:4px;
+    background:linear-gradient(180deg,rgba(16,42,60,.85),rgba(7,22,34,.85));
+    transition:.16s;
+}
+.mini:hover{border-color:rgba(127,240,255,.62);color:#fff;box-shadow:0 0 8px rgba(79,209,232,.22);}
+.mini:active{transform:translateY(1px);}
+.track{position:relative;flex:1;height:6px;border-radius:3px;background:rgba(79,209,232,.16);cursor:pointer;}
+.track .fill{position:absolute;left:0;top:0;bottom:0;border-radius:3px;
+    background:linear-gradient(90deg,rgba(79,209,232,.45),#7FF0FF);box-shadow:0 0 8px rgba(127,240,255,.45);}
+.track .knob{position:absolute;top:50%;width:14px;height:14px;margin-left:-7px;transform:translateY(-50%);
+    border-radius:50%;background:#DFFAFF;border:2px solid #7FF0FF;box-shadow:0 0 10px rgba(127,240,255,.6);}
+.val{
+    width:78px;height:30px;flex:none;display:flex;align-items:center;justify-content:center;
+    font-size:15px;color:#EAFBFF;font-family:"DejaVu Sans Mono",monospace;
+    border:1px solid rgba(79,209,232,.28);border-radius:4px;
+    background:linear-gradient(180deg,rgba(10,30,44,.95),rgba(6,18,28,.95));
+}
+
+/* ---------------- 下：深度学习配置项（两栏 + 滑条调精度） ---------------- */
+#panelBottom{flex:1;min-height:0;}
+.cgrid{flex:1;min-height:0;padding:8px 10px;display:grid;grid-template-columns:1fr 1fr;
+    grid-template-rows:repeat(2,minmax(0,1fr));gap:8px;overflow:hidden;}
+.citem{
+    display:flex;align-items:center;gap:8px;padding:0 10px;
+    border:1px solid rgba(79,209,232,.12);border-radius:6px;
+    background:linear-gradient(180deg,rgba(14,38,54,.55),rgba(8,22,34,.55));
+    transition:.16s;
+}
+.citem:hover{border-color:rgba(127,240,255,.42);box-shadow:0 0 12px rgba(79,209,232,.14);}
+.citem.off{opacity:.45;}
+.check{position:relative;width:20px;height:20px;flex:none;border-radius:4px;cursor:pointer;
+    border:1px solid rgba(79,209,232,.45);
+    background:linear-gradient(180deg,rgba(10,30,44,.9),rgba(6,18,28,.9));transition:.16s;}
+.check:hover{border-color:rgba(127,240,255,.8);box-shadow:0 0 8px rgba(79,209,232,.3);}
+.check.on{background:linear-gradient(180deg,#9BF3FF,#4FD1E8);border-color:transparent;box-shadow:0 0 10px rgba(79,209,232,.4);}
+.check.on::after{content:"";position:absolute;left:6px;top:2px;width:6px;height:10px;
+    border-right:2px solid #04222C;border-bottom:2px solid #04222C;transform:rotate(42deg);}
+.cname{flex:none;width:66px;font-size:15px;color:#DDF4FF;letter-spacing:.5px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.citem .mini{width:22px;height:22px;font-size:14px;}
+.citem .track{height:5px;}
+.citem .val{width:50px;height:26px;font-size:13px;}
+.mname{font-size:13px;color:#9FD0E0;letter-spacing:.4px;font-family:"DejaVu Sans Mono",monospace;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+/* ---------------- 右：供料速度 + 状态 ---------------- */
+.gaugeCard{height:320px;flex:none;}
+.gaugeWrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:8px 0;}
+.gauge{position:relative;width:186px;height:186px;border-radius:50%;
+    background:conic-gradient(#7FF0FF 0turn .5turn, rgba(79,209,232,.18) .5turn 1turn);
+    -webkit-mask:radial-gradient(circle at 50% 50%,transparent 62%,#000 63%);
+    mask:radial-gradient(circle at 50% 50%,transparent 62%,#000 63%);
+    filter:drop-shadow(0 0 12px rgba(79,209,232,.35));}
+.gaugeInner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;}
+.gaugeInner .t{font-size:18px;color:#EAFBFF;letter-spacing:1px;}
+.gaugeInner .e{font-size:11px;color:#7FB3C7;letter-spacing:2px;}
+.gaugeBox{position:relative;width:186px;height:186px;display:flex;align-items:center;justify-content:center;}
+.gaugeValue{display:flex;align-items:center;gap:10px;}
+.gaugeValue .num{width:96px;height:36px;display:flex;align-items:center;justify-content:center;
+    font-size:18px;color:#EAFBFF;font-family:"DejaVu Sans Mono",monospace;
+    border:1px solid rgba(79,209,232,.28);border-radius:4px;
+    background:linear-gradient(180deg,rgba(10,30,44,.95),rgba(6,18,28,.95));}
+.gaugeValue .mini{width:36px;height:36px;font-size:18px;}
+
+.statusCard{flex:1;min-height:0;}
+.statusGrid{flex:1;min-height:0;padding:6px 8px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,minmax(0,1fr));gap:6px;}
+.st{border:1px solid rgba(79,209,232,.12);border-radius:5px;padding:4px 8px;overflow:hidden;
+    background:linear-gradient(180deg,rgba(14,38,54,.5),rgba(8,22,34,.5));
+    display:flex;flex-direction:column;justify-content:center;gap:2px;}
+.st .k{font-size:11px;color:#8FB6C9;letter-spacing:.3px;}
+.st .v{font-size:13px;color:#EAFBFF;display:flex;align-items:center;gap:5px;}
+.st .v i{width:8px;height:8px;border-radius:50%;display:block;}
+.dotG{background:#4BE38A;box-shadow:0 0 8px rgba(75,227,138,.7);}
+.dotO{background:#FFB454;box-shadow:0 0 8px rgba(255,180,84,.7);}
+.dotB{background:#3E5A68;}
+.st .v.on{color:#4BE38A;}
+.st .v.warn{color:#FFB454;}
+.st .v.off{color:#7C9AAA;}
+
+/* ---------------- 底部导航 ---------------- */
+footer{position:relative;z-index:2;height:62px;display:flex;align-items:center;gap:10px;padding:0 24px;}
+footer .edge{position:absolute;left:0;right:0;top:0;height:1px;
+    background:linear-gradient(90deg,rgba(79,209,232,.05),rgba(79,209,232,.40) 16%,rgba(79,209,232,.10) 72%,transparent);}
+.nav{flex:1;height:40px;font-size:16px;letter-spacing:.5px;color:#BCDDEB;
+    border:1px solid rgba(79,209,232,.22);border-radius:5px;
+    background:linear-gradient(180deg,rgba(16,42,60,.85),rgba(7,22,34,.85));cursor:pointer;transition:.16s;}
+.nav:hover{color:#fff;border-color:rgba(127,240,255,.60);box-shadow:0 0 12px rgba(79,209,232,.20);}
+.nav.on{color:#F2FEFF;border:2px solid var(--cyan);
+    background:linear-gradient(180deg,rgba(21,60,86,.95),rgba(8,28,42,.95));
+    box-shadow:0 0 14px rgba(127,240,255,.32),inset 0 0 16px rgba(127,240,255,.12);}
+</style>
+</head>
+<body>
+
+<div class="screen">
+
+    <!-- 顶栏 -->
+    <header>
+        <div class="op">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 10.5A2.5 2.5 0 0 1 10.5 8h3A2.5 2.5 0 0 1 16 10.5v3A2.5 2.5 0 0 1 13.5 16h-3A2.5 2.5 0 0 1 8 13.5z"/><path d="M12 5v2M12 17v2M5 12h2M17 12h2"/></svg>
+            <span>视频采集</span>
+        </div>
+        <div class="op">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6"/></svg>
+            <span>关机</span>
+        </div>
+        <div class="op">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><rect x="8" y="8" width="8" height="8" rx="1.5"/></svg>
+            <span>参数保存</span>
+        </div>
+        <div class="op">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z"/></svg>
+            <span>开始工作</span>
+        </div>
+        <div class="clock">
+            <span class="d">2026-11-29</span>
+            <span class="t">16:30:17</span>
+        </div>
+        <div class="edge"></div>
+    </header>
+
+    <!-- 识别组页签 -->
+    <nav class="tabs">
+        <div class="tab on">一次前视</div>
+        <div class="tab">一次后视</div>
+    </nav>
+
+    <!-- 方案选择 -->
+    <div class="schemeRow">
+        <span class="lb">方案选择</span>
+        <div class="schemeBox">1-material</div>
+    </div>
+
+    <!-- 主区 -->
+    <main>
+        <div class="leftCol">
+
+            <!-- 上：当前配置项（高度 = 右侧供料速度区） -->
+            <section class="panel" id="panelTop">
+                <div class="panelHead">
+                    <span class="chip"><i></i><span>智能算法</span></span>
+                    <span class="sub">判定参数 / 采图参数</span>
+                    <div class="pager">
+                        <button class="pg" id="topPrev">上一页</button>
+                        <span class="page" id="topPage">1 / 2</span>
+                        <button class="pg" id="topNext">下一页</button>
+                    </div>
+                </div>
+                <div class="grid" id="topGrid"></div>
+            </section>
+
+            <!-- 下：深度学习配置项 -->
+            <section class="panel" id="panelBottom">
+                <div class="panelHead">
+                    <span class="chip"><i></i><span>深度学习</span></span>
+                    <span class="mname" id="modelName">cls_20261129.bin</span>
+                    <div class="pager">
+                        <button class="pg" id="clsPrev">上一页</button>
+                        <span class="page" id="clsPage">1 / 2</span>
+                        <button class="pg" id="clsNext">下一页</button>
+                    </div>
+                </div>
+                <div class="cgrid" id="clsGrid"></div>
+            </section>
+
+        </div>
+
+        <div class="rightCol">
+            <!-- 供料速度仪表（上部分高度基准） -->
+            <section class="panel gaugeCard">
+                <div class="gaugeWrap">
+                    <div class="gaugeBox">
+                        <div class="gauge"></div>
+                        <div class="gaugeInner">
+                            <span class="t">供料速度</span>
+                            <span class="e">FEED SPEED</span>
+                        </div>
+                    </div>
+                    <div class="gaugeValue">
+                        <div class="mini" id="gMinus">−</div>
+                        <div class="num" id="gVal">50%</div>
+                        <div class="mini" id="gPlus">+</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 状态区（高度 = 下部分配置项区） -->
+            <section class="panel statusCard">
+                <div class="statusGrid">
+                    <div class="st"><span class="k">气压状态</span><span class="v on"><i class="dotG"></i>正常</span></div>
+                    <div class="st"><span class="k">供料状态</span><span class="v off"><i class="dotB"></i>关</span></div>
+                    <div class="st"><span class="k">喷阀状态</span><span class="v warn"><i class="dotO"></i>开</span></div>
+                    <div class="st"><span class="k">皮带1状态</span><span class="v off"><i class="dotB"></i>关</span></div>
+                    <div class="st"><span class="k">温度监控</span><span class="v">--</span></div>
+                    <div class="st"><span class="k">通信报警</span><span class="v on"><i class="dotG"></i>正常</span></div>
+                    <div class="st"><span class="k">U盘</span><span class="v on"><i class="dotG"></i>已插入</span></div>
+                    <div class="st"><span class="k">硬盘</span><span class="v">65.6 G</span></div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- 底部导航 -->
+    <footer>
+        <div class="edge"></div>
+        <button class="nav">方案选择</button>
+        <button class="nav">感度调节</button>
+        <button class="nav">清扫</button>
+        <button class="nav">喷阀检测</button>
+        <button class="nav on">供料速度</button>
+        <button class="nav">算法设置</button>
+        <button class="nav">系统参数</button>
+    </footer>
+</div>
+
+<script>
+/* ============ 数据 ============ */
+/* 上：当前配置项（算法参数），双列网格，每页 6 项 */
+const PARAMS = [
+    { name:'material（单色1 - 红低）', val:1024,  unit:'',  min:0, max:2048 },
+    { name:'material（单色2 - 红低）', val:1024,  unit:'',  min:0, max:2048 },
+    { name:'material（双色1 - 红<绿）', val:1024, unit:'',  min:0, max:2048 },
+    { name:'material（双色2 - 红<绿）', val:1024, unit:'',  min:0, max:2048 },
+    { name:'material（形选 - 选圆）',  val:0.0,   unit:'%', min:0, max:100 },
+    { name:'material（长短 - 选长）',  val:0.0,   unit:'%', min:0, max:100 },
+    { name:'material（大小1 - 选小）', val:17694, unit:'',  min:0, max:20000 },
+    { name:'material（大小2 - 选小）', val:0,     unit:'',  min:0, max:20000 },
+    { name:'material（复合 - 红）',    val:0.0,   unit:'%', min:0, max:100 }
+];
+const TOP_PAGE_SIZE = 6;
+
+/* 下：深度学习类别，每页 2 类 */
+const CLASSES = [
+    { name:'类别1', prec:60, on:true  },
+    { name:'类别2', prec:50, on:true  },
+    { name:'类别3', prec:50, on:false },
+    { name:'类别4', prec:70, on:true  },
+    { name:'类别5', prec:40, on:false }
+];
+const CLS_PAGE_SIZE = 4;
+
+let topPage = 0, clsPage = 0;
+const topTotal = () => Math.ceil(PARAMS.length / TOP_PAGE_SIZE);
+const clsTotal = () => Math.ceil(CLASSES.length / CLS_PAGE_SIZE);
+
+/* ============ 上：当前配置项 ============ */
+const topGrid = document.getElementById('topGrid');
+const topPageEl = document.getElementById('topPage');
+const topPrev = document.getElementById('topPrev');
+const topNext = document.getElementById('topNext');
+
+function fmt(v, unit)
+{
+    return (unit === '%' ? v.toFixed(1) : String(v)) + unit;
+}
+
+function renderTop()
+{
+    if (topPage > topTotal() - 1) topPage = topTotal() - 1;
+    if (topPage < 0) topPage = 0;
+
+    topGrid.innerHTML = '';
+    const start = topPage * TOP_PAGE_SIZE;
+
+    PARAMS.slice(start, start + TOP_PAGE_SIZE).forEach(p => {
+        const item = document.createElement('div');
+        item.className = 'item';
+
+        const name = document.createElement('div');
+        name.className = 'name';
+        name.textContent = p.name;
+
+        const ctrl = document.createElement('div');
+        ctrl.className = 'ctrl';
+
+        const minus = document.createElement('div');
+        minus.className = 'mini';
+        minus.textContent = '−';
+
+        const track = document.createElement('div');
+        track.className = 'track';
+        const fill = document.createElement('div');
+        fill.className = 'fill';
+        const knob = document.createElement('div');
+        knob.className = 'knob';
+        track.appendChild(fill);
+        track.appendChild(knob);
+
+        const val = document.createElement('div');
+        val.className = 'val';
+
+        const plus = document.createElement('div');
+        plus.className = 'mini';
+        plus.textContent = '+';
+
+        const step = (p.max - p.min) / 100;
+        function sync()
+        {
+            const ratio = Math.min(1, Math.max(0, (p.val - p.min) / (p.max - p.min)));
+            fill.style.width = (ratio * 100) + '%';
+            knob.style.left = (ratio * 100) + '%';
+            val.textContent = fmt(p.val, p.unit);
+        }
+        minus.addEventListener('click', () => { p.val = Math.max(p.min, +(p.val - step).toFixed(1)); sync(); });
+        plus.addEventListener('click',  () => { p.val = Math.min(p.max, +(p.val + step).toFixed(1)); sync(); });
+        sync();
+
+        ctrl.append(minus, track, val, plus);
+        item.append(name, ctrl);
+        topGrid.appendChild(item);
+    });
+
+    topPageEl.textContent = (topPage + 1) + ' / ' + topTotal();
+    topPrev.disabled = topPage <= 0;
+    topNext.disabled = topPage >= topTotal() - 1;
+}
+
+topPrev.addEventListener('click', () => { if (topPage > 0) { topPage--; renderTop(); } });
+topNext.addEventListener('click', () => { if (topPage < topTotal() - 1) { topPage++; renderTop(); } });
+
+/* ============ 下：深度学习配置项 ============ */
+const clsGrid = document.getElementById('clsGrid');
+const clsPageEl = document.getElementById('clsPage');
+const clsPrev = document.getElementById('clsPrev');
+const clsNext = document.getElementById('clsNext');
+
+function renderCls()
+{
+    if (clsPage > clsTotal() - 1) clsPage = clsTotal() - 1;
+    if (clsPage < 0) clsPage = 0;
+
+    clsGrid.innerHTML = '';
+    const start = clsPage * CLS_PAGE_SIZE;
+
+    CLASSES.slice(start, start + CLS_PAGE_SIZE).forEach(c => {
+        const cell = document.createElement('div');
+        cell.className = 'citem' + (c.on ? '' : ' off');
+
+        const chk = document.createElement('div');
+        chk.className = 'check' + (c.on ? ' on' : '');
+        chk.addEventListener('click', () => { c.on = !c.on; renderCls(); });
+
+        const name = document.createElement('span');
+        name.className = 'cname';
+        name.textContent = c.name;
+
+        const minus = document.createElement('div');
+        minus.className = 'mini';
+        minus.textContent = '−';
+
+        const track = document.createElement('div');
+        track.className = 'track';
+        const fill = document.createElement('div');
+        fill.className = 'fill';
+        const knob = document.createElement('div');
+        knob.className = 'knob';
+        track.append(fill, knob);
+
+        const val = document.createElement('div');
+        val.className = 'val';
+
+        const plus = document.createElement('div');
+        plus.className = 'mini';
+        plus.textContent = '+';
+
+        function sync()
+        {
+            fill.style.width = c.prec + '%';
+            knob.style.left = c.prec + '%';
+            val.textContent = c.prec;
+        }
+        minus.addEventListener('click', () => {
+            if (!c.on) return;
+            c.prec = Math.max(0, c.prec - 5); sync();
+        });
+        plus.addEventListener('click', () => {
+            if (!c.on) return;
+            c.prec = Math.min(100, c.prec + 5); sync();
+        });
+        track.addEventListener('click', e => {
+            if (!c.on) return;
+            const r = track.getBoundingClientRect();
+            c.prec = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 100);
+            sync();
+        });
+        sync();
+
+        cell.append(chk, name, minus, track, val, plus);
+        clsGrid.appendChild(cell);
+    });
+
+    clsPageEl.textContent = (clsPage + 1) + ' / ' + clsTotal();
+    clsPrev.disabled = clsPage <= 0;
+    clsNext.disabled = clsPage >= clsTotal() - 1;
+}
+
+clsPrev.addEventListener('click', () => { if (clsPage > 0) { clsPage--; renderCls(); } });
+clsNext.addEventListener('click', () => { if (clsPage < clsTotal() - 1) { clsPage++; renderCls(); } });
+
+/* ============ 供料速度 ============ */
+let speed = 50;
+const gVal = document.getElementById('gVal');
+function syncSpeed()
+{
+    gVal.textContent = speed + '%';
+    const g = document.querySelector('.gauge');
+    const p = speed / 100;
+    g.style.background = 'conic-gradient(#7FF0FF 0turn ' + p + 'turn, rgba(79,209,232,.18) ' + p + 'turn 1turn)';
+}
+document.getElementById('gMinus').addEventListener('click', () => { speed = Math.max(0, speed - 5); syncSpeed(); });
+document.getElementById('gPlus').addEventListener('click',  () => { speed = Math.min(100, speed + 5); syncSpeed(); });
+
+/* ============ 初始化 ============ */
+renderTop();
+renderCls();
+syncSpeed();
+</script>
+</body>
+</html>
