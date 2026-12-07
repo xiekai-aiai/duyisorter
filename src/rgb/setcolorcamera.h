@@ -260,7 +260,7 @@ private:
     myPushButton *calibrationWholeBtn;
     myPushButton *calibrationBackBtn;
     myPushButton *calibrationPlusBtn;
-    myLCDNumber *calibrationLcdNum;
+    myValueBox *calibrationLcdNum;
     QTabBar *calibrationTabBar;
     myPushButton *calibrationMinusBtn;
     QLCDNumber *calibrationBoardNum;
@@ -307,12 +307,12 @@ private:
     myPushButton *gainAdjustBackBtn2;
     //! 模拟增益相关控件
     QTabBar *GainAdjustTabBar2;
-    QLCDNumber  *anaGainLcdNum2;
-    myLCDNumber *anaGainLcdNumD22;
+    myValueBox  *anaGainLcdNum2;
+    myValueBox  *anaGainLcdNumD22;
     myPushButton *anaGainPlusBtn2;
     myPushButton *anaGainMinusBtn2;
     //! 数字增益相关控件 */
-    QLCDNumber *digGainUpperLcdNum2;
+    myValueBox *digGainUpperLcdNum2;
     myValueBar *digGainValueBar2;
     QLabel *digGainUpperLabel2;
     QLabel *digGainLowLabel2;
@@ -338,8 +338,8 @@ private:
     myPushButton *divChannelListBackBtn;
     myPushButton *divChannelListPageConvertBtn;     //! 主从相机页面的切换
     myPushButton *divChannelListPageConvertBtn2;    //! 双视相机页面的切换
-    myLCDNumber *beginChannelLcdNum;
-    myLCDNumber *endChannelLcdNum;
+    myValueBox *beginChannelLcdNum;
+    myValueBox *endChannelLcdNum;
     myLCDNumber *beginEjectorLcdNum;
     myLCDNumber *endEjectorLcdNum;
     QLabel *listLabel[ROW_NUM][COLUMN_NUM];
@@ -372,7 +372,7 @@ private:
     myPushButton *sensorParametersBackBtn;
     myPushButton *sensorPlusBtn;
     myPushButton *sensorMinusBtn;
-    myLCDNumber *horizontalFreNum;
+    myValueBox *horizontalFreNum;
     myLabel *sensorPixelLabel[MAX_LEVEL];
     MyCheckBox *sensorPixelCbx[MAX_LEVEL];
 

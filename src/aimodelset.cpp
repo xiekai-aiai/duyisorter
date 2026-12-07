@@ -474,6 +474,8 @@ AiModelSet::AiModelSet(QWidget *parent) :
     // ⭐ 开启鼠标追踪：让 mouseMoveEvent 在不按任何键时也能触发（悬停提示前景像素数）
     setMouseTracking(true);
     ui->imgLabel->setMouseTracking(true);
+    // 图片在 label 内居中显示（配合 showPixmapScaled 的偏移计算）
+    ui->imgLabel->setAlignment(Qt::AlignCenter);
     // imgLabel 上的鼠标移动事件转发给父级（AiModelSet::mouseMoveEvent）
     ui->imgLabel->installEventFilter(this);
 
@@ -1984,6 +1986,76 @@ int AiModelSet::hitTestAnnotation(const QPoint& imageRelativePos)
 }
 
 
+/*!
+ * \brief 显示图片：imgLabel 宽度固定 1020，高度随图片高度自适应，并在中间区域内垂直居中
+ *   - 图片宽度固定 1020，高度只会是 64/128/192/256，因此正常情况 1:1 显示，不缩放不裁剪
+ *   - 超出可用区域的图片才等比缩小，保证整张图完整可见
+ *   - 同时记录显示区域 m_pixmapDrawRect 与缩放比 m_scaleX/m_scaleY，
+ *     供鼠标坐标 ↔ 图片坐标换算使用
+ */
+void AiModelSet::showPixmapScaled(const QPixmap& pixmap)
+{
+    if (pixmap.isNull()) return;
+
+    const int labelWidth = 1020;   // 与 .ui 保持一致：预览区宽度固定
+
+    /* 中间可用区域：line_4（顶部阈值分隔线）与 line_2（底部工具栏分隔线）之间 */
+    const int areaTop    = ui->line_4->geometry().bottom() + 1;
+    const int areaBottom = ui->line_2->geometry().top();
+    const int maxHeight  = qMax(1, areaBottom - areaTop);
+
+    const QSize srcSize = pixmap.size();
+    QSize target = srcSize;
+    if ((target.width() > labelWidth) || (target.height() > maxHeight))
+    {
+        target.scale(QSize(labelWidth, maxHeight), Qt::KeepAspectRatio);   // 超大图才等比缩小
+    }
+
+    /* imgLabel 宽度固定 1020，高度 = 图片显示高度，并在可用区域内垂直居中 */
+    const QSize labelSize(labelWidth, target.height());
+    if (ui->imgLabel->size() != labelSize)
+    {
+        ui->imgLabel->setFixedSize(labelSize);
+    }
+    const int labelY = areaTop + (maxHeight - target.height()) / 2;
+    if (ui->imgLabel->y() != labelY)
+    {
+        ui->imgLabel->move(0, labelY);
+    }
+
+    const int offsetX = (labelWidth - target.width()) / 2;   // 宽度不足 1020 时水平居中
+    const int offsetY = 0;
+    m_pixmapDrawRect = QRect(QPoint(offsetX, offsetY), target);
+    m_scaleX = double(target.width())  / srcSize.width();
+    m_scaleY = double(target.height()) / srcSize.height();
+
+    QPixmap shown = (target == srcSize)
+        ? pixmap
+        : pixmap.scaled(target, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+
+    ui->imgLabel->setPixmap(shown);
+}
+
+/*!
+ * \brief imgLabel 控件坐标 → 原始图片像素坐标
+ */
+QPoint AiModelSet::widgetToImgCoord(const QPoint& widgetPos)
+{
+    if (m_pixmapDrawRect.isEmpty() || (m_scaleX <= 0.0) || (m_scaleY <= 0.0)) return widgetPos;
+    return QPoint(qRound((widgetPos.x() - m_pixmapDrawRect.x()) / m_scaleX),
+                  qRound((widgetPos.y() - m_pixmapDrawRect.y()) / m_scaleY));
+}
+
+/*!
+ * \brief 原始图片像素坐标 → imgLabel 控件坐标
+ */
+QPoint AiModelSet::imgToWidgetCoord(const QPoint& imgPos)
+{
+    if (m_pixmapDrawRect.isEmpty() || (m_scaleX <= 0.0) || (m_scaleY <= 0.0)) return imgPos;
+    return QPoint(qRound(imgPos.x() * m_scaleX + m_pixmapDrawRect.x()),
+                  qRound(imgPos.y() * m_scaleY + m_pixmapDrawRect.y()));
+}
+
 // 鼠标按下：开始绘制或选中标注
 void AiModelSet::mousePressEvent(QMouseEvent *event)
 {
@@ -1994,18 +2066,14 @@ void AiModelSet::mousePressEvent(QMouseEvent *event)
         return;
     }
 
-    // ── 公共：算图片坐标 ──────────────────────────────────────────
+    // ── 公共：算图片坐标（label 坐标按显示缩放比换算到原图像素） ──────
     QPoint labelPos = ui->imgLabel->mapFromParent(event->pos());
-    QPixmap scaledPixmap = ui->imgLabel->pixmap()->copy();
-    if (scaledPixmap.isNull()) return;
-    int offsetX = (ui->imgLabel->width()  - scaledPixmap.width())  / 2;
-    int offsetY = (ui->imgLabel->height() - scaledPixmap.height()) / 2;
-    QRect imageDisplayRect(offsetX, offsetY, scaledPixmap.width(), scaledPixmap.height());
-    if (!imageDisplayRect.contains(labelPos)) {
+    if (m_currentPixmap.isNull()) return;
+    if (!m_pixmapDrawRect.contains(labelPos)) {
         showTip(tr("请在图片内操作"), true);
         return;
     }
-    QPoint imageRelativePos = labelPos - QPoint(offsetX, offsetY);
+    QPoint imageRelativePos = widgetToImgCoord(labelPos);
 
     switch (m_anno_mode) {
 
@@ -2111,11 +2179,8 @@ void AiModelSet::mouseMoveEvent(QMouseEvent *event)
     // ── 悬停提示：像素过滤开启时，显示当前悬停框的前景像素数 ──
     if (!m_isDrawing && m_show_fg_pixel_count && !m_currentPixmap.isNull()) {
         QPoint labelPos = ui->imgLabel->mapFromParent(event->pos());
-        QPixmap scaledPixmap = ui->imgLabel->pixmap()->isNull() ? m_currentPixmap : ui->imgLabel->pixmap()->copy();
-        if (!scaledPixmap.isNull()) {
-            int offsetX = (ui->imgLabel->width() - scaledPixmap.width()) / 2;
-            int offsetY = (ui->imgLabel->height() - scaledPixmap.height()) / 2;
-            QPoint imgPos = labelPos - QPoint(offsetX, offsetY);
+        if (m_pixmapDrawRect.contains(labelPos)) {
+            QPoint imgPos = widgetToImgCoord(labelPos);
 
             // 检查标注框
             for (int i = 0; i < m_annotations.size(); ++i) {
@@ -2167,21 +2232,18 @@ void AiModelSet::mouseMoveEvent(QMouseEvent *event)
 
     if (!m_isDrawing) return;
     LOG_INFO_STM("Begin to draw move");
-    // 1. 鼠标坐标 → imgLabel 控件坐标 → 图片内相对坐标
-       QPoint labelPos = ui->imgLabel->mapFromParent(event->pos());
-       QPixmap scaledPixmap = ui->imgLabel->pixmap()->copy();
-       if (scaledPixmap.isNull()) return;
-       int offsetX = (ui->imgLabel->width() - scaledPixmap.width()) / 2;
-       int offsetY = (ui->imgLabel->height() - scaledPixmap.height()) / 2;
-       QRect imageDisplayRect(offsetX, offsetY, scaledPixmap.width(), scaledPixmap.height());
+    // 1. 鼠标坐标 → imgLabel 控件坐标 → 图片内坐标（按显示缩放比换算）
+    QPoint labelPos = ui->imgLabel->mapFromParent(event->pos());
+    QPoint imageRelativePos = widgetToImgCoord(labelPos);
 
-       // 2. 限制移动范围在图片内
-       QPoint imageRelativePos = labelPos - QPoint(offsetX, offsetY);
-       imageRelativePos.setX(qMin(qMax(imageRelativePos.x(), 0), scaledPixmap.width()));
-       imageRelativePos.setY(qMin(qMax(imageRelativePos.y(), 0), scaledPixmap.height()));
+    // 2. 限制移动范围在原图内
+    const int imgW = m_currentPixmap.width();
+    const int imgH = m_currentPixmap.height();
+    imageRelativePos.setX(qMin(qMax(imageRelativePos.x(), 0), imgW));
+    imageRelativePos.setY(qMin(qMax(imageRelativePos.y(), 0), imgH));
 
-       m_drawEndPos = imageRelativePos;
-       update(); // 刷新绘图
+    m_drawEndPos = imageRelativePos;
+    update(); // 刷新绘图
 }
 
 // 鼠标松开：完成标注
@@ -2492,7 +2554,7 @@ void AiModelSet::paintEvent(QPaintEvent *event)
     }
 
     if (needUpdatePixmap) {
-        ui->imgLabel->setPixmap(tmpPixmap);
+        showPixmapScaled(tmpPixmap);   // 等比缩放显示，整张图完整可见
     }
 }
 
@@ -3735,7 +3797,7 @@ void AiModelSet::loadFirstImage(const QString& path)
     FLOW("lambda QImage解码后");
     if (!image.isNull()) {
         m_currentPixmap = QPixmap::fromImage(image).copy();
-        ui->imgLabel->setPixmap(m_currentPixmap);
+        showPixmapScaled(m_currentPixmap);   // 等比缩放显示，整张图完整可见
     }
     m_selectedAnnotIndex = -1;
     ui->annotationInfoEdit->clear();
@@ -3979,7 +4041,7 @@ void AiModelSet::onImageItemClicked(QListWidgetItem* item)
     updateSelectImgInfo();
 
     // 4. 显示图片（清空之前的文字）
-    ui->imgLabel->setPixmap(m_currentPixmap);
+    showPixmapScaled(m_currentPixmap);   // 等比缩放显示，整张图完整可见
     updateImgLabelBorder();  // ⭐ 训练集状态切换绿框
 
     // 只有开启「前景显示」功能后，切换图片才计算前景框

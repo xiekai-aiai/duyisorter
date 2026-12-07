@@ -121,7 +121,7 @@ void setColorCamera::createCalibrationSignalPage()
     calibrationTabBar->addTab(myIcon.Mark_Blue, myLan.blue);
 
     QSize btnSize = config->getBtnSize(SMALL_BTN_SIZE);
-    calibrationLcdNum = new myLCDNumber(3, struCnfc.nRefRed, calibrationColorSignalWiget);
+    calibrationLcdNum = new myValueBox(3, struCnfc.nRefRed, calibrationColorSignalWiget);
     calibrationLcdNum->setFixedWidth(120);
     calibrationLcdNum->setFixedHeight(btnSize.height());
 
@@ -168,11 +168,11 @@ void setColorCamera::createCalibrationSignalPage()
     anaGainPlusBtn2->setTechAdjustStyle(true);
     anaGainMinusBtn2->setTechAdjustStyle(false);
 
-    anaGainLcdNum2 = new QLCDNumber(1);
+    anaGainLcdNum2 = new myValueBox;
     anaGainLcdNum2->setFixedSize(120, btnSize.height());
     anaGainLcdNum2->display(struCnfc.struLevelCamera[struGsh.nLevel].nAnaGainRed[struGsh.nUnit]);
 
-    anaGainLcdNumD22 = new myLCDNumber;
+    anaGainLcdNumD22 = new myValueBox;
     anaGainLcdNumD22->setDigitCount(4);
     anaGainLcdNumD22->setFixedSize(120, btnSize.height());
     anaGainLcdNumD22->display(struCnfc.struLevelCamera[struGsh.nLevel].nAnaGainRed[struGsh.nUnit]);
@@ -195,7 +195,7 @@ void setColorCamera::createCalibrationSignalPage()
     digGainUpperMinusBtn2 = new myPushButton(myIcon.Action_Minus, btnSize);
     digGainUpperPlusBtn2->setTechAdjustStyle(true);
     digGainUpperMinusBtn2->setTechAdjustStyle(false);
-    digGainUpperLcdNum2 = new QLCDNumber(2);
+    digGainUpperLcdNum2 = new myValueBox;
     digGainUpperLcdNum2->setFixedSize(120, btnSize.height());
     digGainUpperLcdNum2->display(struCnfc.struLevelCamera[struGsh.nLevel].nDigiGainUpperRed[struGsh.nUnit]);
     digGainLowLabel2 = new QLabel(myLan.gain_tiny);
@@ -892,7 +892,7 @@ void setColorCamera::createDivChannelPage()
     ejectorGroup->setMaximumSize(180, 120);
 
     myLabel* beginChannelLabel = new myLabel(myLan.start);
-    beginChannelLcdNum = new myLCDNumber;
+    beginChannelLcdNum = new myValueBox;
     beginChannelLcdNum->setDigitCount(4);
     beginChannelLcdNum->setFixedSize(60, 30);
 
@@ -908,7 +908,7 @@ void setColorCamera::createDivChannelPage()
     channelGroup->setMaximumSize(180, 120);
 
     myLabel* endChannelLabel = new myLabel(myLan.end);
-    endChannelLcdNum = new myLCDNumber;
+    endChannelLcdNum = new myValueBox;
     endChannelLcdNum->setDigitCount(4);
     endChannelLcdNum->setFixedSize(60, 30);
 
@@ -1057,11 +1057,12 @@ void setColorCamera::createDivChannelPage()
         "QLabel { color: #E2F5FF; background: transparent; }");
     beginChannelLcdNum->setFixedSize(96, 32);
     endChannelLcdNum->setFixedSize(96, 32);
-    divChannelListResetBtn2->setFixedSize(240, 36);
-    divChannelBackBtn->setFixedSize(240, 36);
+    /* 36 高时 9-slice 边框(上下各 8px)会把 24px 字裁掉，这里统一 40 高 */
+    divChannelListResetBtn2->setFixedSize(240, 40);
+    divChannelBackBtn->setFixedSize(240, 40);
 
     QVBoxLayout* rightLay = new QVBoxLayout;
-    rightLay->setSpacing(8);
+    rightLay->setSpacing(6);
     rightLay->addWidget(autoDivChannelBtn);
     rightLay->addWidget(channelGroup);
     rightLay->addWidget(divChannelListResetBtn2);
@@ -1241,7 +1242,7 @@ void setColorCamera::createSensorParametersPage()
     /* 深色背景文字统一白色 */
     setHorizentalFreGroup->setStyleSheet(QStringLiteral("QGroupBox { color: #FFFFFF; }"));
     QHBoxLayout* groupLay = new QHBoxLayout(setHorizentalFreGroup);
-    horizontalFreNum = new myLCDNumber(3, m_fRowFre, setHorizentalFreGroup);
+    horizontalFreNum = new myValueBox(3, qRound(m_fRowFre), setHorizentalFreGroup);
     horizontalFreNum->setFixedHeight(45);
     horizontalFreNum->setMinimumWidth(80);
     QSize btnSize = config->getBtnSize(SMALL_BTN_SIZE);

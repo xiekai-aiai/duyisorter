@@ -544,6 +544,20 @@ enum
 #define CNF_LOG_CFG             APP_PATH "/log.properties"                    // 日志配置文件
 #define CNF_INIT_CHECK          APP_PATH "/init_check.cnf"                    // 开机检查项配置
 
+/* ---------------------------------------------------- */
+/* AI 板卡类型（保存在 DuySorter.conf 的 [AIDevice] 段 AI_DEVICE_TYPE） */
+#define AI_BOARD_TYPE_X5            "x5"        // x5 板卡：相机数据为 -128 偏移，需 +128 补偿
+#define AI_BOARD_TYPE_QW            "qw"        // qw 板卡：数据为正常 BGR，无需补偿
+#define AI_BOARD_TYPE_DEFAULT       AI_BOARD_TYPE_X5
+
+extern QString g_strAiBoardType;                // AI 板卡类型：x5 / qw
+
+//! 是否 x5 板卡（x5 需要做 -128 偏移补偿）
+inline bool isX5AiBoard()
+{
+    return (g_strAiBoardType.compare(AI_BOARD_TYPE_X5, Qt::CaseInsensitive) == 0);
+}
+
 #if defined(Q_OS_WIN32)
 #define LANG_DIR                "../../DuySorter_rk3566/app/i18n/"   // 语言文件目录 *.qm
 #elif defined(__x86_64__)

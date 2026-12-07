@@ -1,6 +1,7 @@
 #include "udpimagereceiver.h"
 #include "unilog.h"
 #include "sortertypes.h"
+#include "globalparams.h"
 
 UdpImageReceiver::UdpImageReceiver(int port, int width, int height, QObject* parent) :QObject(parent)
 , port_(port)
@@ -288,13 +289,19 @@ void UdpImageReceiver::processDatagram(const QByteArray& datagram,
 
         LOG_TRACE_STM("image read:" << frameCount_ << ", addr:" << addr);
 
-        // xknote: 对于x5板卡， 相机传过来的数据是-128的
-        uchar* data = state.cur_image.bits();
-        const int size = state.cur_image.width() * state.cur_image.height() * 3;  // Qt 5.9 compat
-        for (int i = 0; i < size; ++i)
+        //! x5 板卡：相机传过来的数据是 -128 偏移，需要 +128 补偿；qw 板卡不做处理
+        if (isX5AiBoard())
         {
-            data[i] = static_cast<uchar>(
-                static_cast<int>(static_cast<signed char>(data[i])) + 128);
+            const int line_bytes = state.cur_image.width() * 3;
+            for (int y = 0; y < state.cur_image.height(); ++y)
+            {
+                uchar* data = state.cur_image.scanLine(y);
+                for (int i = 0; i < line_bytes; ++i)
+                {
+                    data[i] = static_cast<uchar>(
+                        static_cast<int>(static_cast<signed char>(data[i])) + 128);
+                }
+            }
         }
 
 #if QT_VERSION < QT_VERSION_CHECK(5, 10, 0)

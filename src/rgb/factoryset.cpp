@@ -1636,7 +1636,8 @@ void factorySet::createOldTestPanel()
 
 /*!
  * \brief 创建内嵌 Deep Learning 设置面板（固定区域，与其他面板互斥显示）
- *        使能勾选框 + 采集/推理/图像/视频/复选高度
+ *        仅保留“启用深度学习”使能开关；采集/推理/图像/视频/复选高度
+ *        已迁移到“深度学习设备”页，由该页底部“应用”统一落库并下发
  */
 void factorySet::createAiPanel()
 {
@@ -1660,99 +1661,30 @@ void factorySet::createAiPanel()
     title->setGeometry(20, 10, 320, 20);
     title->setStyleSheet("color:#5F9FBE; font-size:11px; letter-spacing:3px; background:transparent;");
 
-    //! 启用深度学习
+    //! 启用深度学习：面板只剩这一个开关，勾选即生效（大号勾选框 + 大字号文字）
     m_aiEnableChx = new myCustomCheckBox(tr("启用深度学习"), struCnfp.enableAi, CB_STYLE_APPLY, m_aiPanel);
-    m_aiEnableChx->setGeometry(20, 34, 420, BTN_HEIGHT);
-    m_aiEnableChx->setStyleSheet("QLabel { color: #FFFFFF; background: transparent; font-size: 14px; }");
+    m_aiEnableChx->setCheckBoxSize(48);
+    m_aiEnableChx->setGeometry(20, 104, 600, 56);
+    m_aiEnableChx->setStyleSheet("QLabel { color: #FFFFFF; background: transparent; font-size: 22px; }");
 
-    const QString labStyle = QStringLiteral("QLabel { color: #FFFFFF; background: transparent; font-size: 14px; }");
-    const int colX[2] = {20, 494};
-    const int rowY[5] = {78, 116, 154, 78, 116};
-    const QString labText[5] = {
-        myLan.acquisition_height,
-        myLan.reasoning_height,
-        myLan.ai_pic_view_h,
-        myLan.ai_video_view_h,
-        myLan.ai_slider_h
-    };
-
-    for (int i = 0; i < 5; i++)
-    {
-        const int x = colX[(i < 3) ? 0 : 1];
-
-        myLabel *lab = new myLabel(labText[i], m_aiPanel);
-        lab->setGeometry(x, rowY[i], 190, 34);
-        lab->setStyleSheet(labStyle);
-
-        m_aiEdit[i] = new myLineEdit(m_aiPanel);
-        m_aiEdit[i]->setGeometry(x + 196, rowY[i], 150, 34);
-        m_aiEdit[i]->setReadOnly(true);
-
-        connect(m_aiEdit[i], &myLineEdit::pressed, this, [this, i]() {
-            myInputPanel inputDlg(intType, 0, 65535, m_aiEdit[i]->text().toInt());
-            if (inputDlg.exec() != QDialog::Accepted)
-            {
-                return;
-            }
-            int value = static_cast<int>(inputDlg.getValue());
-            //! 复选高度不得大于采集/推理高度较小值的一半
-            if (i == 4)
-            {
-                int sld_h = qMin(m_aiEdit[0]->text().toInt(), m_aiEdit[1]->text().toInt()) / 2;
-                value = (value > sld_h) ? sld_h : value;
-            }
-            m_aiEdit[i]->setText(QString("%1").arg(value));
-        });
-    }
-
-    const QString actStyle =
-        "QPushButton {"
-        "  border: 1px solid rgba(79,209,232,115); border-radius: 7px;"
-        "  background: qlineargradient(x1:0,y1:0,x2:1,y2:1,"
-        "    stop:0 rgba(24,52,76,230), stop:1 rgba(13,33,51,230));"
-        "  color: #CFEFFF; font-size: 13px; letter-spacing: 1px;"
-        "}";
-
-    QPushButton *cancelBtn = new QPushButton("CANCEL", m_aiPanel);
-    cancelBtn->setGeometry(panelW - 16 - 110 - 12 - 110, panelH - 40, 110, 34);
-    cancelBtn->setStyleSheet(actStyle);
-    connect(cancelBtn, &QPushButton::clicked, this, [this]() { m_aiPanel->hide(); });
-
-    QPushButton *applyBtn = new QPushButton("APPLY", m_aiPanel);
-    applyBtn->setGeometry(panelW - 16 - 110, panelH - 40, 110, 34);
-    applyBtn->setStyleSheet(actStyle
-        + "QPushButton { border: 1px solid #4FD1E8; color: #FFFFFF; font-weight: 600; }");
-    connect(applyBtn, &QPushButton::clicked, this, [this]() {
-        AiCfgInfo cfg_info;
+    connect(m_aiEnableChx, &myCustomCheckBox::pressed, this, [this]() {
         struCnfp.enableAi = m_aiEnableChx->getChecked();
-        cfg_info.collect_height_ = m_aiEdit[0]->text().toShort();
-        cfg_info.infer_height_ = m_aiEdit[1]->text().toShort();
-        cfg_info.img_view_height_ = m_aiEdit[2]->text().toShort();
-        cfg_info.video_view_height_ = m_aiEdit[3]->text().toShort();
-        cfg_info.sliding_step_ = m_aiEdit[4]->text().toShort();
-        ConfigMgr::Instance().SetAiCfgInfo(cfg_info);
 
         emit aiEnableChangedSig(struCnfp.enableAi);
         myFlow.initUdpImagPara();
-        m_aiPanel->hide();
+
+        LOG_INFO_STM("ai enable changed:" << struCnfp.enableAi);
     });
 
     m_aiPanel->hide();
 }
 
 /*!
- * \brief 同步当前 Deep Learning 参数到内嵌面板控件
+ * \brief 同步当前 Deep Learning 使能状态到内嵌面板
  */
 void factorySet::updateAiPanel()
 {
-    AiCfgInfo ai_cfg_info = ConfigMgr::Instance().GetAiCfgInfo();
-
     m_aiEnableChx->setChecked(struCnfp.enableAi);
-    m_aiEdit[0]->setText(QString("%1").arg(ai_cfg_info.collect_height_));
-    m_aiEdit[1]->setText(QString("%1").arg(ai_cfg_info.infer_height_));
-    m_aiEdit[2]->setText(QString("%1").arg(ai_cfg_info.img_view_height_));
-    m_aiEdit[3]->setText(QString("%1").arg(ai_cfg_info.video_view_height_));
-    m_aiEdit[4]->setText(QString("%1").arg(ai_cfg_info.sliding_step_));
 }
 
 /*!

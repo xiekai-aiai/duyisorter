@@ -112,7 +112,7 @@ MyCurve::MyCurve(int width, int height, QWidget *parent) :
         "QWidget#chGroupBox { border:1px solid rgba(79,209,232,97); border-radius:6px;"
         " background:transparent; }");
     unitGroup->setFont(config->getFont());
-    unitGroup->setFixedWidth((LCD_WIDTH == 1024) ? 150 : 96);
+    unitGroup->setFixedWidth((LCD_WIDTH == 1024) ? 120 : 84);
 
     /* 框内标题：固定高度贴框顶，居中显示 */
     QLabel *chTitleLab = new QLabel(myLan.chute, unitGroup);
@@ -130,7 +130,7 @@ MyCurve::MyCurve(int width, int height, QWidget *parent) :
     /* 标题下分隔线 */
     QLabel *chDivider = new QLabel(unitGroup);
     chDivider->setFixedHeight(1);
-    chDivider->setFixedWidth((LCD_WIDTH == 1024) ? 110 : 70);
+    chDivider->setFixedWidth((LCD_WIDTH == 1024) ? 84 : 60);
     chDivider->setStyleSheet("background:rgba(79,209,232,89); border:none;");
 
     m_modeBtn = new myPushButton(myLan.config_major, QIcon(), true, true);
@@ -146,7 +146,7 @@ MyCurve::MyCurve(int width, int height, QWidget *parent) :
     unitViewBtn->setModeToggleStyle();
     unitViewAdditionBtn->setModeToggleStyle();
     unitPlusBtn = new myPushButton("",myIcon.Action_Plus);
-    unitLcdNum = new QLCDNumber;
+    unitLcdNum = new myValueBox;
     unitLcdNum->setDigitCount(2);
     unitLcdNum->setFixedSize(btnSize);
     unitLcdNum->display(struGsh.nUnit/2+1);
@@ -190,24 +190,17 @@ MyCurve::MyCurve(int width, int height, QWidget *parent) :
     unitPlusBtn->setIconSize(QSize(btnSize.height() - 4, btnSize.height() - 4));
     unitMinusBtn->setIconSize(QSize(btnSize.height() - 4, btnSize.height() - 4));
     rowPauseBtn->setIconSize(QSize(btnSize.height() - 4, btnSize.height() - 4));
-    /* 通道号：QLCDNumber 默认用暗色段，深色主题下几乎不可见，这里显式着色 */
+    /* 通道号：改为科技风数字框（与消磁时间/信号校正页数值框一致） */
     unitLcdNum->setDigitCount(2);
     unitLcdNum->setFixedSize(44, 36);
-    unitLcdNum->setSegmentStyle(QLCDNumber::Flat);
-    {
-        QPalette lcdPal = unitLcdNum->palette();
-        lcdPal.setColor(QPalette::WindowText, QColor(207, 239, 250));
-        unitLcdNum->setPalette(lcdPal);
-        unitLcdNum->setStyleSheet(
-            "QLCDNumber { background:rgba(6,20,30,230); border:1px solid rgba(79,209,232,72);"
-            " border-radius:4px; }");
-    }
     /* 加/减按钮切换为科技风贴图外观 */
     unitPlusBtn->setTechAdjustStyle(true);
     unitMinusBtn->setTechAdjustStyle(false);
 
     axisPageHBLayout = new QHBoxLayout;
     axisPageHBLayout->addWidget(axisWidget);
+    /* 通道面板靠右，避免压到波形右侧的刻度标签（1000 等） */
+    axisPageHBLayout->addStretch(1);
     axisPageHBLayout->addWidget(unitGroup);
     axisPageHBLayout->setContentsMargins(0, 0, 5, 5);
 
@@ -530,9 +523,10 @@ MyAxis::MyAxis(QWidget *parent) :
     font.setPixelSize(16);
 
     if(LCD_WIDTH == 1024) {
-        setBorder(40,10,20,50); // 设置坐标轴的左右上下边界
+        /* 右侧留 30px：给最右刻度标签（1000/2048）留位置，避免被通道面板边框压住 */
+        setBorder(40,30,20,50); // 设置坐标轴的左右上下边界
     } else {
-        setBorder(40,10,5,35);  // 设置坐标轴的左右上下边界
+        setBorder(40,20,5,35);  // 设置坐标轴的左右上下边界
     }
 }
 

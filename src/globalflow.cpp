@@ -23,6 +23,9 @@ struct struCnfProfile struCnfp, _t_struCnfp;
 struct struCnfFileStatus	struCnfs;
 struct struShare struGsh;
 
+/* AI 板卡类型：默认 x5，开机时从 DuySorter.conf [AIDevice] 读取 */
+QString g_strAiBoardType = AI_BOARD_TYPE_DEFAULT;
+
 GlobalFlow myFlow;
 MyGlobalString myString;
 StrNetConfig strNetInfo;
@@ -203,6 +206,15 @@ void GlobalFlow::getSetting()
     setting.beginGroup("Version");
     myString.sAppVersion = setting.value("MYAPP_VERSION", "1.00").toString();
     myString.sAppSVN = setting.value("MYAPP_SVN", "1024").toString();
+    setting.endGroup();
+
+    // AI 板卡类型：仅支持 x5 / qw，其他值按默认 x5 处理
+    setting.beginGroup("AIDevice");
+    g_strAiBoardType = setting.value("AI_DEVICE_TYPE", AI_BOARD_TYPE_DEFAULT).toString().toLower();
+    if ((g_strAiBoardType != AI_BOARD_TYPE_X5) && (g_strAiBoardType != AI_BOARD_TYPE_QW))
+    {
+        g_strAiBoardType = AI_BOARD_TYPE_DEFAULT;
+    }
     setting.endGroup();
 
     // 获取数据中心服务器地址
@@ -2600,7 +2612,13 @@ bool GlobalFlow::applyAiModelCls(const QString& model_id, const QString& ip, int
         }
     }
 
-    QByteArray request = cmdworker::ModelParamRequestByArea(param_vec);
+    // 
+    //QByteArray request = cmdworker::ModelParamRequestByArea(param_vec);
+
+    //改成不带面积的模型参数
+    QByteArray request = cmdworker::ModelParamRequest(param_vec);
+
+
     QByteArray response;
     bool ok = CmdUdpManager::instance().onSendCommand(QHostAddress(ip), AI_UPD_CMD_PORT, request,
         response, AI_RESPONSE_TIMEOUT);
@@ -5547,6 +5565,12 @@ int  GlobalFlow::initAiCommunication(QStringList* failedDevices)
     int ret_code{ 0 };
     LOG_INFO_STM("ai device num:" << struCnfg.struLevelInfo[struGsh.nLevel].nUnitLevelTotal);
     QByteArray request = cmdworker::VersionRequest();
+
+    /* 每次检测前清空历史结果：本次查询失败的板卡不能沿用上一次的版本/正常状态 */
+    for (int k = 0; k < MAX_UNIT; k++)
+    {
+        struGsh.aiResult[k].clear();
+    }
 
     for (int idx = 0; idx < struCnfg.struLevelInfo[struGsh.nLevel].nUnitLevelTotal; idx++)
     {

@@ -21,6 +21,8 @@
 #include "aiimageacquisitionwidget.h"
 
 class QLabel;
+class QPushButton;
+class myValueBox;
 
 class ImageDownloadDialog;
 
@@ -90,6 +92,9 @@ protected:
 
 private:
     void createPage();
+    void createCfgCard();
+    void loadAiCfg();
+    void setBoardType(int idx);     //! 刷新 X5/QW 切换按钮的选中样式
     void destroySftp();
 
 private:
@@ -100,6 +105,10 @@ private:
     myPushButton* backBtn;                      // 返回按钮
     myPushButton* applyBtn;                     // 应用按钮
     AiImageAcquisitionWidget* m_acqCard{ nullptr };   // 图像采集卡片
+    QWidget* m_cfgCard{ nullptr };                    // 深度学习配置卡片（参数由系统设置页迁入）
+    myValueBox* m_cfgBox[4]{ nullptr };               // 采集/智能采集图片/视频预览/复选高度
+    QPushButton* m_boardTypeBtn[2]{ nullptr, nullptr }; // AI 板卡类型：X5 / QW（一次/二次同款样式）
+    int m_boardTypeIdx{ 0 };                          // 0=X5 1=QW
     AiDiskInfoWidget* m_diskCard{ nullptr };          // AI 板卡磁盘空间卡片
     QLabel* m_onlineLab{ nullptr };                   // 页头：在线板卡数量
     QMutex mutex;

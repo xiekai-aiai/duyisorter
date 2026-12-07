@@ -58,8 +58,15 @@ void myCustomCheckBox::setCheckBoxName(QString text)
     textLabel->setText(text);
 }
 
+void myCustomCheckBox::setCheckBoxSize(int side)
+{
+    toolBtn->setFixedSize(side, side);
+    m_bStretchIcon = true;
+    setCheckBoxStyle();
+}
+
 void myCustomCheckBox::setCheckBoxStyle()
 {
     /* 统一使用科技风方形勾选贴图（常态/悬停/按下/选中/禁用） */
-    toolBtn->setTechCheckBoxStyle(bFlagCheck);
+    toolBtn->setTechCheckBoxStyle(bFlagCheck, m_bStretchIcon);
 }

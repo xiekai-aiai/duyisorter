@@ -450,6 +450,9 @@ private:
     QPoint widgetToImgCoord(const QPoint& widgetPos);
     QPoint imgToWidgetCoord(const QPoint& imgPos);
 
+    // 辅助：按 imgLabel 可视区域等比缩放显示整张图（不裁剪），并记录显示区域/缩放比
+    void showPixmapScaled(const QPixmap& pixmap);
+
 
     // 辅助函数
     QColor getAnnotColorByType(AnnotationType type);  // 获取标注颜色

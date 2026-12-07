@@ -111,6 +111,8 @@ public slots:
     void updateClsRowEnable(int index);
     void updateModeParaInfo();
     void setModeParaInfo();
+    void saveModeParaToScheme();   //! 类别参数写回方案（仅内存，不下发板卡）
+    void onApplyBtnSlt();          //! 应用：统一下发色差阈值 + 类别参数
 
 private:
     enum
@@ -274,6 +276,7 @@ private:
     myLabel* modelPageInfoLbl;
     myLabel* modelPageCountLbl;
     int modelPageIndex = 0;
+    myPushButton* applyBtn;                            //!< 应用按钮：只有按下才下发板卡
 };
 
 #endif // SETMATERIALSENS_H

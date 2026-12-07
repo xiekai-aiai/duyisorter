@@ -269,7 +269,6 @@ private:
     //! 内嵌 Deep Learning 设置面板（固定区域，与其他面板互斥显示）
     QWidget* m_aiPanel;
     myCustomCheckBox* m_aiEnableChx;
-    myLineEdit* m_aiEdit[5];                //! 采集/推理/图像/视频/复选高度
     void createAiPanel();
     void updateAiPanel();
 

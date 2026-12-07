@@ -9,6 +9,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QResizeEvent>
 #include <QVBoxLayout>
 #include "aihelper.h"
 #include "cmdworker.h"
@@ -18,12 +19,12 @@
 #include "sortertypes.h"
 #include "unilog.h"
 
-/* 每页显示的板卡行数 */
+/* 每页显示的板卡行数（上限，实际按卡片高度自适应） */
 #define AI_DISK_ROWS_PER_PAGE   6
 /* 剩余空间不足阈值（M） */
 #define AI_DISK_LOW_SPACE       1024
 /* 表格行高 */
-#define AI_DISK_ROW_HEIGHT      50
+#define AI_DISK_ROW_HEIGHT      42
 
 /* 中英文界面文案：简体/繁体中文用中文，其他语言用英文 */
 static QString aiDiskText(const char* zh, const char* en)
@@ -225,7 +226,7 @@ void AiDiskInfoWidget::onRefresh()
         }
     }
 
-    m_nPageCount = qMax(1, (total + AI_DISK_ROWS_PER_PAGE - 1) / AI_DISK_ROWS_PER_PAGE);
+    m_nPageCount = qMax(1, (total + m_rowsPerPage - 1) / m_rowsPerPage);
     if (m_nPage > m_nPageCount - 1)
     {
         m_nPage = m_nPageCount - 1;
@@ -248,13 +249,13 @@ void AiDiskInfoWidget::onRefresh()
 void AiDiskInfoWidget::showPage(int page)
 {
     const int total = m_diskMap.size();
-    const int start = page * AI_DISK_ROWS_PER_PAGE;
+    const int start = page * m_rowsPerPage;
 
     for (int i = 0; i < m_rows.size(); i++)
     {
         DiskRow& row = m_rows[i];
         const int seq = start + i + 1;                      // 板卡序号从 1 开始
-        const bool valid = (seq <= total);
+        const bool valid = (i < m_rowsPerPage) && (seq <= total);
 
         row.idx->setVisible(valid);
         row.dev->setVisible(valid);
@@ -339,6 +340,34 @@ QString AiDiskInfoWidget::formatSpace(quint32 spaceMb, bool online)
     }
 
     return QString("%1 M").arg(spaceMb);
+}
+
+void AiDiskInfoWidget::resizeEvent(QResizeEvent* event)
+{
+    QWidget::resizeEvent(event);
+
+    if (m_rows.isEmpty())
+    {
+        return;
+    }
+
+    /* 卡片固定结构高度：上下边距 + 标题行 + 表头 + 汇总 + 间距 */
+    const int chrome = 22 + 26 + 8 + 30 + 8 + 20;
+    int rows = (height() - chrome) / AI_DISK_ROW_HEIGHT;
+    rows = qBound(2, rows, AI_DISK_ROWS_PER_PAGE);
+    if (rows == m_rowsPerPage)
+    {
+        return;
+    }
+
+    m_rowsPerPage = rows;
+
+    const int total = m_diskMap.size();
+    m_nPageCount = qMax(1, (total + m_rowsPerPage - 1) / m_rowsPerPage);
+    m_nPage = qBound(0, m_nPage, m_nPageCount - 1);
+
+    showPage(m_nPage);
+    updatePager();
 }
 
 void AiDiskInfoWidget::onPrevPage()

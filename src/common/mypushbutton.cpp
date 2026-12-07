@@ -130,7 +130,7 @@ void myPushButton::setModeToggleStyle()
  * \brief 科技风复选框外观：常态/悬停/按下/选中/禁用 使用 res/png2/checkbox 下的贴图
  * \param checked 是否选中
  */
-void myPushButton::setTechCheckBoxStyle(bool checked)
+void myPushButton::setTechCheckBoxStyle(bool checked, bool bStretch)
 {
     m_bSkin = false;
 
@@ -138,18 +138,25 @@ void myPushButton::setTechCheckBoxStyle(bool checked)
     QString imgNormal = path + (checked ? "cb_checked.png" : "cb_normal.png");
     QString imgHover = path + (checked ? "cb_checked.png" : "cb_hover.png");
 
+    /* bStretch=true 时用 border-image 把 32x32 贴图铺满控件，实现大号勾选框 */
+    const QString fmt = bStretch
+        ? QStringLiteral("border-image: url(%1) 0 0 0 0 stretch stretch;")
+        : QStringLiteral("image: url(%1);");
+
     setIcon(QIcon());
     setStyleSheet(QString(
         "QPushButton {"
         "  background: transparent;"
         "  border: none;"
-        "  padding: 0px;"
-        "  image: url(%1);"
+        "  padding: 0px; %1"
         "}"
-        "QPushButton:hover { image: url(%2); }"
-        "QPushButton:pressed { image: url(%3); }"
-        "QPushButton:disabled { image: url(%4); }")
-        .arg(imgNormal, imgHover, path + "cb_pressed.png", path + "cb_disabled.png"));
+        "QPushButton:hover { %2 }"
+        "QPushButton:pressed { %3 }"
+        "QPushButton:disabled { %4 }")
+        .arg(fmt.arg(imgNormal),
+             fmt.arg(imgHover),
+             fmt.arg(path + "cb_pressed.png"),
+             fmt.arg(path + "cb_disabled.png")));
 
     /* 标记为外部定制样式，避免尺寸变化时被 setBasicStyle 覆盖 */
     m_ownStyle = QString();

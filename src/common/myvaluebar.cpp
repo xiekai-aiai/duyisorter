@@ -7,64 +7,72 @@
  */
 #include "myvaluebar.h"
 
+#include <QDialog>
+#include <QEvent>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QMouseEvent>
+#include <QPushButton>
+
+/*!
+ * \brief 步进按钮样式：与系统设置“消磁时间”面板的 +/- 按钮一致
+ *        青色描边 + 深色渐变底 + 青色符号
+ */
+static QString stepBtnStyle()
+{
+    return QString(
+        "QPushButton {"
+        "  border: 1px solid rgba(79,209,232,115); border-radius: 7px;"
+        "  background: qlineargradient(x1:0,y1:0,x2:1,y2:1,"
+        "    stop:0 rgba(24,52,76,230), stop:1 rgba(13,33,51,230));"
+        "  color: #CFEFFF; font-size: 18px; padding: 0px;"
+        "}"
+        "QPushButton:pressed { background: rgba(38,92,116,235); }"
+        "QPushButton:disabled { color: rgba(207,239,255,80);"
+        "  border-color: rgba(79,209,232,45); }");
+}
+
+/*!
+ * \brief 数值框样式：与系统设置“消磁时间”面板的数值框一致
+ */
+static QString valueLabStyle()
+{
+    return QString(
+        "QLabel {"
+        "  border: 1px solid rgba(79,209,232,140); border-radius: 6px;"
+        "  background: rgba(6,20,32,220);"
+        "  color: #8EE9F7; font-size: 16px;"
+        "}");
+}
+
 myValueBar::myValueBar(int min, int max, double slowChgValue, double fastChgValue, double initValue, QWidget *parent)
     :QWidget(parent)
 {
     config = g_Config::getInstance();
-    QSize btnSize = config->getBtnSize(SMALL_BTN_SIZE);
 
     m_bIsPop = true;
     m_bEnableChanged = true;
+    m_bLabPressEnable = true;
     minValue = min;
     maxValue = max;
     chgValue = slowChgValue;
     chgFastValue = fastChgValue;
     style = 0;
+    m_value = initValue;
 
-    minusFastBtn = new myPushButton(myIcon.Arrow_LeftFast,btnSize,this);
-    minusBtn = new myPushButton(myIcon.Arrow_Left,btnSize,this);
-    lcdNum = new myLCDNumber;
-    lcdNum->setFixedSize(80, btnSize.height());
-
-    /* 根据最大值设置lcdNum显示数字的位数 */
+    initUi();
     setDigitalCountByMax();
-    if(maxValue > 999) {
-        lcdNum->setFixedWidth(100);
-    }
-
-    lcdNum->display(initValue);
-    plusBtn = new myPushButton(myIcon.Arrow_Right,btnSize,this);
-    plusFastBtn = new myPushButton(myIcon.Arrow_RightFast,btnSize,this);
-
-    /* 细调箭头切换为科技风贴图外观 */
-    minusFastBtn->setTechFineAdjustStyle(0);
-    minusBtn->setTechFineAdjustStyle(1);
-    plusBtn->setTechFineAdjustStyle(2);
-    plusFastBtn->setTechFineAdjustStyle(3);
-
-    QHBoxLayout *lay = new QHBoxLayout(this);
-    lay->setContentsMargins(0,0,0,0);
-    lay->addWidget(minusFastBtn);
-    lay->addWidget(minusBtn);
-    lay->addWidget(lcdNum);
-    lay->addWidget(plusBtn);
-    lay->addWidget(plusFastBtn);
-
-    connect(minusFastBtn, SIGNAL(pressed()), this, SLOT(onMinusFastBtnClicked()));
-    connect(minusBtn, SIGNAL(pressed()), this, SLOT(onMinusBtnClicked()));
-    connect(plusBtn, SIGNAL(pressed()), this, SLOT(onPlusBtnClicked()));
-    connect(plusFastBtn, SIGNAL(pressed()), this, SLOT(onPlusFastBtnClicked()));
-    connect(lcdNum, SIGNAL(pressed()), this, SLOT(onLcdNumberPressed()));
+    updateValueDisplay();
 }
 
 myValueBar::myValueBar(double *arr, int arrElementTotal, double initValue, QWidget *parent)
     :QWidget(parent)
 {
     config = g_Config::getInstance();
-    QSize btnSize = config->getBtnSize(SMALL_BTN_SIZE);
 
     m_bIsPop = true;    //禁用Lcd编辑
     m_bEnableChanged = true;
+    m_bLabPressEnable = true;
     style = 1;
     currentArrSuffix = 0;
     arrEleTotal = arrElementTotal;
@@ -81,65 +89,87 @@ myValueBar::myValueBar(double *arr, int arrElementTotal, double initValue, QWidg
         maxValue = (maxValue < tmpArr[i]) ? tmpArr[i] : maxValue;
     }
 
-    minusFastBtn = new myPushButton(myIcon.Arrow_LeftFast,btnSize,this);
-    minusBtn = new myPushButton(myIcon.Arrow_Left,btnSize,this);
-    lcdNum = new myLCDNumber;
-    lcdNum->setFixedSize(55, btnSize.height());
+    chgValue = 1;
+    chgFastValue = 1;
+    m_value = initValue;
 
-    // 根据最大值设置lcdNum显示数字的位数
+    initUi();
     setDigitalCountByMax();
-    if(maxValue > 999) {
-        lcdNum->setFixedWidth(85);
-    }
-
-    lcdNum->display(initValue);
-    plusBtn = new myPushButton(myIcon.Arrow_Right,btnSize,this);
-    plusFastBtn = new myPushButton(myIcon.Arrow_RightFast,btnSize,this);
-
-    /* 细调箭头切换为科技风贴图外观 */
-    minusFastBtn->setTechFineAdjustStyle(0);
-    minusBtn->setTechFineAdjustStyle(1);
-    plusBtn->setTechFineAdjustStyle(2);
-    plusFastBtn->setTechFineAdjustStyle(3);
-
-    QHBoxLayout *lay = new QHBoxLayout(this);
-    lay->setContentsMargins(0,0,0,0);
-    lay->addWidget(minusFastBtn);
-    lay->addWidget(minusBtn);
-    lay->addWidget(lcdNum);
-    lay->addWidget(plusBtn);
-    lay->addWidget(plusFastBtn);
-    minusFastBtn->hide();
-    plusFastBtn->hide();
-
-    connect(minusFastBtn, SIGNAL(pressed()), this, SLOT(onMinusFastBtnClicked()));
-    connect(minusBtn, SIGNAL(pressed()), this, SLOT(onMinusBtnClicked()));
-    connect(plusBtn, SIGNAL(pressed()), this, SLOT(onPlusBtnClicked()));
-    connect(plusFastBtn, SIGNAL(pressed()), this, SLOT(onPlusFastBtnClicked()));
-    connect(lcdNum, SIGNAL(pressed()), this, SLOT(onLcdNumberPressed()));
+    updateValueDisplay();
 }
 
 myValueBar::~myValueBar()
 {
 }
 
+/*!
+ * \brief 构建控件外观：[ - ] [ 数值框 ] [ + ]
+ */
+void myValueBar::initUi()
+{
+    minusBtn = new QPushButton("-", this);
+    minusBtn->setFixedSize(40, 36);
+    minusBtn->setStyleSheet(stepBtnStyle());
+    minusBtn->setFocusPolicy(Qt::NoFocus);
+
+    plusBtn = new QPushButton("+", this);
+    plusBtn->setFixedSize(40, 36);
+    plusBtn->setStyleSheet(stepBtnStyle());
+    plusBtn->setFocusPolicy(Qt::NoFocus);
+
+    valueLab = new QLabel(this);
+    valueLab->setFixedSize(120, 36);
+    valueLab->setAlignment(Qt::AlignCenter);
+    valueLab->setStyleSheet(valueLabStyle());
+    valueLab->installEventFilter(this);
+
+    QHBoxLayout *lay = new QHBoxLayout(this);
+    lay->setContentsMargins(0, 0, 0, 0);
+    lay->setSpacing(8);
+    lay->addStretch(1);
+    lay->addWidget(minusBtn);
+    lay->addWidget(valueLab);
+    lay->addWidget(plusBtn);
+    lay->addStretch(1);
+
+    connect(minusBtn, SIGNAL(pressed()), this, SLOT(onMinusBtnClicked()));
+    connect(plusBtn, SIGNAL(pressed()), this, SLOT(onPlusBtnClicked()));
+}
+
+/*!
+ * \brief 当前显示值：与实际显示一致，四舍五入为整数
+ */
+int myValueBar::displayValue() const
+{
+    return (int)qRound64(m_value);
+}
+
+/*!
+ * \brief 刷新数值框显示
+ */
+void myValueBar::updateValueDisplay()
+{
+    if (valueLab) {
+        valueLab->setText(QString::number(displayValue()));
+    }
+}
+
 /* 设置当前的值(浮点型) */
 void myValueBar::setValue(double value)
 {
-    lcdNum->display(value);
+    m_value = value;
+    updateValueDisplay();
 }
 
 /* 获取当前的值(浮点型) */
 double myValueBar::getValue()
 {
-    return lcdNum->value();
+    return displayValue();
 }
 
-/* 隐藏快速变化按钮 */
+/* 隐藏快速变化按钮：新外观没有快调按钮，保留接口兼容调用方 */
 void myValueBar::hideFastChangeBtns()
 {
-    minusFastBtn->hide();
-    plusFastBtn->hide();
 }
 
 /* 设置最大值 */
@@ -172,8 +202,6 @@ void myValueBar::hideBtns()
 {
     minusBtn->hide();
     plusBtn->hide();
-    minusFastBtn->hide();
-    plusFastBtn->hide();
 }
 
 /* 显示隐藏按钮 */
@@ -181,8 +209,6 @@ void myValueBar::showBtns()
 {
     minusBtn->show();
     plusBtn->show();
-    minusFastBtn->show();
-    plusFastBtn->show();
 }
 
 /* 设置是否弹出对话框 */
@@ -194,80 +220,60 @@ void myValueBar::setIsPop(bool flag)
 /* 设置数字显示框显示的位数 */
 void myValueBar::setDigitalCount(int num)
 {
-    lcdNum->setDigitCount(num);
+    if (valueLab) {
+        /* 数值框宽度按位数微调，保证长数字不拥挤 */
+        valueLab->setFixedWidth(qMax(120, num * 22 + 60));
+    }
 }
 
 /* 设置显示数字的尺寸 */
 void myValueBar::setLcdNumSize(QSize size)
 {
-    lcdNum->setFixedSize(size);
+    if (valueLab) {
+        valueLab->setFixedSize(size);
+    }
 }
 
 void myValueBar::setLcdNumPressEnable(bool flag)
 {
-    if (!flag) {
-        disconnect(lcdNum, SIGNAL(pressed()), this, SLOT(onLcdNumberPressed()));
-    } else {
-        connect(lcdNum, SIGNAL(pressed()), this, SLOT(onLcdNumberPressed()));
-    }
-
+    m_bLabPressEnable = flag;
 }
 
 /* 设置显示的值可否改变 */
 void myValueBar::setEnableChanged(bool flag)
 {
-    if(flag) {
-        m_bEnableChanged = true;
-        plusBtn->setEnabled(true);
-        minusBtn->setEnabled(true);
-        plusFastBtn->setEnabled(true);
-        minusFastBtn->setEnabled(true);
-    } else {
-        m_bEnableChanged = false;
-        plusBtn->setEnabled(false);
-        minusBtn->setEnabled(false);
-        plusFastBtn->setEnabled(false);
-        minusFastBtn->setEnabled(false);
-    }
+    m_bEnableChanged = flag;
+    minusBtn->setEnabled(flag);
+    plusBtn->setEnabled(flag);
 }
 
 /* 根据最大值设置lcdNum显示数字的位数 */
 void myValueBar::setDigitalCountByMax()
 {
-    if(maxValue < 10)
-        lcdNum->setDigitCount(1);
-    else if(maxValue < 100)
-        lcdNum->setDigitCount(2);
-    else if(maxValue < 1000)
-        lcdNum->setDigitCount(3);
-    else {
-        lcdNum->setDigitCount(4);
-    }
-}
-
-/* 响应加速减少按钮 */
-void myValueBar::onMinusFastBtnClicked()
-{
-    double tmp = lcdNum->value();
-    if(tmp >= minValue+chgFastValue)
-        lcdNum->display(tmp-chgFastValue);
+    int count = 1;
+    if (maxValue < 10)
+        count = 1;
+    else if (maxValue < 100)
+        count = 2;
+    else if (maxValue < 1000)
+        count = 3;
     else
-        lcdNum->display(minValue);
+        count = 4;
 
-    emit valueChanged(lcdNum->value());
+    setDigitalCount(count);
 }
 
 /* 响应减少按钮 */
 void myValueBar::onMinusBtnClicked()
 {
-    double tmp = lcdNum->value();
+    double tmp = displayValue();
     if (style == 0) {
         if(tmp >= minValue+chgValue){
             tmp -= chgValue;
             if(tmp > -0.000001 && tmp < 0.000001) {
-                lcdNum->display(0);
+                m_value = 0;
             } else {
-                lcdNum->display(tmp);
+                m_value = tmp;
             }
         }
     } else if (style == 1){
@@ -278,23 +284,25 @@ void myValueBar::onMinusBtnClicked()
             }
         }
         if (currentArrSuffix > 0) {
-            lcdNum->display(tmpArr[--currentArrSuffix]);
+            m_value = tmpArr[--currentArrSuffix];
         }
     }
-    emit valueChanged(lcdNum->value());
+
+    updateValueDisplay();
+    emit valueChanged(displayValue());
 }
 
 /* 响应增加按钮 */
 void myValueBar::onPlusBtnClicked()
 {
-    double tmp = lcdNum->value();
+    double tmp = displayValue();
     if (style == 0) {
         if(tmp <= maxValue-chgValue){
             tmp += chgValue;
             if(tmp > -0.000001 && tmp < 0.000001) {
-                lcdNum->display(0);
+                m_value = 0;
             } else {
-                lcdNum->display(tmp);
+                m_value = tmp;
             }
         }
     } else if (style == 1){
@@ -305,39 +313,43 @@ void myValueBar::onPlusBtnClicked()
             }
         }
         if (currentArrSuffix < arrEleTotal - 1) {
-            lcdNum->display(tmpArr[++currentArrSuffix]);
+            m_value = tmpArr[++currentArrSuffix];
         }
     }
-    emit valueChanged(lcdNum->value());
+
+    updateValueDisplay();
+    emit valueChanged(displayValue());
 }
 
-/* 响应加速增加按钮 */
-void myValueBar::onPlusFastBtnClicked()
-{
-    double tmp = lcdNum->value();
-    if(tmp <= maxValue-chgFastValue)
-        lcdNum->display(tmp+chgFastValue);
-    else
-        lcdNum->display(maxValue);
-
-    emit valueChanged(lcdNum->value());
-}
-
-/* 响应LcdNumber被按下的事件 */
+/* 响应数值框被按下的事件 */
 void myValueBar::onLcdNumberPressed()
 {
-    if(!m_bEnableChanged)
+    if(!m_bEnableChanged || !m_bLabPressEnable)
         return;
 
     if(m_bIsPop) {
-        int tmp = lcdNum->value();
+        int tmp = displayValue();
         myInputPanel inputDlg(intType, minValue, maxValue, tmp);
         int ret = inputDlg.exec();
         if(ret == QDialog::Accepted){
-            lcdNum->display(inputDlg.getValue());
-            emit valueChanged(lcdNum->value());
+            m_value = inputDlg.getValue();
+            updateValueDisplay();
+            emit valueChanged(displayValue());
         }
     } else {
         emit lcdNumPressed();
     }
+}
+
+/*!
+ * \brief 数值框点击：QLabel 没有 pressed 信号，用事件过滤器转发
+ */
+bool myValueBar::eventFilter(QObject *watched, QEvent *event)
+{
+    if ((watched == valueLab) && (event->type() == QEvent::MouseButtonPress)) {
+        onLcdNumberPressed();
+        return true;
+    }
+
+    return QWidget::eventFilter(watched, event);
 }

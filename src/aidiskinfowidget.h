@@ -48,6 +48,10 @@ public slots:
      */
     void onNextPage();
 
+protected:
+    /* 卡片高度变化时按可用高度重算每页行数（页面新增配置区后高度会变小） */
+    void resizeEvent(QResizeEvent* event) override;
+
 private:
     struct DiskRow
     {
@@ -75,6 +79,7 @@ private:
     QMap<int, quint32> m_diskMap;       // 板卡序号 -> 剩余空间(M)
     int m_nPage{ 0 };                   // 当前页，从 0 开始
     int m_nPageCount{ 1 };              // 总页数
+    int m_rowsPerPage{ 2 };             // 每页行数（按卡片高度自适应）
     QLabel* m_pageLab{ nullptr };       // 页码 "x / y"
     QPushButton* m_prevBtn{ nullptr };  // 上一页
     QPushButton* m_nextBtn{ nullptr };  // 下一页

@@ -15,13 +15,18 @@
 #include "mylcdnumber.h"
 #include "myinputpanel.h"
 
+class QLabel;
+class QPushButton;
+
 /*!
  * \brief 数字显示控制控件类
+ *        科技风外观：[ - ] [ 数值框 ] [ + ]
+ *        （青色描边、深色底、青色数值，与系统设置“消磁时间”面板一致）
  */
 class myValueBar : public QWidget
 {
     Q_OBJECT
-    
+
 public:
     myValueBar(int min, int max, double slowChgValue, double fastChgValue,
                         double initValue, QWidget *parent = 0);
@@ -48,20 +53,25 @@ signals:
     void valueChanged(int);
     void lcdNumPressed();
 
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
 private slots:
-    void onMinusFastBtnClicked();
     void onMinusBtnClicked();
     void onPlusBtnClicked();
-    void onPlusFastBtnClicked();
     void onLcdNumberPressed();
 
 private:
+    void initUi();                  //! 创建 [ - ] [ 数值框 ] [ + ]
+    void updateValueDisplay();      //! 刷新数值显示
+    int displayValue() const;       //! 当前显示值（四舍五入后的整数）
+
     g_Config *config;
-    myPushButton *plusBtn;
-    myPushButton *plusFastBtn;
-    myPushButton *minusBtn;
-    myPushButton *minusFastBtn;
-    myLCDNumber *lcdNum;
+    QPushButton *minusBtn;
+    QPushButton *plusBtn;
+    QLabel *valueLab;
+
+    double m_value;
     double chgValue;
     double chgFastValue;
     int maxValue;
@@ -70,6 +80,7 @@ private:
     /* 标志是否弹出对话框 */
     bool m_bIsPop;
     bool m_bEnableChanged;
+    bool m_bLabPressEnable;         //! 数值框是否响应点击（弹出输入面板）
 
     /*使能ValueBar的不同功能*/
     int style;              //0,普通的valueBar;1,限定值的valueBar

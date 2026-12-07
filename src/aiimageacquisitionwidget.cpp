@@ -92,8 +92,8 @@ AiImageAcquisitionWidget::AiImageAcquisitionWidget(QWidget* parent) : QWidget(pa
     acqPicNumLineEdt->setFixedSize(96, 40);
     acqPicNumLineEdt->setText(QString::number(ConfigMgr::Instance().GetCollPicNum()));
 
-    rowLay->addWidget(collectImgBtn);
     rowLay->addWidget(inferBtn);
+    rowLay->addWidget(collectImgBtn);
     rowLay->addSpacing(14);
     rowLay->addWidget(picNumLbl, 0, Qt::AlignVCenter);
     rowLay->addWidget(acqPicNumLineEdt);

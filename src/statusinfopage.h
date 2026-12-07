@@ -334,6 +334,7 @@ private:
     int m_verPages = 1;
     QVector<QStringList> m_verData;         //! 解析后的通道版本行：通道号 + 4 列
     void refreshVersionView();
+    void refreshVersionDetection();         //! 版本查询：每次进入页面都重新检测全部板卡
 
     QHBoxLayout* backHBLayout;
     QVBoxLayout* versionLayout;

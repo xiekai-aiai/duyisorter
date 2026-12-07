@@ -13,15 +13,21 @@
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QFrame>
+#include <QSettings>
 #include "unilog.h"
 #include "aihelper.h"
 #include "sortertypes.h"
 #include "mylanguage.h"
 #include "globalparams.h"
+#include "common/mywid.h"
 #include "mypushbutton.h"
 #include "mylistwidgetitem.h"
 #include "aidiskinfowidget.h"
 #include "aiimageacquisitionwidget.h"
+#include "configmgr.h"
+#include "globalflow.h"
+#include "common/myinputpanel.h"
+#include "common/mylcdnumber.h"
 
 /**
  * 图像下载进度对话框：总进度 + 逐块 AI 板卡进度
@@ -308,6 +314,10 @@ void AiDeviceWidget::createPage()
     m_acqCard->setFixedHeight(96);
     root->addWidget(m_acqCard);
 
+    /* ---------- 深度学习配置卡片（参数由系统设置页迁入） ---------- */
+    createCfgCard();
+    root->addWidget(m_cfgCard);
+
     /* ---------- AI 板卡磁盘空间卡片（表格，可翻页） ---------- */
     m_diskCard = new AiDiskInfoWidget(this);
     root->addWidget(m_diskCard, 1);
@@ -336,6 +346,180 @@ void AiDeviceWidget::createPage()
     root->addLayout(btnLay);
 }
 
+/*!
+ * \brief 深度学习配置卡片：采集/推理/图像/视频/复选高度
+ *        参数编辑功能由系统设置“深度学习设置”面板迁入，底部“应用”统一落库并下发
+ */
+void AiDeviceWidget::createCfgCard()
+{
+    m_cfgCard = new QWidget(this);
+    m_cfgCard->setObjectName("aiCfgCard");
+    m_cfgCard->setAttribute(Qt::WA_StyledBackground, true);
+    m_cfgCard->setFixedHeight(140);
+    m_cfgCard->setStyleSheet(
+        "QWidget#aiCfgCard {"
+        "  border:1px solid rgba(79,209,232,56); border-radius:12px;"
+        "  background: qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+        "    stop:0 rgba(17,46,64,190), stop:1 rgba(8,24,34,210));"
+        "}");
+
+    QVBoxLayout* root = new QVBoxLayout(m_cfgCard);
+    root->setContentsMargins(16, 10, 16, 12);
+    root->setSpacing(8);
+
+    /* 标题 + 提示 */
+    QHBoxLayout* headLay = new QHBoxLayout;
+    headLay->setContentsMargins(0, 0, 0, 0);
+    headLay->setSpacing(8);
+
+    QLabel* titleLab = new QLabel(aiDevText("深度学习配置", "DEEP LEARNING CONFIG"), m_cfgCard);
+    titleLab->setStyleSheet("font-size:18px; font-weight:600; color:#DFF4FF; background:transparent;");
+
+    QLabel* tipLab = new QLabel(aiDevText("修改后点击底部“应用”下发",
+                                          "TAKE EFFECT AFTER APPLY"), m_cfgCard);
+    tipLab->setStyleSheet("font-size:12px; color:#6B8794; background:transparent;");
+
+    headLay->addWidget(titleLab);
+    headLay->addStretch();
+    headLay->addWidget(tipLab, 0, Qt::AlignVCenter);
+    root->addLayout(headLay);
+
+    /* 参数区：每个参数一行（左文字、右数值框），3 列 + 2 列 */
+    QGridLayout* grid = new QGridLayout;
+    grid->setContentsMargins(0, 0, 0, 0);
+    grid->setHorizontalSpacing(26);
+    grid->setVerticalSpacing(10);
+
+    const QString cfgNames[4] = {
+        myLan.acquisition_height,                                       // 采集高度
+        aiDevText("智能采集图片高度", "SMART CAPTURE H"),               // 原“图片高度”
+        aiDevText("视频预览高度", "VIDEO PREVIEW H"),                   // 原“视频高度”
+        myLan.ai_slider_h                                               // 复选高度
+    };
+
+    for (int i = 0; i < 4; i++)
+    {
+        const int row = i / 3;
+        const int col = i % 3;
+
+        QWidget* field = new QWidget(m_cfgCard);
+
+        QHBoxLayout* fieldLay = new QHBoxLayout(field);
+        fieldLay->setContentsMargins(0, 0, 0, 0);
+        fieldLay->setSpacing(10);
+
+        QLabel* lab = new QLabel(cfgNames[i], field);
+        lab->setFixedWidth(112);
+        lab->setStyleSheet("font-size:13px; color:#9CC9DD; background:transparent;");
+
+        m_cfgBox[i] = new myValueBox(field);
+        m_cfgBox[i]->setFixedHeight(34);
+
+        fieldLay->addWidget(lab, 0, Qt::AlignVCenter);
+        fieldLay->addWidget(m_cfgBox[i], 1);
+
+        grid->addWidget(field, row, col);
+
+        //! 点击数值框弹输入面板（与系统设置页一致：0~65535，复选高度受采集高度限制）
+        connect(m_cfgBox[i], &myValueBox::pressed, this, [this, i]() {
+            myInputPanel inputDlg(intType, 0, 65535, m_cfgBox[i]->value());
+            if (inputDlg.exec() != QDialog::Accepted)
+            {
+                return;
+            }
+
+            int value = static_cast<int>(inputDlg.getValue());
+            if (i == 3)
+            {
+                //! 复选高度不得大于采集高度的一半
+                int sld_h = m_cfgBox[0]->value() / 2;
+                value = (value > sld_h) ? sld_h : value;
+            }
+
+            m_cfgBox[i]->display(value);
+            LOG_INFO_STM("ai cfg changed, index:" << i << " value:" << value);
+        });
+    }
+
+    /* AI 板卡类型：x5 / qw（切换按钮，保存到 DuySorter.conf [AIDevice] AI_DEVICE_TYPE） */
+    QWidget* boardField = new QWidget(m_cfgCard);
+
+    QHBoxLayout* boardLay = new QHBoxLayout(boardField);
+    boardLay->setContentsMargins(0, 0, 0, 0);
+    boardLay->setSpacing(10);
+
+    QLabel* boardLab = new QLabel(aiDevText("AI 板卡类型", "BOARD TYPE"), boardField);
+    boardLab->setFixedWidth(112);
+    boardLab->setStyleSheet("font-size:13px; color:#9CC9DD; background:transparent;");
+
+    boardLay->addWidget(boardLab, 0, Qt::AlignVCenter);
+
+    //! 与“一次/二次”相同的科技风切换按钮，固定尺寸保证底边描边完整显示
+    for (int i = 0; i < 2; i++)
+    {
+        m_boardTypeBtn[i] = new QPushButton((i == 0) ? "X5" : "QW", boardField);
+        m_boardTypeBtn[i]->setFixedSize(86, 32);
+        m_boardTypeBtn[i]->setCursor(Qt::PointingHandCursor);
+        connect(m_boardTypeBtn[i], &QPushButton::clicked, this, [this, i]() {
+            setBoardType(i);
+        });
+        boardLay->addWidget(m_boardTypeBtn[i], 0, Qt::AlignVCenter);
+    }
+
+    boardLay->addStretch();
+
+    grid->addWidget(boardField, 1, 1);
+
+    root->addLayout(grid);
+    root->addStretch();
+}
+
+/*!
+ * \brief 刷新 X5/QW 切换按钮样式（选中/未选中）
+ */
+void AiDeviceWidget::setBoardType(int idx)
+{
+    m_boardTypeIdx = (idx == 1) ? 1 : 0;
+
+    for (int i = 0; i < 2; i++)
+    {
+        const bool selected = (m_boardTypeIdx == i);
+        m_boardTypeBtn[i]->setStyleSheet(QString(
+            "QPushButton {"
+            "  border-width: 6px 12px 6px 12px; border-style: solid; border-color: transparent;"
+            "  border-image: url(%1) 6 12 6 12 stretch stretch;"
+            "  color: %2; font-size: 13px; padding: 0px;"
+            "}"
+            "QPushButton:hover {"
+            "  border-image: url(:/res/png2/button/btn_pressed.png) 6 12 6 12 stretch stretch;"
+            "  color: #FFFFFF;"
+            "}")
+            .arg(selected ? QStringLiteral(":/res/png2/sidelist/btn_line_active.png")
+                          : QStringLiteral(":/res/png2/sidelist/btn_line_normal.png"),
+                 selected ? QStringLiteral("#FFFFFF") : QStringLiteral("#B8D8E4")));
+    }
+}
+
+/*!
+ * \brief 从本地配置读取深度学习参数，回填到配置卡片
+ */
+void AiDeviceWidget::loadAiCfg()
+{
+    if (m_cfgBox[0] == nullptr)
+    {
+        return;
+    }
+
+    AiCfgInfo ai_cfg_info = ConfigMgr::Instance().GetAiCfgInfo();
+    m_cfgBox[0]->display(ai_cfg_info.collect_height_);      // 采集高度
+    m_cfgBox[1]->display(ai_cfg_info.img_view_height_);     // 智能采集图片高度
+    m_cfgBox[2]->display(ai_cfg_info.video_view_height_);   // 视频预览高度
+    m_cfgBox[3]->display(ai_cfg_info.sliding_step_);        // 复选高度
+
+    // AI 板卡类型：0=x5，1=qw
+    setBoardType((g_strAiBoardType == AI_BOARD_TYPE_QW) ? 1 : 0);
+}
+
 AiDeviceWidget::AiDeviceWidget(QWidget* parent) : QWidget(parent)
 {
     // 标题栏默认不显示
@@ -360,6 +544,9 @@ AiDeviceWidget::AiDeviceWidget(QWidget* parent) : QWidget(parent)
     {
         m_acqCard->onRefresh();
     }
+
+    /* 深度学习参数同样读本地配置，避免首帧显示 0 */
+    loadAiCfg();
 
     // note: 图像采集下载，目前只下载通道1的前后视
     for (int idx = 0; idx < AI_SFTP_DEV_NUM; idx++)
@@ -436,6 +623,8 @@ void AiDeviceWidget::destroySftp()
 
 void AiDeviceWidget::onRefresh()
 {
+    loadAiCfg();
+
     if (m_acqCard)
     {
         m_acqCard->onRefresh();
@@ -469,6 +658,42 @@ void AiDeviceWidget::onDiskInfoChanged(int online, int total)
 
 void AiDeviceWidget::onApplyBtnPressed()
 {
+    /* 深度学习参数（采集/智能采集图片/视频预览/复选高度 + 板卡类型）落库并下发 */
+    if (m_cfgBox[0] != nullptr)
+    {
+        AiCfgInfo cfg_info = ConfigMgr::Instance().GetAiCfgInfo();
+        cfg_info.collect_height_ = m_cfgBox[0]->value();
+        //! 推理高度已从界面移除，沿用配置中原有值
+        cfg_info.img_view_height_ = m_cfgBox[1]->value();
+        cfg_info.video_view_height_ = m_cfgBox[2]->value();
+        cfg_info.sliding_step_ = m_cfgBox[3]->value();
+        ConfigMgr::Instance().SetAiCfgInfo(cfg_info);
+
+        //! AI 板卡类型：保存到 DuySorter.conf 的 [AIDevice] 段（0=x5，1=qw）
+        const QString board_type = (m_boardTypeIdx == 1)
+                                   ? AI_BOARD_TYPE_QW : AI_BOARD_TYPE_X5;
+        if (board_type != g_strAiBoardType)
+        {
+            g_strAiBoardType = board_type;
+
+            QSettings setting(CNF_MY, QSettings::IniFormat);
+            setting.beginGroup("AIDevice");
+            setting.setValue("AI_DEVICE_TYPE", board_type);
+            setting.endGroup();
+            setting.sync();
+
+            LOG_INFO_STM("ai board type changed to:" << board_type.toStdString());
+        }
+
+        QStringList failed_devices = myFlow.initUdpImagPara();
+        LOG_INFO_STM("ai cfg applied, collect h:" << cfg_info.collect_height_
+            << ", pic h:" << cfg_info.img_view_height_
+            << ", video h:" << cfg_info.video_view_height_
+            << ", sliding step:" << cfg_info.sliding_step_
+            << ", board type:" << g_strAiBoardType.toStdString()
+            << ", failed dev num:" << failed_devices.size());
+    }
+
     /* 图像采集配置落库，同时刷新一次磁盘空间 */
     if (m_acqCard)
     {

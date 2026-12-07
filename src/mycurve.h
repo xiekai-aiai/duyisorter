@@ -22,6 +22,7 @@
 #include "common/mypushbutton.h"
 #include "common/globalconfig.h"
 #include "common/mygroupbox.h"
+#include "common/mylcdnumber.h"
 
 class MyAxis;
 
@@ -146,7 +147,7 @@ private:
     QWidget *unitGroup;
     QComboBox *unitComboBox;
     MyCurveThread *curveThread;
-    QLCDNumber *unitLcdNum;
+    myValueBox *unitLcdNum;
     myPushButton *unitViewBtn;
     myPushButton *unitViewAdditionBtn;
     myPushButton *unitPlusBtn;

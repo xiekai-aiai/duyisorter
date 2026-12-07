@@ -36,6 +36,7 @@ public:
     void setChecked(bool isChecked);
     void setCheckBoxName(QString text);
     void setCheckBoxStyle(void);
+    void setCheckBoxSize(int side);     //! 放大勾选框：贴图随控件尺寸拉伸
     
 signals:
     void pressed();
@@ -48,6 +49,7 @@ private:
     myLabel      *textLabel;
     bool         bFlagCheck;
     int m_nStyle;
+    bool         m_bStretchIcon = false;    //! true 时勾选贴图按控件尺寸拉伸
 };
 
 #endif // MYCUSTOMCHECKBOX_H

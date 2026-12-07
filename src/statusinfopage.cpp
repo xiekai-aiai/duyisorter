@@ -516,6 +516,13 @@ void StatusInfoPage::onListWidgetRowChangedSlt(int nIndex)
 
     //! 切换页面
     stackedWidget->setCurrentIndex(nIndex);
+
+    /* 版本查询页：每次进入都重新检测全部板卡，不沿用上一次的状态 */
+    if ((nIndex >= 0) && (nIndex < listIndex.size())
+        && (listIndex[nIndex] == STATUS_INDEX_VERSION))
+    {
+        refreshVersionDetection();
+    }
 }
 
 void StatusInfoPage::onStatusTabChanged(int index)
@@ -645,12 +652,7 @@ void StatusInfoPage::onLeftBtnClickedSlt()
         updateStatisticPage(statusTabBar->currentIndex());
         break;
     case STATUS_INDEX_VERSION:
-        infoWidget->setLabelText(myLan.msg_require_version);
-        infoWidget->delayShow();
-        myFlow.initCommunication();
-        myFlow.initAiCommunication();
-        infoWidget->delayHide();
-        emit updateVersionSig();
+        refreshVersionDetection();
         break;
     case STATUS_INDEX_AUTO:
         autoCalibrateSignal();
@@ -666,6 +668,22 @@ void StatusInfoPage::onLeftBtnClickedSlt()
     default:
         break;
     }
+}
+
+/*!
+ * \brief 版本查询：重新检测相机 / 接口 / 控制板 / 恒流源 / AI 板并刷新显示
+ *        进入版本页和点击“重新检测”都会走这里，不沿用历史检测状态
+ */
+void StatusInfoPage::refreshVersionDetection()
+{
+    infoWidget->setLabelText(myLan.msg_require_version);
+    infoWidget->delayShow();
+
+    myFlow.initCommunication();       // 相机板、接口板、控制板、恒流源、USB 固件
+    myFlow.initAiCommunication();     // AI 板卡版本
+
+    infoWidget->delayHide();
+    emit updateVersionSig();
 }
 
 /**********************************************************************************/
