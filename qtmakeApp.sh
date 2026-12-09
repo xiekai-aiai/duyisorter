@@ -4,6 +4,7 @@
 #
 # Build or clean the project
 
+
 path_cur=$(cd `dirname $0`; pwd)
 cd $path_cur
 lib_base_path="$path_cur/src/3rdparty"
@@ -174,7 +175,7 @@ package()
    fi
 
    # 版本号
-   version=$(grep '^MYAPP_VERSION=' $path_cur/config/$2/DuySorter.conf | cut -d '=' -f2)
+   version=$(grep '^MYAPP_VERSION=' $path_cur/config/$2/DuySorter.conf | cut -d '=' -f2 |  tr -d '\r\n')
    pkg_name=duyiSorter_$2_$version.tar.gz
    rm -rf $pkg_name
    tar -czvf $pkg_name app
@@ -193,7 +194,7 @@ case "$1" in
 		make distclean;
 		exit 1;;
 	debug|release)
-	  build "$@"
+		build "$@"
 		break;;
 	*)
 		usage
