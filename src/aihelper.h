@@ -38,6 +38,12 @@ namespace ai_helper
      */
     QString GetModelRootPath();
 
+    /**
+     * @brief: 获取本地日志的根目录
+     * @return {*}
+     */
+    QString GetLogPath();
+
 
 };
 

@@ -233,6 +233,9 @@ namespace cmdworker
         idx += 2;
         // 4个字节的动态延迟数量
         info.timeout_num_ = qFromBigEndian<quint32>(reinterpret_cast<const uchar*>(pkg.cmd_data_.constData() + idx));
+        idx += 4;
+        // 1个自己的AI状态错误码
+        info.err_code_ = static_cast<quint8>(pkg.cmd_data_.at(idx));
         return info;
     }
 

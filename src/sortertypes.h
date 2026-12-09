@@ -4,7 +4,7 @@
  * @Author: xiekai
  * @Date: 2026-09-11 15:26:28
  * @LastEditors: xiekai
- * @LastEditTime: 2026-11-17 20:06:46
+ * @LastEditTime: 2026-12-09 09:44:17
  */
 #ifndef SORTERTYPES_H
 #define SORTERTYPES_H
@@ -152,6 +152,11 @@
 #define GROUP_NAME_AI "AI"                    // AI分组名称
 #define GROUP_NAME_VFD "VFD"                  // 变频器分组名称
 
+// AI状态错误码
+#define AI_STATUS_ERR_NONE 0                   // 正常
+#define AI_STATUS_ERR_DATA 1                   // 无数据
+#define AI_STATUS_ERR_PKG  2                   // 第一个包序号异常
+
 // 命令包信息
 typedef struct __cmd_package_
 {
@@ -181,6 +186,7 @@ typedef struct __ai_status_info_
     quint32 discard_num_{ 0 };                 // 丢包数量
     quint16 ai_cost_{ 0 };                     // AI耗时，单位微秒
     quint32 timeout_num_{ 0 };                 // 超时数量
+    quint8 err_code_{ 0 };                     // 错误码，0：正常 1：无数据 2：第一个包序号异常
 } AiStatusInfo;
 
 // 图像采集参数

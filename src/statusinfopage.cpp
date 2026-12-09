@@ -33,7 +33,7 @@
 static QString uiText(int lang, const char* zh, const char* en)
 {
     return ((lang == LANG_CHS) || (lang == LANG_CHT)) ? QString::fromUtf8(zh)
-                                                     : QString::fromUtf8(en);
+        : QString::fromUtf8(en);
 }
 
 // 无线网卡名: xinxin 板卡 WiFi 实际枚举为 p2p0, yangchuang 板卡为 wlan0
@@ -842,7 +842,7 @@ void StatusInfoPage::CreateGeneralPage()
 
     QVBoxLayout* rtLay = NULL;
     QWidget* rtCard = makeCard(uiText(struCnfg.nLang, "运行时间", "Runtime"),
-                               uiText(struCnfg.nLang, "累计计时", "MACHINE TIMERS"), &rtLay);
+        uiText(struCnfg.nLang, "累计计时", "MACHINE TIMERS"), &rtLay);
 
     auto makeMetric = [&](const QString& key, myLabel* valLab) -> QWidget* {
         QWidget* box = new QWidget(rtCard);
@@ -879,7 +879,7 @@ void StatusInfoPage::CreateGeneralPage()
 
     QVBoxLayout* pLay = NULL;
     QWidget* pCard = makeCard(myLan.pressure_alarm,
-                              uiText(struCnfg.nLang, "报警计数", "COUNTERS"), &pLay);
+        uiText(struCnfg.nLang, "报警计数", "COUNTERS"), &pLay);
     pCard->setFixedWidth(300);
 
     auto makeCounter = [&](myLabel* valLab, const QString& cap) -> QWidget* {
@@ -909,8 +909,8 @@ void StatusInfoPage::CreateGeneralPage()
     genDivider->setFixedHeight(1);
     genDivider->setAttribute(Qt::WA_StyledBackground, true);
     genDivider->setStyleSheet("background:qlineargradient(x1:0,y1:0,x2:1,y2:0,"
-                              "stop:0 rgba(79,209,232,90), stop:1 rgba(79,209,232,10));"
-                              "border:none;");
+        "stop:0 rgba(79,209,232,90), stop:1 rgba(79,209,232,10));"
+        "border:none;");
     pLay->addWidget(genDivider);
 
     /* 报警状态行：气压 / 风机 / 灯 */
@@ -950,7 +950,7 @@ void StatusInfoPage::CreateGeneralPage()
     /* 第二行：机器状态 4x2 */
     QVBoxLayout* stLay = NULL;
     QWidget* stCard = makeCard(uiText(struCnfg.nLang, "设备状态", "Machine Status"),
-                               uiText(struCnfg.nLang, "实时", "LIVE"), &stLay);
+        uiText(struCnfg.nLang, "实时", "LIVE"), &stLay);
 
     auto makeTile = [&](const QString& key, myLabel* valLab) -> QWidget* {
         QWidget* tile = new QWidget(stCard);
@@ -989,7 +989,7 @@ void StatusInfoPage::CreateGeneralPage()
     stGrid->addWidget(makeTile(myLan.communication_alarm, m_commAlarmLabel), 1, 1);
     stGrid->addWidget(makeTile(myLan.temperature, m_temperatureLabel), 1, 2);
     stGrid->addWidget(makeTile(uiText(struCnfg.nLang, "从站通信", "Slave Comm"),
-                               m_slaveCommAlarmLabel), 1, 3);
+        m_slaveCommAlarmLabel), 1, 3);
 
     for (int t = 0; t < 4; t++)
     {
@@ -1269,9 +1269,9 @@ void StatusInfoPage::updateGeneralPage()
 
     /* 报警胶囊样式 */
     const QString genChipOk = "color:#DFFFF7; background:rgba(95,227,192,18);"
-                              "border:1px solid rgba(95,227,192,115); border-radius:6px;";
+        "border:1px solid rgba(95,227,192,115); border-radius:6px;";
     const QString genChipBad = "color:#FFB3B3; background:rgba(255,107,107,18);"
-                               "border:1px solid rgba(255,107,107,115); border-radius:6px;";
+        "border:1px solid rgba(255,107,107,115); border-radius:6px;";
 
     /* 本次/累计运行时间（时:分:秒） */
     thisRunLabel->setText(QString("%1:%2:%3")
@@ -1801,7 +1801,7 @@ void StatusInfoPage::CreateSoftwareVersionPage()
     cameraListLayout = new QGridLayout(cameraBoardListGroup);
 
     cameraBoardListGroup->setStyleSheet("background-color:transparent");
-        /* 恒流源板 */
+    /* 恒流源板 */
     m_lightSrcGroup = new myGroupBox(myLan.light_src_board, pageSoftwareVersion);
     m_lightSrcLay = new QGridLayout(m_lightSrcGroup);
 
@@ -1964,7 +1964,7 @@ void StatusInfoPage::CreateSoftwareVersionPage()
 
     QLabel* verLeftSub = new QLabel(uiText(struCnfg.nLang, "固件版本", "FIRMWARE VERSION"), verLeftCard);
     verLeftSub->setStyleSheet("color:#5F8EA3; font-size:11px; letter-spacing:2px;"
-                              "background:transparent; border:none;");
+        "background:transparent; border:none;");
 
     m_verPrevBtn = new QPushButton("<", verLeftCard);
     m_verPrevBtn->setFixedSize(40, 30);
@@ -2016,7 +2016,7 @@ void StatusInfoPage::CreateSoftwareVersionPage()
         headLab->setFont((c == 0) ? verChuteHeadFont : verHeadFont);
         headLab->setFixedHeight(38);
         headLab->setAlignment((c == 0) ? (Qt::AlignLeft | Qt::AlignVCenter)
-                                       : Qt::AlignCenter);
+            : Qt::AlignCenter);
         headLab->setStyleSheet(verHeadStyle);
         verMatrixLay->addWidget(headLab, 0, c);
     }
@@ -2033,7 +2033,7 @@ void StatusInfoPage::CreateSoftwareVersionPage()
         m_verChuteNo[r]->setFixedHeight(56);
         m_verChuteNo[r]->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
         m_verChuteNo[r]->setStyleSheet("color:#2C4756; padding-left:10px;"
-                                       "background:transparent; border:none;");
+            "background:transparent; border:none;");
         verMatrixLay->addWidget(m_verChuteNo[r], r + 1, 0);
 
         for (int k = 0; k < 4; k++)
@@ -2044,7 +2044,7 @@ void StatusInfoPage::CreateSoftwareVersionPage()
             chip->setMinimumWidth(90);
             chip->setAlignment(Qt::AlignCenter);
             chip->setStyleSheet("color:#2C4756; border:1px solid rgba(79,209,232,22);"
-                                "border-radius:6px; background:rgba(10,26,38,90);");
+                "border-radius:6px; background:rgba(10,26,38,90);");
             m_verChip[r][k] = chip;
             verMatrixLay->addWidget(chip, r + 1, k + 1);
         }
@@ -2073,7 +2073,7 @@ void StatusInfoPage::CreateSoftwareVersionPage()
 
     QLabel* verRightSub = new QLabel(uiText(struCnfg.nLang, "版本", "VERSION"), verRightCard);
     verRightSub->setStyleSheet("color:#5F8EA3; font-size:11px; letter-spacing:2px;"
-                               "background:transparent; border:none;");
+        "background:transparent; border:none;");
 
     verRightTitleLay->addWidget(verRightTitle);
     verRightTitleLay->addWidget(verRightSub);
@@ -2104,7 +2104,7 @@ void StatusInfoPage::CreateSoftwareVersionPage()
         m_verCtrlName[r]->setFont(verNoFont);
         m_verCtrlName[r]->setFixedHeight(56);
         m_verCtrlName[r]->setStyleSheet("color:#2C4756; padding-left:6px;"
-                                        "background:transparent; border:none;");
+            "background:transparent; border:none;");
         verCtrlLay->addWidget(m_verCtrlName[r], r + 1, 0);
 
         m_verCtrlVer[r] = new QLabel("-", verRightCard);
@@ -2112,7 +2112,7 @@ void StatusInfoPage::CreateSoftwareVersionPage()
         m_verCtrlVer[r]->setFixedHeight(40);
         m_verCtrlVer[r]->setAlignment(Qt::AlignCenter);
         m_verCtrlVer[r]->setStyleSheet("color:#2C4756; border:1px solid rgba(79,209,232,22);"
-                                       "border-radius:6px; background:rgba(10,26,38,90);");
+            "border-radius:6px; background:rgba(10,26,38,90);");
         verCtrlLay->addWidget(m_verCtrlVer[r], r + 1, 1);
     }
     verCtrlLay->setColumnMinimumWidth(0, 90);
@@ -2295,7 +2295,7 @@ void StatusInfoPage::refreshVersionView()
 
         m_verCtrlName[i]->setText(QString("CTRL-%1").arg(i + 1, 2, 10, QChar('0')));
         m_verCtrlName[i]->setStyleSheet("color:#EAFBFF; padding-left:6px;"
-                                        "background:transparent; border:none;");
+            "background:transparent; border:none;");
 
         QString ver = controlListLabel[i][1]->text().trimmed();
         ctrlTotal++;
@@ -4425,7 +4425,7 @@ void StatusInfoPage::onWifiScanBtnPressed()
     // "Operation not permitted", 所以两段命令都走 sudo
     m_wifiScanProcess->start("sh", QStringList() << "-c"
         << QString("sudo -n ip link set %1 up 2>/dev/null; sudo -n iwlist %1 scan | grep 'ESSID:' | cut -d'\"' -f2")
-           .arg(WIFI_IFACE_NAME));
+        .arg(WIFI_IFACE_NAME));
 }
 
 // 扫描异步完成：把新 SSID 追加到下拉框（不清空、不打乱当前选中）
@@ -4561,8 +4561,8 @@ void StatusInfoPage::onWifiDisonnectBtnPressed()
     // 桌面 NetworkManager 管理着无线网卡, 断开要走 nmcli;
     // 直接 kill wpa_supplicant 是 NM 的 root 进程, 普通用户无权且会打乱 NM 状态
     QByteArray disconnectCmd = QString("sudo -n nmcli device disconnect %1 >/dev/null 2>&1"
-                                       " || sudo -n killall -15 wpa_supplicant 2>/dev/null")
-                               .arg(WIFI_IFACE_NAME).toLocal8Bit();
+        " || sudo -n killall -15 wpa_supplicant 2>/dev/null")
+        .arg(WIFI_IFACE_NAME).toLocal8Bit();
     system(disconnectCmd.constData());
     wifiAddrLineEdit->setText("0.0.0.0");
     m_lastWifiIp.clear();
@@ -4989,7 +4989,8 @@ QVector<AiStatusInfo> StatusInfoPage::GetAiStatus()
 
         status_info = cmdworker::AiStatusResponse(cmd_pkg);
         LOG_INFO_STM("index:" << idx << " ip:" << ip.toStdString() << ",ai status opr send command:" << request.toHex(' ').toUpper().toStdString() << ", response:"
-            << response.toHex(' ').toUpper().toStdString());
+            << response.toHex(' ').toUpper().toStdString() << ", valid:" << status_info.valid_ << ", discard_num:" << status_info.discard_num_ << ", ai_cost:"
+            << status_info.ai_cost_ << ", timeout_num:" << status_info.timeout_num_ << ", err code:" << (int)status_info.err_code_);
 
         status_vec.append(status_info);
     }

@@ -45,4 +45,10 @@ namespace ai_helper
         return path;
     }
 
+    QString GetLogPath()
+    {
+        QString path = QCoreApplication::applicationDirPath() + "/log.properties";
+        return path;
+    }
+
 };

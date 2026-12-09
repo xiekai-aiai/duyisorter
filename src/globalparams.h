@@ -20,7 +20,7 @@ class MyGlobalString;
 
 /* x86_64 调试：用编译器自带的 __x86_64__（不依赖 Qt 头文件已定义）；aarch64 板卡用 /opt/app */
 #if defined(__x86_64__)
-#define APP_PATH "/mnt/hgfs/duyisorter_xinxin3568/debug/app"
+#define APP_PATH "/mnt/hgfs/duyisorter/build-DuySorter-linux_x86-Debug-xinxin/app"
 #else
 #define APP_PATH "/opt/app"
 #endif
@@ -541,7 +541,6 @@ enum
 #define CNF_PARAMS_FILE_STATUS_B    APP_PATH "/userdata/cnf/cnf.params_status_2"         // 参数文件状态备份
 
 #define CNF_MY                  APP_PATH "/DuySorter.conf"                    // 全局配置文件
-#define CNF_LOG_CFG             APP_PATH "/log.properties"                    // 日志配置文件
 #define CNF_INIT_CHECK          APP_PATH "/init_check.cnf"                    // 开机检查项配置
 
 /* ---------------------------------------------------- */
